@@ -143,7 +143,7 @@ const ReservationsPage = () => {
   return (
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="reservations-page">
       {/* Header */}
-      <header className="bg-[#1a2b4a] text-white px-4 py-4 md:px-8">
+      <header className="bg-[#1a2b4a] text-white px-4 py-3 md:px-8">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button 
@@ -153,14 +153,18 @@ const ReservationsPage = () => {
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <div>
-              <h1 className="font-bold text-lg">My Reservations</h1>
-              <p className="text-xs text-white/70">{reservations.length} total bookings</p>
+            <img 
+              src="/cl-logo.png" 
+              alt="Cebuana Lhuillier" 
+              className="h-8 w-auto"
+            />
+            <div className="hidden md:block">
+              <p className="text-xs text-white/70">My Reservations ({reservations.length})</p>
             </div>
           </div>
           
           <Button 
-            className="bg-[#d63031] text-[#1a2b4a] hover:bg-[#c0392b] rounded-full"
+            className="bg-[#d63031] text-white hover:bg-[#c0392b] rounded-full"
             onClick={() => navigate('/book')}
             data-testid="new-booking-btn"
           >
