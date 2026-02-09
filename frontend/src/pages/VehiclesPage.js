@@ -74,7 +74,7 @@ const VehiclesPage = () => {
                 <div className="space-y-2"><Label htmlFor="color">Color</Label><Input id="color" placeholder="White" value={newVehicle.color} onChange={(e) => setNewVehicle({ ...newVehicle, color: e.target.value })} data-testid="vehicle-color-input" /></div>
                 <div className="flex gap-3 pt-4">
                   <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>Cancel</Button>
-                  <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]" disabled={submitting} data-testid="save-vehicle-btn">{submitting ? 'Saving...' : 'Save Vehicle'}</Button>
+                  <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-vehicle-btn">{submitting ? 'Saving...' : 'Save Vehicle'}</Button>
                 </div>
               </form>
             </DialogContent>
