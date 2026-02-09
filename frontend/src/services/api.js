@@ -1,0 +1,106 @@
+import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
+
+const api = axios.create({
+  baseURL: `${API_URL}/api`,
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
+
+// Add auth token to requests
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Handle auth errors
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token');
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Auth API
+export const authAPI = {
+  login: (email, password) => api.post('/auth/login', { email, password }),
+  register: (userData) => api.post('/auth/register', userData),
+  getMe: () => api.get('/auth/me')
+};
+
+// Users API
+export const usersAPI = {
+  getAll: () => api.get('/users'),
+  create: (userData) => api.post('/users', userData),
+  update: (userId, userData) => api.put(`/users/${userId}`, userData),
+  delete: (userId) => api.delete(`/users/${userId}`),
+  bulkUpload: (file, defaultPassword) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('default_password', defaultPassword);
+    return api.post('/users/bulk-upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  }
+};
+
+// Vehicles API
+export const vehiclesAPI = {
+  getAll: () => api.get('/vehicles'),
+  create: (vehicleData) => api.post('/vehicles', vehicleData),
+  delete: (vehicleId) => api.delete(`/vehicles/${vehicleId}`)
+};
+
+// Buildings API
+export const buildingsAPI = {
+  getAll: () => api.get('/buildings'),
+  create: (buildingData) => api.post('/buildings', buildingData),
+  delete: (buildingId) => api.delete(`/buildings/${buildingId}`),
+  addFloor: (buildingId, floorData) => api.post(`/buildings/${buildingId}/floors`, floorData)
+};
+
+// Reservations API
+export const reservationsAPI = {
+  getAll: (params) => api.get('/reservations', { params }),
+  create: (reservationData) => api.post('/reservations', reservationData),
+  cancel: (reservationId) => api.put(`/reservations/${reservationId}/cancel`),
+  confirm: (reservationId, photo) => api.post(`/reservations/${reservationId}/confirm-with-photo`, { photo }),
+  getDailyReservations: (date) => api.get('/attendant/daily-reservations', { params: { date } })
+};
+
+// Slots API
+export const slotsAPI = {
+  getAvailable: (buildingId, date, floorId) => api.get('/slots/available', {
+    params: { building_id: buildingId, date, floor_id: floorId }
+  })
+};
+
+// Zones API
+export const zonesAPI = {
+  getAll: () => api.get('/zones'),
+  create: (zoneData) => api.post('/zones', zoneData),
+  delete: (zoneId) => api.delete(`/zones/${zoneId}`)
+};
+
+// Parking Config API
+export const configAPI = {
+  get: (buildingId) => api.get(`/parking-config/${buildingId}`),
+  save: (configData) => api.post('/parking-config', configData)
+};
+
+// Reports API
+export const reportsAPI = {
+  getStats: (params) => api.get('/reports/stats', { params }),
+  getAIInsights: (buildingId) => api.get('/reports/ai-insights', { params: { building_id: buildingId } })
+};
+
+export default api;
