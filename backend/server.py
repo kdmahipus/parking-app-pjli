@@ -109,7 +109,6 @@ class VehicleCreate(BaseModel):
     make: Optional[str] = None
     model: Optional[str] = None
     color: Optional[str] = None
-    building_id: str
 
 class VehicleResponse(BaseModel):
     id: str
@@ -118,7 +117,6 @@ class VehicleResponse(BaseModel):
     make: Optional[str] = None
     model: Optional[str] = None
     color: Optional[str] = None
-    building_id: str
     created_at: str
 
 class ParkingSlotCreate(BaseModel):
