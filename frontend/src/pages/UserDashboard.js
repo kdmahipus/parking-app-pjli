@@ -177,7 +177,7 @@ const UserDashboard = () => {
                 <Calendar className="w-12 h-12 mx-auto text-gray-300 mb-3" />
                 <p className="text-gray-500">No active reservations</p>
                 <Button 
-                  className="mt-4 bg-[#d63031] hover:bg-[#c0392b] rounded-full"
+                  className="mt-4 bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full"
                   onClick={() => navigate('/book')}
                   data-testid="book-now-btn"
                 >
@@ -250,7 +250,7 @@ const UserDashboard = () => {
                 <Car className="w-12 h-12 mx-auto text-gray-300 mb-3" />
                 <p className="text-gray-500">No vehicles registered</p>
                 <Button 
-                  className="mt-4 bg-[#d63031] hover:bg-[#c0392b] rounded-full"
+                  className="mt-4 bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full"
                   onClick={() => navigate('/vehicles')}
                 >
                   Add Vehicle

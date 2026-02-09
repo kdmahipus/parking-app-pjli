@@ -83,7 +83,7 @@ const VehiclesPage = () => {
       </header>
       <main className="max-w-6xl mx-auto px-4 py-6 md:px-8">
         {vehicles.length === 0 ? (
-          <Card className="border-dashed border-2 border-gray-200"><CardContent className="p-12 text-center"><Car className="w-16 h-16 mx-auto text-gray-300 mb-4" /><h3 className="text-lg font-semibold text-gray-600 mb-2">No Vehicles Registered</h3><p className="text-gray-500 mb-4">Add your first vehicle to start booking</p><Button className="bg-[#d63031] hover:bg-[#c0392b] rounded-full" onClick={() => setDialogOpen(true)}><Plus className="w-4 h-4 mr-2" />Add Vehicle</Button></CardContent></Card>
+          <Card className="border-dashed border-2 border-gray-200"><CardContent className="p-12 text-center"><Car className="w-16 h-16 mx-auto text-gray-300 mb-4" /><h3 className="text-lg font-semibold text-gray-600 mb-2">No Vehicles Registered</h3><p className="text-gray-500 mb-4">Add your first vehicle to start booking</p><Button className="bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full" onClick={() => setDialogOpen(true)}><Plus className="w-4 h-4 mr-2" />Add Vehicle</Button></CardContent></Card>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {vehicles.map((vehicle) => (
