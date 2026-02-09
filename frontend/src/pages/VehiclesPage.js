@@ -100,7 +100,7 @@ const VehiclesPage = () => {
   return (
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="vehicles-page">
       {/* Header */}
-      <header className="bg-[#1a2b4a] text-white px-4 py-4 md:px-8">
+      <header className="bg-[#1a2b4a] text-white px-4 py-3 md:px-8">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button 
@@ -110,16 +110,20 @@ const VehiclesPage = () => {
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <div>
-              <h1 className="font-bold text-lg">My Vehicles</h1>
-              <p className="text-xs text-white/70">Manage your registered vehicles</p>
+            <img 
+              src="/cl-logo.png" 
+              alt="Cebuana Lhuillier" 
+              className="h-8 w-auto"
+            />
+            <div className="hidden md:block">
+              <p className="text-xs text-white/70">My Vehicles</p>
             </div>
           </div>
           
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
               <Button 
-                className="bg-[#d63031] text-[#1a2b4a] hover:bg-[#c0392b] rounded-full"
+                className="bg-[#d63031] text-white hover:bg-[#c0392b] rounded-full"
                 data-testid="add-vehicle-btn"
               >
                 <Plus className="w-4 h-4 mr-2" />
