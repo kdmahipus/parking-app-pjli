@@ -1,0 +1,492 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams, Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { buildingsAPI, slotsAPI, vehiclesAPI, reservationsAPI, configAPI } from '../services/api';
+import { Button } from '../components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
+import { Calendar } from '../components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
+import { Label } from '../components/ui/label';
+import { Badge } from '../components/ui/badge';
+import { toast } from 'sonner';
+import { 
+  ArrowLeft, Calendar as CalendarIcon, Car, Building2, 
+  MapPin, Clock, Check, Home, Plus, User
+} from 'lucide-react';
+import { format, addDays } from 'date-fns';
+import { cn } from '../lib/utils';
+
+const BookingPage = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const preselectedBuilding = searchParams.get('building');
+
+  const [buildings, setBuildings] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
+  const [slots, setSlots] = useState([]);
+  const [config, setConfig] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Form state
+  const [selectedBuilding, setSelectedBuilding] = useState(preselectedBuilding || '');
+  const [selectedFloor, setSelectedFloor] = useState('');
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedSlot, setSelectedSlot] = useState(null);
+  const [selectedVehicle, setSelectedVehicle] = useState('');
+  const [bookingType, setBookingType] = useState('daily');
+
+  // Get current building and floor objects
+  const currentBuilding = buildings.find(b => b.id === selectedBuilding);
+  const currentFloor = currentBuilding?.floors?.find(f => f.id === selectedFloor);
+
+  useEffect(() => {
+    fetchInitialData();
+  }, []);
+
+  useEffect(() => {
+    if (selectedBuilding && selectedDate) {
+      fetchSlots();
+      fetchConfig();
+    }
+  }, [selectedBuilding, selectedDate, selectedFloor]);
+
+  const fetchInitialData = async () => {
+    try {
+      const [buildingsRes, vehiclesRes] = await Promise.all([
+        buildingsAPI.getAll(),
+        vehiclesAPI.getAll()
+      ]);
+      setBuildings(buildingsRes.data);
+      setVehicles(vehiclesRes.data);
+      
+      // Pre-select first floor if building is pre-selected
+      if (preselectedBuilding) {
+        const building = buildingsRes.data.find(b => b.id === preselectedBuilding);
+        if (building?.floors?.length > 0) {
+          setSelectedFloor(building.floors[0].id);
+        }
+      }
+    } catch (error) {
+      toast.error('Failed to load data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchSlots = async () => {
+    if (!selectedBuilding || !selectedDate) return;
+    
+    try {
+      const dateStr = format(selectedDate, 'yyyy-MM-dd');
+      const response = await slotsAPI.getAvailable(selectedBuilding, dateStr, selectedFloor || undefined);
+      setSlots(response.data);
+    } catch (error) {
+      console.error('Failed to fetch slots:', error);
+    }
+  };
+
+  const fetchConfig = async () => {
+    if (!selectedBuilding) return;
+    
+    try {
+      const response = await configAPI.get(selectedBuilding);
+      setConfig(response.data);
+    } catch (error) {
+      console.error('Failed to fetch config:', error);
+    }
+  };
+
+  const handleBuildingChange = (buildingId) => {
+    setSelectedBuilding(buildingId);
+    setSelectedFloor('');
+    setSelectedSlot(null);
+    
+    const building = buildings.find(b => b.id === buildingId);
+    if (building?.floors?.length > 0) {
+      setSelectedFloor(building.floors[0].id);
+    }
+  };
+
+  const handleSlotClick = (slot) => {
+    if (slot.is_available) {
+      setSelectedSlot(slot.id === selectedSlot ? null : slot.id);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!selectedSlot || !selectedVehicle || !selectedDate) {
+      toast.error('Please fill all required fields');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const reservationData = {
+        slot_id: selectedSlot,
+        vehicle_id: selectedVehicle,
+        date: format(selectedDate, 'yyyy-MM-dd'),
+        start_time: config?.default_start_time || '08:00',
+        end_time: config?.default_end_time || '18:00',
+        booking_type: bookingType
+      };
+
+      await reservationsAPI.create(reservationData);
+      toast.success('Parking spot reserved successfully!');
+      navigate('/reservations');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to create reservation');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Group slots by row for cinema-style display
+  const groupSlotsByRow = () => {
+    const floorSlots = selectedFloor 
+      ? slots.filter(s => s.floor_id === selectedFloor)
+      : slots;
+    
+    const rows = {};
+    floorSlots.forEach(slot => {
+      const row = slot.row || 0;
+      if (!rows[row]) rows[row] = [];
+      rows[row].push(slot);
+    });
+    
+    return Object.entries(rows).sort(([a], [b]) => Number(a) - Number(b));
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#006633]"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="booking-page">
+      {/* Header */}
+      <header className="bg-[#006633] text-white px-4 py-4 md:px-8">
+        <div className="max-w-6xl mx-auto flex items-center gap-4">
+          <Button 
+            variant="ghost" 
+            className="text-white hover:bg-white/20 p-2"
+            onClick={() => navigate('/dashboard')}
+            data-testid="back-btn"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div>
+            <h1 className="font-bold text-lg">Book Parking</h1>
+            <p className="text-xs text-white/70">Reserve your spot</p>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-6xl mx-auto px-4 py-6 md:px-8">
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Left Column - Selection Form */}
+          <div className="lg:col-span-1 space-y-4">
+            {/* Building Selection */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-[#006633]" />
+                  Select Building
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Select value={selectedBuilding} onValueChange={handleBuildingChange}>
+                  <SelectTrigger data-testid="building-select">
+                    <SelectValue placeholder="Choose a building" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {buildings.map((building) => (
+                      <SelectItem key={building.id} value={building.id}>
+                        {building.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </CardContent>
+            </Card>
+
+            {/* Floor Selection */}
+            {currentBuilding && (
+              <Card className="animate-fadeIn">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <MapPin className="w-5 h-5 text-[#006633]" />
+                    Select Floor
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Select value={selectedFloor} onValueChange={setSelectedFloor}>
+                    <SelectTrigger data-testid="floor-select">
+                      <SelectValue placeholder="Choose a floor" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {currentBuilding.floors?.map((floor) => (
+                        <SelectItem key={floor.id} value={floor.id}>
+                          {floor.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Date Selection */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <CalendarIcon className="w-5 h-5 text-[#006633]" />
+                  Select Date
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !selectedDate && "text-muted-foreground"
+                      )}
+                      data-testid="date-picker-trigger"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {selectedDate ? format(selectedDate, "PPP") : "Pick a date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={selectedDate}
+                      onSelect={setSelectedDate}
+                      disabled={(date) => date < new Date() || date > addDays(new Date(), config?.booking_window_days || 7)}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              </CardContent>
+            </Card>
+
+            {/* Vehicle Selection */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Car className="w-5 h-5 text-[#006633]" />
+                  Select Vehicle
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {vehicles.length === 0 ? (
+                  <div className="text-center py-4">
+                    <p className="text-sm text-gray-500 mb-2">No vehicles registered</p>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => navigate('/vehicles')}
+                    >
+                      Add Vehicle
+                    </Button>
+                  </div>
+                ) : (
+                  <Select value={selectedVehicle} onValueChange={setSelectedVehicle}>
+                    <SelectTrigger data-testid="vehicle-select">
+                      <SelectValue placeholder="Choose a vehicle" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {vehicles.map((vehicle) => (
+                        <SelectItem key={vehicle.id} value={vehicle.id}>
+                          {vehicle.plate_number} - {vehicle.make} {vehicle.model}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Booking Type */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-[#006633]" />
+                  Booking Type
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex gap-2">
+                  <Button
+                    variant={bookingType === 'daily' ? 'default' : 'outline'}
+                    className={bookingType === 'daily' ? 'bg-[#006633] hover:bg-[#004d26]' : ''}
+                    onClick={() => setBookingType('daily')}
+                    data-testid="booking-type-daily"
+                  >
+                    Daily
+                  </Button>
+                  <Button
+                    variant={bookingType === 'weekly' ? 'default' : 'outline'}
+                    className={bookingType === 'weekly' ? 'bg-[#006633] hover:bg-[#004d26]' : ''}
+                    onClick={() => setBookingType('weekly')}
+                    data-testid="booking-type-weekly"
+                  >
+                    Weekly
+                  </Button>
+                </div>
+                {config && (
+                  <p className="text-xs text-gray-500 mt-2">
+                    Parking hours: {config.default_start_time} - {config.default_end_time}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Right Column - Parking Map */}
+          <div className="lg:col-span-2">
+            <Card className="h-full">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-lg">
+                    {currentBuilding ? `${currentBuilding.name} - Parking Map` : 'Select a Building'}
+                  </CardTitle>
+                  {/* Legend */}
+                  <div className="flex items-center gap-4 text-xs">
+                    <div className="flex items-center gap-1">
+                      <div className="w-4 h-4 bg-green-100 border-2 border-green-300 rounded"></div>
+                      <span>Available</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div className="w-4 h-4 bg-gray-100 border-2 border-gray-300 rounded"></div>
+                      <span>Occupied</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div className="w-4 h-4 bg-[#006633]/10 border-2 border-[#006633] rounded"></div>
+                      <span>Selected</span>
+                    </div>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {!selectedBuilding ? (
+                  <div className="flex flex-col items-center justify-center h-64 text-gray-400">
+                    <Building2 className="w-16 h-16 mb-4" />
+                    <p>Select a building to view parking slots</p>
+                  </div>
+                ) : slots.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-64 text-gray-400">
+                    <Car className="w-16 h-16 mb-4" />
+                    <p>No parking slots available</p>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {/* Cinema-style parking map */}
+                    <div className="bg-gray-50 rounded-lg p-6">
+                      {/* Entry indicator */}
+                      <div className="text-center mb-6">
+                        <div className="inline-block bg-[#006633] text-white px-8 py-2 rounded-t-lg text-sm font-medium">
+                          ENTRY / EXIT
+                        </div>
+                      </div>
+
+                      {/* Parking rows */}
+                      <div className="space-y-4" data-testid="parking-map">
+                        {groupSlotsByRow().map(([rowNum, rowSlots]) => (
+                          <div key={rowNum} className="flex items-center gap-2">
+                            <div className="w-8 text-center text-sm font-medium text-gray-500">
+                              {String.fromCharCode(65 + Number(rowNum))}
+                            </div>
+                            <div className="flex-1 grid grid-cols-5 gap-2">
+                              {rowSlots.map((slot) => (
+                                <button
+                                  key={slot.id}
+                                  onClick={() => handleSlotClick(slot)}
+                                  disabled={!slot.is_available}
+                                  className={cn(
+                                    "parking-slot",
+                                    slot.is_available ? "available" : "occupied",
+                                    selectedSlot === slot.id && "selected"
+                                  )}
+                                  data-testid={`slot-${slot.id}`}
+                                >
+                                  <div className="text-center">
+                                    <span className="font-mono text-xs font-bold">{slot.label}</span>
+                                    {selectedSlot === slot.id && (
+                                      <Check className="w-4 h-4 mx-auto mt-1 text-[#006633]" />
+                                    )}
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Selected Slot Info */}
+                    {selectedSlot && (
+                      <div className="bg-[#006633]/5 border border-[#006633]/20 rounded-lg p-4 animate-fadeIn">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm text-gray-500">Selected Spot</p>
+                            <p className="font-bold text-lg text-[#006633]">
+                              {slots.find(s => s.id === selectedSlot)?.label}
+                            </p>
+                          </div>
+                          <Button
+                            onClick={handleSubmit}
+                            disabled={submitting || !selectedVehicle}
+                            className="bg-[#006633] hover:bg-[#004d26] rounded-full px-6"
+                            data-testid="confirm-booking-btn"
+                          >
+                            {submitting ? 'Booking...' : 'Confirm Booking'}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="mobile-nav">
+        <Link to="/dashboard" className={`mobile-nav-item ${location.pathname === '/dashboard' ? 'active' : ''}`}>
+          <Home className="w-5 h-5" />
+          <span className="text-xs">Home</span>
+        </Link>
+        <Link to="/book" className={`mobile-nav-item ${location.pathname === '/book' ? 'active' : ''}`}>
+          <Plus className="w-5 h-5" />
+          <span className="text-xs">Book</span>
+        </Link>
+        <Link to="/reservations" className={`mobile-nav-item ${location.pathname === '/reservations' ? 'active' : ''}`}>
+          <CalendarIcon className="w-5 h-5" />
+          <span className="text-xs">Bookings</span>
+        </Link>
+        <Link to="/vehicles" className={`mobile-nav-item ${location.pathname === '/vehicles' ? 'active' : ''}`}>
+          <Car className="w-5 h-5" />
+          <span className="text-xs">Vehicles</span>
+        </Link>
+        <Link to="/profile" className={`mobile-nav-item ${location.pathname === '/profile' ? 'active' : ''}`}>
+          <User className="w-5 h-5" />
+          <span className="text-xs">Profile</span>
+        </Link>
+      </nav>
+    </div>
+  );
+};
+
+export default BookingPage;
