@@ -262,11 +262,11 @@ const UserDashboard = () => {
                 <Card key={vehicle.id} className="bg-white" data-testid={`vehicle-card-${vehicle.id}`}>
                   <CardContent className="p-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 bg-[#006633]/10 rounded-lg flex items-center justify-center">
-                        <Car className="w-6 h-6 text-[#006633]" />
+                      <div className="w-12 h-12 bg-[#1a2b4a]/10 rounded-lg flex items-center justify-center">
+                        <Car className="w-6 h-6 text-[#1a2b4a]" />
                       </div>
                       <div>
-                        <p className="font-mono font-bold text-lg text-[#006633]">{vehicle.plate_number}</p>
+                        <p className="font-mono font-bold text-lg text-[#1a2b4a]">{vehicle.plate_number}</p>
                         <p className="text-sm text-gray-500">
                           {[vehicle.color, vehicle.make, vehicle.model].filter(Boolean).join(' ') || 'Vehicle'}
                         </p>
