@@ -437,7 +437,6 @@ async def create_vehicle(vehicle: VehicleCreate, current_user: dict = Depends(ge
         "make": vehicle.make,
         "model": vehicle.model,
         "color": vehicle.color,
-        "building_id": vehicle.building_id,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.vehicles.insert_one(vehicle_doc)
