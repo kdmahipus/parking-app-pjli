@@ -70,6 +70,7 @@ const ReservationsPage = () => {
   const ReservationCard = ({ reservation }) => {
     const statusConfig = getStatusConfig(reservation.status);
     const StatusIcon = statusConfig.icon;
+    const canCancel = reservation.status === 'pending' || reservation.status === 'confirmed';
     
     return (
       <Card className="overflow-hidden" data-testid={`reservation-card-${reservation.id}`}>
@@ -90,18 +91,6 @@ const ReservationsPage = () => {
                   </div>
                   <h3 className="font-semibold text-gray-800">{reservation.building_name}</h3>
                 </div>
-                
-                {reservation.status === 'pending' && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-red-500 hover:text-red-700 hover:bg-red-50 -mt-1 -mr-2"
-                    onClick={() => handleCancelReservation(reservation.id)}
-                    data-testid={`cancel-btn-${reservation.id}`}
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                )}
               </div>
               
               <div className="space-y-2 text-sm">
@@ -125,6 +114,22 @@ const ReservationsPage = () => {
                   <span className="font-mono">{reservation.vehicle_plate}</span>
                 </div>
               </div>
+              
+              {/* Cancel Button - More Prominent */}
+              {canCancel && (
+                <div className="mt-4 pt-3 border-t border-gray-100">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full text-red-500 border-red-200 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
+                    onClick={() => handleCancelReservation(reservation.id)}
+                    data-testid={`cancel-btn-${reservation.id}`}
+                  >
+                    <X className="w-4 h-4 mr-2" />
+                    Cancel Booking
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         </CardContent>
