@@ -171,7 +171,7 @@ const BookingPage = () => {
   return (
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="booking-page">
       {/* Header */}
-      <header className="bg-[#1a2b4a] text-white px-4 py-4 md:px-8">
+      <header className="bg-[#1a2b4a] text-white px-4 py-3 md:px-8">
         <div className="max-w-6xl mx-auto flex items-center gap-4">
           <Button 
             variant="ghost" 
@@ -181,9 +181,13 @@ const BookingPage = () => {
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <div>
-            <h1 className="font-bold text-lg">Book Parking</h1>
-            <p className="text-xs text-white/70">Reserve your spot</p>
+          <img 
+            src="/cl-logo.png" 
+            alt="Cebuana Lhuillier" 
+            className="h-8 w-auto"
+          />
+          <div className="hidden md:block">
+            <p className="text-xs text-white/70">Book Parking</p>
           </div>
         </div>
       </header>
