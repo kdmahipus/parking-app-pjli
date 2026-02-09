@@ -5,17 +5,18 @@
 @tailwind utilities;
 
 :root {
-  --primary: #006633;
-  --primary-hover: #004d26;
+  --primary: #1a2b4a;
+  --primary-hover: #0f1c33;
   --primary-foreground: #FFFFFF;
-  --secondary: #FFD700;
-  --secondary-hover: #E6C200;
-  --secondary-foreground: #000000;
-  --accent: #FDB813;
+  --secondary: #FFFFFF;
+  --secondary-hover: #f5f5f5;
+  --secondary-foreground: #1a2b4a;
+  --accent: #d63031;
+  --accent-hover: #c0392b;
   --background-light: #F8FAFC;
-  --background-dark: #022c16;
+  --background-dark: #1a2b4a;
   --card-light: #FFFFFF;
-  --card-dark: #004d26;
+  --card-dark: #0f1c33;
   --success: #10B981;
   --warning: #F59E0B;
   --error: #EF4444;
@@ -42,27 +43,27 @@ code, .mono {
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 150 30% 10%;
+    --foreground: 220 30% 20%;
     --card: 0 0% 100%;
-    --card-foreground: 150 30% 10%;
+    --card-foreground: 220 30% 20%;
     --popover: 0 0% 100%;
-    --popover-foreground: 150 30% 10%;
-    --primary: 150 100% 20%;
+    --popover-foreground: 220 30% 20%;
+    --primary: 220 47% 20%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 48 100% 50%;
-    --secondary-foreground: 0 0% 0%;
-    --muted: 150 10% 96%;
-    --muted-foreground: 150 10% 45%;
-    --accent: 43 98% 53%;
-    --accent-foreground: 0 0% 0%;
+    --secondary: 0 0% 100%;
+    --secondary-foreground: 220 47% 20%;
+    --muted: 220 10% 96%;
+    --muted-foreground: 220 10% 45%;
+    --accent: 0 72% 51%;
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 150 10% 90%;
-    --input: 150 10% 90%;
-    --ring: 150 100% 20%;
-    --chart-1: 150 100% 20%;
-    --chart-2: 48 100% 50%;
-    --chart-3: 43 98% 53%;
+    --border: 220 10% 90%;
+    --input: 220 10% 90%;
+    --ring: 220 47% 20%;
+    --chart-1: 220 47% 20%;
+    --chart-2: 0 72% 51%;
+    --chart-3: 48 100% 50%;
     --chart-4: 160 60% 45%;
     --chart-5: 30 80% 55%;
     --radius: 0.5rem;
@@ -90,12 +91,12 @@ code, .mono {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #006633;
+  background: #1a2b4a;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #004d26;
+  background: #0f1c33;
 }
 
 /* Parking slot styles */
@@ -117,7 +118,7 @@ code, .mono {
 }
 
 .parking-slot.selected {
-  @apply border-[#006633] bg-[#006633]/10 ring-2 ring-[#006633] ring-offset-2;
+  @apply border-[#1a2b4a] bg-[#1a2b4a]/10 ring-2 ring-[#1a2b4a] ring-offset-2;
 }
 
 /* Animation utilities */
@@ -132,8 +133,8 @@ code, .mono {
 }
 
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 5px rgba(255, 215, 0, 0.3); }
-  50% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.5); }
+  0%, 100% { box-shadow: 0 0 5px rgba(214, 48, 49, 0.3); }
+  50% { box-shadow: 0 0 20px rgba(214, 48, 49, 0.5); }
 }
 
 .animate-fadeIn {
@@ -150,15 +151,15 @@ code, .mono {
 
 /* Button styles */
 .btn-primary {
-  @apply bg-[#006633] text-white hover:bg-[#004d26] rounded-full px-6 py-2.5 font-semibold shadow-md active:scale-95 transition-transform;
+  @apply bg-[#1a2b4a] text-white hover:bg-[#0f1c33] rounded-full px-6 py-2.5 font-semibold shadow-md active:scale-95 transition-transform;
 }
 
 .btn-secondary {
-  @apply bg-[#FFD700] text-black hover:bg-[#E6C200] rounded-full px-6 py-2.5 font-semibold shadow-sm active:scale-95 transition-transform;
+  @apply bg-[#d63031] text-white hover:bg-[#c0392b] rounded-full px-6 py-2.5 font-semibold shadow-sm active:scale-95 transition-transform;
 }
 
 .btn-ghost {
-  @apply bg-transparent text-[#006633] hover:bg-[#006633]/10 rounded-full px-4 py-2 font-medium transition-colors;
+  @apply bg-transparent text-[#1a2b4a] hover:bg-[#1a2b4a]/10 rounded-full px-4 py-2 font-medium transition-colors;
 }
 
 /* Card styles */
@@ -194,16 +195,16 @@ code, .mono {
 }
 
 .mobile-nav-item {
-  @apply flex flex-col items-center gap-1 text-gray-500 hover:text-[#006633] transition-colors p-2;
+  @apply flex flex-col items-center gap-1 text-gray-500 hover:text-[#1a2b4a] transition-colors p-2;
 }
 
 .mobile-nav-item.active {
-  @apply text-[#006633];
+  @apply text-[#1a2b4a];
 }
 
 /* Sidebar styles */
 .sidebar {
-  @apply fixed left-0 top-0 h-full w-64 bg-[#006633] text-white transform transition-transform duration-300 z-40;
+  @apply fixed left-0 top-0 h-full w-64 bg-[#1a2b4a] text-white transform transition-transform duration-300 z-40;
 }
 
 .sidebar-item {
@@ -216,7 +217,7 @@ code, .mono {
 
 /* Input focus styles */
 input:focus, select:focus, textarea:focus {
-  @apply ring-2 ring-[#006633] border-transparent outline-none;
+  @apply ring-2 ring-[#1a2b4a] border-transparent outline-none;
 }
 
 /* Table styles */
