@@ -684,8 +684,11 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
     if vehicle["user_id"] != current_user["id"] and current_user["role"] != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="Vehicle does not belong to you")
     
+    # Get building and floor info early for repeat booking validation
+    floor = await db.floors.find_one({"id": slot["floor_id"]}, {"_id": 0})
+    building = await db.buildings.find_one({"id": slot["building_id"]}, {"_id": 0})
+    
     # Check for overlapping bookings by the same user on the same date
-    # Convert times to minutes for comparison
     def time_to_minutes(t):
         h, m = map(int, t.split(':'))
         return h * 60 + m
@@ -693,54 +696,103 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
     new_start = time_to_minutes(reservation.start_time)
     new_end = time_to_minutes(reservation.end_time)
     
-    user_bookings = await db.reservations.find({
-        "user_id": current_user["id"],
-        "date": reservation.date,
-        "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]}
-    }, {"_id": 0}).to_list(100)
+    # Calculate dates for repeat booking
+    from datetime import datetime as dt
+    base_date = dt.strptime(reservation.date, "%Y-%m-%d")
+    dates_to_book = [reservation.date]
     
-    for booking in user_bookings:
-        existing_start = time_to_minutes(booking["start_time"])
-        existing_end = time_to_minutes(booking["end_time"])
+    if reservation.repeat_weeks > 0:
+        for week in range(1, reservation.repeat_weeks + 1):
+            future_date = base_date + timedelta(weeks=week)
+            dates_to_book.append(future_date.strftime("%Y-%m-%d"))
+    
+    created_reservations = []
+    
+    for booking_date in dates_to_book:
+        # Check for existing slot reservation on this date
+        existing_slot = await db.reservations.find_one({
+            "slot_id": reservation.slot_id,
+            "date": booking_date,
+            "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]}
+        })
+        if existing_slot:
+            if len(dates_to_book) > 1:
+                continue  # Skip this date for repeat bookings
+            else:
+                raise HTTPException(status_code=400, detail="Slot already reserved for this date")
         
-        # Check for overlap: new booking starts before existing ends AND new booking ends after existing starts
-        if new_start < existing_end and new_end > existing_start:
-            raise HTTPException(
-                status_code=400, 
-                detail=f"You already have a booking from {booking['start_time']} to {booking['end_time']} on this date. Please choose a different time."
-            )
+        # Check for user's overlapping bookings
+        user_bookings = await db.reservations.find({
+            "user_id": current_user["id"],
+            "date": booking_date,
+            "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]}
+        }, {"_id": 0}).to_list(100)
+        
+        has_overlap = False
+        for booking in user_bookings:
+            existing_start = time_to_minutes(booking["start_time"])
+            existing_end = time_to_minutes(booking["end_time"])
+            if new_start < existing_end and new_end > existing_start:
+                has_overlap = True
+                break
+        
+        if has_overlap:
+            if len(dates_to_book) > 1:
+                continue  # Skip this date for repeat bookings
+            else:
+                raise HTTPException(
+                    status_code=400, 
+                    detail=f"You already have a booking that overlaps with this time on {booking_date}."
+                )
+        
+        # Create reservation
+        reservation_id = str(uuid.uuid4())
+        res_doc = {
+            "id": reservation_id,
+            "user_id": current_user["id"],
+            "slot_id": reservation.slot_id,
+            "vehicle_id": reservation.vehicle_id,
+            "building_id": slot["building_id"],
+            "floor_id": slot["floor_id"],
+            "date": booking_date,
+            "start_time": reservation.start_time,
+            "end_time": reservation.end_time,
+            "status": ReservationStatus.PENDING,
+            "booking_type": reservation.booking_type,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "photo_url": None
+        }
+        
+        await db.reservations.insert_one(res_doc)
+        
+        # Generate QR code
+        qr_data = {
+            **res_doc,
+            "slot_label": slot["label"],
+            "floor_label": floor["label"] if floor else None,
+            "building_name": building["name"] if building else None,
+            "vehicle_plate": vehicle["plate_number"]
+        }
+        qr_code = generate_qr_code(qr_data)
+        
+        created_reservations.append(ReservationResponse(
+            **res_doc,
+            slot_label=slot["label"],
+            floor_label=floor["label"] if floor else None,
+            building_name=building["name"] if building else None,
+            vehicle_plate=vehicle["plate_number"],
+            user_name=f"{current_user['first_name']} {current_user['last_name']}",
+            qr_code=qr_code
+        ))
     
-    reservation_id = str(uuid.uuid4())
-    res_doc = {
-        "id": reservation_id,
-        "user_id": current_user["id"],
-        "slot_id": reservation.slot_id,
-        "vehicle_id": reservation.vehicle_id,
-        "building_id": slot["building_id"],
-        "floor_id": slot["floor_id"],
-        "date": reservation.date,
-        "start_time": reservation.start_time,
-        "end_time": reservation.end_time,
-        "status": ReservationStatus.PENDING,
-        "booking_type": reservation.booking_type,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "photo_url": None
+    if not created_reservations:
+        raise HTTPException(status_code=400, detail="Could not create any reservations. All dates may be unavailable.")
+    
+    # Return first reservation (or could return all for repeat bookings)
+    return created_reservations[0] if len(created_reservations) == 1 else {
+        "message": f"Created {len(created_reservations)} reservations",
+        "reservations": created_reservations
     }
-    
-    await db.reservations.insert_one(res_doc)
-    
-    # Get enriched data
-    floor = await db.floors.find_one({"id": slot["floor_id"]}, {"_id": 0})
-    building = await db.buildings.find_one({"id": slot["building_id"]}, {"_id": 0})
-    
-    return ReservationResponse(
-        **res_doc,
-        slot_label=slot["label"],
-        floor_label=floor["label"] if floor else None,
-        building_name=building["name"] if building else None,
-        vehicle_plate=vehicle["plate_number"],
-        user_name=f"{current_user['first_name']} {current_user['last_name']}"
-    )
 
 @api_router.put("/reservations/{reservation_id}/cancel")
 async def cancel_reservation(reservation_id: str, current_user: dict = Depends(get_current_user)):
