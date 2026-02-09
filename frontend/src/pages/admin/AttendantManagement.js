@@ -140,7 +140,7 @@ const AttendantManagement = () => {
         
         <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
           <DialogTrigger asChild>
-            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33]" data-testid="add-attendant-btn">
+            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" data-testid="add-attendant-btn">
               <Plus className="w-4 h-4 mr-2" />
               Add Attendant
             </Button>
@@ -218,7 +218,7 @@ const AttendantManagement = () => {
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]" disabled={submitting} data-testid="save-attendant-btn">
+                <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-attendant-btn">
                   {submitting ? 'Saving...' : editingAttendant ? 'Update' : 'Create'}
                 </Button>
               </div>
@@ -235,7 +235,7 @@ const AttendantManagement = () => {
             <h3 className="text-lg font-semibold text-gray-600 mb-2">No Attendants Configured</h3>
             <p className="text-gray-500 mb-4">Add parking attendants to manage daily operations</p>
             <Button 
-              className="bg-[#1a2b4a] hover:bg-[#0f1c33]"
+              className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white"
               onClick={() => setDialogOpen(true)}
             >
               <Plus className="w-4 h-4 mr-2" />

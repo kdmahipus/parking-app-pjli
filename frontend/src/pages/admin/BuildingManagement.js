@@ -126,7 +126,7 @@ const BuildingManagement = () => {
         
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33]" data-testid="add-building-btn">
+            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" data-testid="add-building-btn">
               <Plus className="w-4 h-4 mr-2" />
               Add Building
             </Button>
@@ -187,7 +187,7 @@ const BuildingManagement = () => {
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]" disabled={submitting} data-testid="save-building-btn">
+                <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-building-btn">
                   {submitting ? 'Creating...' : 'Create Building'}
                 </Button>
               </div>
@@ -230,7 +230,7 @@ const BuildingManagement = () => {
               <Button type="button" variant="outline" className="flex-1" onClick={() => setAddFloorDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]" disabled={submitting} data-testid="save-floor-btn">
+              <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-floor-btn">
                 {submitting ? 'Adding...' : 'Add Floor'}
               </Button>
             </div>
@@ -246,7 +246,7 @@ const BuildingManagement = () => {
             <h3 className="text-lg font-semibold text-gray-600 mb-2">No Buildings Configured</h3>
             <p className="text-gray-500 mb-4">Add your first building to start managing parking</p>
             <Button 
-              className="bg-[#1a2b4a] hover:bg-[#0f1c33]"
+              className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white"
               onClick={() => setDialogOpen(true)}
             >
               <Plus className="w-4 h-4 mr-2" />

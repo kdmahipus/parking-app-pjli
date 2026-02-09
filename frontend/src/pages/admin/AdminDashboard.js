@@ -71,7 +71,7 @@ const AdminDashboard = () => {
           <p className="text-gray-500">Overview of your parking system</p>
         </div>
         <Button 
-          className="bg-[#1a2b4a] hover:bg-[#0f1c33] rounded-full"
+          className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white rounded-full"
           onClick={fetchAIInsights}
           disabled={loadingInsights}
           data-testid="ai-insights-btn"

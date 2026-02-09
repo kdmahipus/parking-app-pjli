@@ -97,7 +97,7 @@ const ZoneManagement = () => {
         
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33]" data-testid="add-zone-btn">
+            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" data-testid="add-zone-btn">
               <Plus className="w-4 h-4 mr-2" />
               Create Zone
             </Button>
@@ -172,7 +172,7 @@ const ZoneManagement = () => {
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]" disabled={submitting} data-testid="save-zone-btn">
+                <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-zone-btn">
                   {submitting ? 'Creating...' : 'Create Zone'}
                 </Button>
               </div>
@@ -189,7 +189,7 @@ const ZoneManagement = () => {
             <h3 className="text-lg font-semibold text-gray-600 mb-2">No Zones Configured</h3>
             <p className="text-gray-500 mb-4">Create zones to manage device-user mappings</p>
             <Button 
-              className="bg-[#1a2b4a] hover:bg-[#0f1c33]"
+              className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white"
               onClick={() => setDialogOpen(true)}
             >
               <Plus className="w-4 h-4 mr-2" />

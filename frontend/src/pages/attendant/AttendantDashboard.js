@@ -278,7 +278,7 @@ const AttendantDashboard = () => {
                         
                         {reservation.status === 'pending' && (
                           <Button
-                            className="bg-[#1a2b4a] hover:bg-[#0f1c33] shrink-0"
+                            className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white shrink-0"
                             onClick={() => openConfirmDialog(reservation)}
                             data-testid={`confirm-btn-${reservation.id}`}
                           >
@@ -377,7 +377,7 @@ const AttendantDashboard = () => {
                   Cancel
                 </Button>
                 <Button 
-                  className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]"
+                  className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white"
                   onClick={handleConfirmReservation}
                   disabled={submitting}
                   data-testid="confirm-reservation-btn"

@@ -199,7 +199,7 @@ const ReservationsPage = () => {
                   <h3 className="text-lg font-semibold text-gray-600 mb-2">No Active Reservations</h3>
                   <p className="text-gray-500 mb-4">Book a parking spot to get started</p>
                   <Button 
-                    className="bg-[#1a2b4a] hover:bg-[#0f1c33] rounded-full"
+                    className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white rounded-full"
                     onClick={() => navigate('/book')}
                   >
                     <Plus className="w-4 h-4 mr-2" />

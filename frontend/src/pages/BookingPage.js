@@ -495,7 +495,7 @@ const BookingPage = () => {
                           <Button
                             onClick={handleSubmit}
                             disabled={submitting || !selectedVehicle}
-                            className="bg-[#1a2b4a] hover:bg-[#0f1c33] rounded-full px-6"
+                            className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white rounded-full px-6"
                             data-testid="confirm-booking-btn"
                           >
                             {submitting ? 'Booking...' : 'Confirm Booking'}

@@ -156,7 +156,7 @@ const Reports = () => {
             Export CSV
           </Button>
           <Button 
-            className="bg-[#1a2b4a] hover:bg-[#0f1c33]"
+            className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white"
             onClick={fetchAIInsights}
             disabled={loadingInsights}
             data-testid="ai-insights-btn"

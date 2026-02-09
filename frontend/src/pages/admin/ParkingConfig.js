@@ -224,7 +224,7 @@ const ParkingConfig = () => {
           <Button 
             onClick={handleSave}
             disabled={saving}
-            className="bg-[#1a2b4a] hover:bg-[#0f1c33]"
+            className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white"
             data-testid="save-config-btn"
           >
             <Save className="w-4 h-4 mr-2" />

@@ -244,7 +244,7 @@ const UserManagement = () => {
                   </Button>
                   <Button 
                     onClick={handleBulkUpload} 
-                    className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]"
+                    className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white"
                     disabled={!uploadFile || submitting}
                     data-testid="upload-btn"
                   >
@@ -257,7 +257,7 @@ const UserManagement = () => {
           
           <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
             <DialogTrigger asChild>
-              <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33]" data-testid="add-user-btn">
+              <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" data-testid="add-user-btn">
                 <Plus className="w-4 h-4 mr-2" />
                 Add User
               </Button>
@@ -360,7 +360,7 @@ const UserManagement = () => {
                   <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]" disabled={submitting} data-testid="save-user-btn">
+                  <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-user-btn">
                     {submitting ? 'Saving...' : editingUser ? 'Update' : 'Create'}
                   </Button>
                 </div>
