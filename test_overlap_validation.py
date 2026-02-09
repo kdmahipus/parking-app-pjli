@@ -53,14 +53,19 @@ def test_overlap_validation():
     building = response.json()[0]
     building_id = building['id']
     
-    # Get available slots
-    tomorrow = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
-    response = requests.get(f"{base_url}/api/slots/available?building_id={building_id}&date={tomorrow}", headers=headers)
+    # Get available slots for a future date
+    future_date = (datetime.now() + timedelta(days=3)).strftime('%Y-%m-%d')
+    response = requests.get(f"{base_url}/api/slots/available?building_id={building_id}&date={future_date}", headers=headers)
     if response.status_code != 200 or not response.json():
         print(f"❌ No slots available: {response.text}")
         return False
     
-    slot_id = response.json()[0]['id']
+    available_slots = [s for s in response.json() if s.get('is_available', True)]
+    if len(available_slots) < 2:
+        print(f"❌ Need at least 2 available slots for testing")
+        return False
+    
+    slot_id = available_slots[0]['id']
     
     # Test 1: Create first reservation (08:00-12:00)
     reservation1_data = {
