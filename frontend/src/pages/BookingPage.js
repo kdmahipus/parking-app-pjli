@@ -325,10 +325,10 @@ const BookingPage = () => {
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Clock className="w-5 h-5 text-[#1a2b4a]" />
-                  Booking Type
+                  Booking Time
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
                 <div className="flex gap-2">
                   <Button
                     variant={bookingType === 'daily' ? 'default' : 'outline'}
@@ -347,11 +347,33 @@ const BookingPage = () => {
                     Weekly
                   </Button>
                 </div>
-                {config && (
-                  <p className="text-xs text-gray-500 mt-2">
-                    Parking hours: {config.default_start_time} - {config.default_end_time}
-                  </p>
-                )}
+                
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-gray-500">Start Time</Label>
+                    <Input
+                      type="time"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      className="text-sm"
+                      data-testid="start-time-input"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-gray-500">End Time</Label>
+                    <Input
+                      type="time"
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                      className="text-sm"
+                      data-testid="end-time-input"
+                    />
+                  </div>
+                </div>
+                
+                <p className="text-xs text-gray-500">
+                  Duration: {calculateDuration(startTime, endTime)} hours
+                </p>
               </CardContent>
             </Card>
           </div>
