@@ -106,6 +106,13 @@ const BookingPage = () => {
     try {
       const response = await configAPI.get(selectedBuilding);
       setConfig(response.data);
+      // Set default times from config
+      if (response.data.default_start_time) {
+        setStartTime(response.data.default_start_time);
+      }
+      if (response.data.default_end_time) {
+        setEndTime(response.data.default_end_time);
+      }
     } catch (error) {
       console.error('Failed to fetch config:', error);
     }
