@@ -67,15 +67,11 @@ const AdminLayout = ({ children }) => {
         {/* Logo */}
         <div className="p-4 border-b border-white/10">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-[#d63031] rounded-lg flex items-center justify-center">
-                <Car className="w-6 h-6 text-[#1a2b4a]" />
-              </div>
-              <div>
-                <h1 className="font-bold text-lg">CL Parking</h1>
-                <p className="text-xs text-white/70">Admin Panel</p>
-              </div>
-            </div>
+            <img 
+              src="/cl-logo.png" 
+              alt="Cebuana Lhuillier" 
+              className="h-10 w-auto"
+            />
             <Button
               variant="ghost"
               size="sm"
@@ -85,6 +81,7 @@ const AdminLayout = ({ children }) => {
               <X className="w-5 h-5" />
             </Button>
           </div>
+          <p className="text-xs text-white/60 mt-2">Parking Admin Panel</p>
         </div>
 
         {/* User Info */}
