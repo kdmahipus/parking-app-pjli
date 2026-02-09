@@ -1,51 +1,203 @@
-import { useEffect } from "react";
+import React from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+// Pages
+import LoginPage from "./pages/LoginPage";
+import UserDashboard from "./pages/UserDashboard";
+import BookingPage from "./pages/BookingPage";
+import VehiclesPage from "./pages/VehiclesPage";
+import ReservationsPage from "./pages/ReservationsPage";
+import ProfilePage from "./pages/ProfilePage";
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+// Admin Pages
+import AdminLayout from "./pages/admin/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import UserManagement from "./pages/admin/UserManagement";
+import BuildingManagement from "./pages/admin/BuildingManagement";
+import ZoneManagement from "./pages/admin/ZoneManagement";
+import ParkingConfig from "./pages/admin/ParkingConfig";
+import Reports from "./pages/admin/Reports";
+import AttendantManagement from "./pages/admin/AttendantManagement";
+
+// Attendant Pages
+import AttendantDashboard from "./pages/attendant/AttendantDashboard";
+
+// Protected Route Component
+const ProtectedRoute = ({ children, allowedRoles }) => {
+  const { user, loading, isAuthenticated } = useAuth();
+  
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#006633]"></div>
+      </div>
+    );
+  }
+  
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  if (allowedRoles && !allowedRoles.includes(user?.role)) {
+    // Redirect to appropriate dashboard based on role
+    if (user?.role === 'admin') {
+      return <Navigate to="/admin" replace />;
+    } else if (user?.role === 'attendant') {
+      return <Navigate to="/attendant" replace />;
     }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
+    return <Navigate to="/dashboard" replace />;
+  }
+  
+  return children;
 };
+
+// Public Route - redirects to dashboard if already logged in
+const PublicRoute = ({ children }) => {
+  const { isAuthenticated, loading, user } = useAuth();
+  
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#006633]"></div>
+      </div>
+    );
+  }
+  
+  if (isAuthenticated) {
+    if (user?.role === 'admin') {
+      return <Navigate to="/admin" replace />;
+    } else if (user?.role === 'attendant') {
+      return <Navigate to="/attendant" replace />;
+    }
+    return <Navigate to="/dashboard" replace />;
+  }
+  
+  return children;
+};
+
+function AppRoutes() {
+  return (
+    <Routes>
+      {/* Public Routes */}
+      <Route path="/login" element={
+        <PublicRoute>
+          <LoginPage />
+        </PublicRoute>
+      } />
+      
+      {/* User Routes */}
+      <Route path="/dashboard" element={
+        <ProtectedRoute allowedRoles={['user', 'admin', 'attendant']}>
+          <UserDashboard />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/book" element={
+        <ProtectedRoute allowedRoles={['user', 'admin']}>
+          <BookingPage />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/vehicles" element={
+        <ProtectedRoute allowedRoles={['user', 'admin']}>
+          <VehiclesPage />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/reservations" element={
+        <ProtectedRoute allowedRoles={['user', 'admin']}>
+          <ReservationsPage />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/profile" element={
+        <ProtectedRoute allowedRoles={['user', 'admin', 'attendant']}>
+          <ProfilePage />
+        </ProtectedRoute>
+      } />
+      
+      {/* Admin Routes */}
+      <Route path="/admin" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminLayout>
+            <AdminDashboard />
+          </AdminLayout>
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/admin/users" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminLayout>
+            <UserManagement />
+          </AdminLayout>
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/admin/buildings" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminLayout>
+            <BuildingManagement />
+          </AdminLayout>
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/admin/zones" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminLayout>
+            <ZoneManagement />
+          </AdminLayout>
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/admin/config" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminLayout>
+            <ParkingConfig />
+          </AdminLayout>
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/admin/reports" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminLayout>
+            <Reports />
+          </AdminLayout>
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/admin/attendants" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminLayout>
+            <AttendantManagement />
+          </AdminLayout>
+        </ProtectedRoute>
+      } />
+      
+      {/* Attendant Routes */}
+      <Route path="/attendant" element={
+        <ProtectedRoute allowedRoles={['attendant', 'admin']}>
+          <AttendantDashboard />
+        </ProtectedRoute>
+      } />
+      
+      {/* Default redirect */}
+      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
+  );
+}
 
 function App() {
   return (
     <div className="App">
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
+        <AuthProvider>
+          <AppRoutes />
+          <Toaster position="top-right" richColors />
+        </AuthProvider>
       </BrowserRouter>
     </div>
   );
