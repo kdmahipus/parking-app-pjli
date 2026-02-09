@@ -290,8 +290,8 @@ const UserDashboard = () => {
               >
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
-                    <div className="w-12 h-12 bg-[#FFD700] rounded-lg flex items-center justify-center shrink-0">
-                      <Building2 className="w-6 h-6 text-[#006633]" />
+                    <div className="w-12 h-12 bg-[#d63031] rounded-lg flex items-center justify-center shrink-0">
+                      <Building2 className="w-6 h-6 text-white" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-semibold text-gray-800 truncate">{building.name}</h3>
