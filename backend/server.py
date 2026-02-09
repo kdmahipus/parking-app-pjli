@@ -168,6 +168,7 @@ class ReservationCreate(BaseModel):
     start_time: str = "08:00"
     end_time: str = "18:00"
     booking_type: str = "daily"  # daily or weekly
+    repeat_weeks: int = 0  # Number of weeks to repeat (0 = no repeat)
 
 class ReservationResponse(BaseModel):
     id: str
@@ -188,6 +189,7 @@ class ReservationResponse(BaseModel):
     vehicle_plate: Optional[str] = None
     user_name: Optional[str] = None
     photo_url: Optional[str] = None
+    qr_code: Optional[str] = None
 
 class ZoneCreate(BaseModel):
     name: str
