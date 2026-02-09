@@ -71,7 +71,7 @@ def test_overlap_validation():
     reservation1_data = {
         "slot_id": slot_id,
         "vehicle_id": vehicle_id,
-        "date": tomorrow,
+        "date": future_date,
         "start_time": "08:00",
         "end_time": "12:00",
         "booking_type": "daily"
