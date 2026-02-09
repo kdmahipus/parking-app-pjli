@@ -260,6 +260,31 @@ async def require_attendant(current_user: dict = Depends(get_current_user)) -> d
         raise HTTPException(status_code=403, detail="Attendant access required")
     return current_user
 
+# ====================== QR CODE HELPER ======================
+def generate_qr_code(reservation_data: dict) -> str:
+    """Generate QR code for a reservation and return as base64 string"""
+    qr_content = f"""
+CEBUANA LHUILLIER PARKING
+Reservation: {reservation_data['id'][:8].upper()}
+Date: {reservation_data['date']}
+Time: {reservation_data['start_time']} - {reservation_data['end_time']}
+Building: {reservation_data.get('building_name', 'N/A')}
+Floor: {reservation_data.get('floor_label', 'N/A')}
+Slot: {reservation_data.get('slot_label', 'N/A')}
+Vehicle: {reservation_data.get('vehicle_plate', 'N/A')}
+"""
+    
+    qr = qrcode.QRCode(version=1, box_size=10, border=4)
+    qr.add_data(qr_content.strip())
+    qr.make(fit=True)
+    
+    img = qr.make_image(fill_color="#1a2b4a", back_color="white")
+    buffer = BytesIO()
+    img.save(buffer, format='PNG')
+    buffer.seek(0)
+    
+    return f"data:image/png;base64,{base64.b64encode(buffer.getvalue()).decode()}"
+
 # ====================== AUTH ROUTES ======================
 @api_router.post("/auth/register", response_model=TokenResponse)
 async def register(user_data: UserCreate):
