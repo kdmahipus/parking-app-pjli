@@ -86,18 +86,13 @@ def test_overlap_validation():
     
     # Test 2: Try to create overlapping reservation (10:00-14:00) - should fail
     reservation2_data = {
-        "slot_id": slot_id,  # Different slot
+        "slot_id": available_slots[1]['id'],  # Different slot
         "vehicle_id": vehicle_id,
-        "date": tomorrow,
+        "date": future_date,
         "start_time": "10:00",
         "end_time": "14:00",
         "booking_type": "daily"
     }
-    
-    # Get another slot for the overlapping test
-    available_slots = [s for s in response.json() if s['id'] != slot_id and s.get('is_available', True)]
-    if available_slots:
-        reservation2_data["slot_id"] = available_slots[0]['id']
     
     response = requests.post(f"{base_url}/api/reservations", json=reservation2_data, headers=headers)
     if response.status_code == 400 and "already have a booking" in response.text:
