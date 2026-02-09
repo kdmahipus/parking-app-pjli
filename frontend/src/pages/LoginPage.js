@@ -88,16 +88,11 @@ const LoginPage = () => {
           {/* Left side - Branding */}
           <div className="text-white space-y-6 animate-fadeIn">
             <div className="flex items-center gap-3">
-              <div className="w-14 h-14 bg-white rounded-xl flex items-center justify-center shadow-lg">
-                <Car className="w-8 h-8 text-[#1a2b4a]" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight">
-                  <span className="text-white">Cebuana</span>
-                  <span className="text-[#d63031]"> LHUILLIER</span>
-                </h1>
-                <p className="text-white/70 text-sm">Parking Reservation System</p>
-              </div>
+              <img 
+                src="/cl-logo.png" 
+                alt="Cebuana Lhuillier" 
+                className="h-14 w-auto"
+              />
             </div>
             
             <h2 className="text-4xl md:text-5xl font-extrabold leading-tight">
