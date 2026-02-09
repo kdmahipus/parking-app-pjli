@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { vehiclesAPI, buildingsAPI } from '../services/api';
+import { vehiclesAPI } from '../services/api';
 import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { Card, CardContent } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
 import { toast } from 'sonner';
 import { 
@@ -18,7 +17,6 @@ const VehiclesPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [vehicles, setVehicles] = useState([]);
-  const [buildings, setBuildings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -27,8 +25,7 @@ const VehiclesPage = () => {
     plate_number: '',
     make: '',
     model: '',
-    color: '',
-    building_id: ''
+    color: ''
   });
 
   useEffect(() => {
@@ -37,14 +34,10 @@ const VehiclesPage = () => {
 
   const fetchData = async () => {
     try {
-      const [vehiclesRes, buildingsRes] = await Promise.all([
-        vehiclesAPI.getAll(),
-        buildingsAPI.getAll()
-      ]);
+      const vehiclesRes = await vehiclesAPI.getAll();
       setVehicles(vehiclesRes.data);
-      setBuildings(buildingsRes.data);
     } catch (error) {
-      toast.error('Failed to load data');
+      toast.error('Failed to load vehicles');
     } finally {
       setLoading(false);
     }
@@ -52,8 +45,8 @@ const VehiclesPage = () => {
 
   const handleAddVehicle = async (e) => {
     e.preventDefault();
-    if (!newVehicle.plate_number || !newVehicle.building_id) {
-      toast.error('Please fill all required fields');
+    if (!newVehicle.plate_number) {
+      toast.error('Plate number is required');
       return;
     }
 
@@ -66,8 +59,7 @@ const VehiclesPage = () => {
         plate_number: '',
         make: '',
         model: '',
-        color: '',
-        building_id: ''
+        color: ''
       });
       fetchData();
     } catch (error) {
@@ -182,25 +174,6 @@ const VehiclesPage = () => {
                   />
                 </div>
                 
-                <div className="space-y-2">
-                  <Label htmlFor="building">Assigned Building *</Label>
-                  <Select 
-                    value={newVehicle.building_id} 
-                    onValueChange={(value) => setNewVehicle({ ...newVehicle, building_id: value })}
-                  >
-                    <SelectTrigger data-testid="vehicle-building-select">
-                      <SelectValue placeholder="Select building" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {buildings.map((building) => (
-                        <SelectItem key={building.id} value={building.id}>
-                          {building.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                
                 <div className="flex gap-3 pt-4">
                   <Button 
                     type="button" 
@@ -234,7 +207,7 @@ const VehiclesPage = () => {
               <h3 className="text-lg font-semibold text-gray-600 mb-2">No Vehicles Registered</h3>
               <p className="text-gray-500 mb-4">Add your first vehicle to start booking parking spots</p>
               <Button 
-                className="bg-[#1a2b4a] hover:bg-[#0f1c33] rounded-full"
+                className="bg-[#d63031] hover:bg-[#c0392b] rounded-full"
                 onClick={() => setDialogOpen(true)}
               >
                 <Plus className="w-4 h-4 mr-2" />
@@ -244,43 +217,36 @@ const VehiclesPage = () => {
           </Card>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {vehicles.map((vehicle) => {
-              const building = buildings.find(b => b.id === vehicle.building_id);
-              return (
-                <Card key={vehicle.id} className="overflow-hidden" data-testid={`vehicle-card-${vehicle.id}`}>
-                  <CardContent className="p-0">
-                    <div className="bg-gradient-to-br from-[#1a2b4a] to-[#0f1c33] p-4 text-white">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
-                            <Car className="w-7 h-7" />
-                          </div>
-                          <div>
-                            <p className="font-mono font-bold text-xl">{vehicle.plate_number}</p>
-                            <p className="text-white/70 text-sm">
-                              {[vehicle.color, vehicle.make, vehicle.model].filter(Boolean).join(' ') || 'Vehicle'}
-                            </p>
-                          </div>
+            {vehicles.map((vehicle) => (
+              <Card key={vehicle.id} className="overflow-hidden" data-testid={`vehicle-card-${vehicle.id}`}>
+                <CardContent className="p-0">
+                  <div className="bg-gradient-to-br from-[#1a2b4a] to-[#0f1c33] p-4 text-white">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+                          <Car className="w-7 h-7" />
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-white/70 hover:text-white hover:bg-white/20"
-                          onClick={() => handleDeleteVehicle(vehicle.id)}
-                          data-testid={`delete-vehicle-${vehicle.id}`}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        <div>
+                          <p className="font-mono font-bold text-xl">{vehicle.plate_number}</p>
+                          <p className="text-white/70 text-sm">
+                            {[vehicle.color, vehicle.make, vehicle.model].filter(Boolean).join(' ') || 'Vehicle'}
+                          </p>
+                        </div>
                       </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-white/70 hover:text-white hover:bg-white/20"
+                        onClick={() => handleDeleteVehicle(vehicle.id)}
+                        data-testid={`delete-vehicle-${vehicle.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
-                    <div className="p-4 bg-white">
-                      <p className="text-sm text-gray-500">Assigned Building</p>
-                      <p className="font-medium text-gray-800">{building?.name || 'Unknown'}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         )}
       </main>
