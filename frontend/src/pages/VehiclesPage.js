@@ -92,7 +92,7 @@ const VehiclesPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#006633]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
       </div>
     );
   }
@@ -100,7 +100,7 @@ const VehiclesPage = () => {
   return (
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="vehicles-page">
       {/* Header */}
-      <header className="bg-[#006633] text-white px-4 py-4 md:px-8">
+      <header className="bg-[#1a2b4a] text-white px-4 py-4 md:px-8">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button 
@@ -119,7 +119,7 @@ const VehiclesPage = () => {
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
               <Button 
-                className="bg-[#FFD700] text-[#006633] hover:bg-[#E6C200] rounded-full"
+                className="bg-[#d63031] text-[#1a2b4a] hover:bg-[#c0392b] rounded-full"
                 data-testid="add-vehicle-btn"
               >
                 <Plus className="w-4 h-4 mr-2" />
@@ -208,7 +208,7 @@ const VehiclesPage = () => {
                   </Button>
                   <Button 
                     type="submit" 
-                    className="flex-1 bg-[#006633] hover:bg-[#004d26]"
+                    className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]"
                     disabled={submitting}
                     data-testid="save-vehicle-btn"
                   >
@@ -230,7 +230,7 @@ const VehiclesPage = () => {
               <h3 className="text-lg font-semibold text-gray-600 mb-2">No Vehicles Registered</h3>
               <p className="text-gray-500 mb-4">Add your first vehicle to start booking parking spots</p>
               <Button 
-                className="bg-[#006633] hover:bg-[#004d26] rounded-full"
+                className="bg-[#1a2b4a] hover:bg-[#0f1c33] rounded-full"
                 onClick={() => setDialogOpen(true)}
               >
                 <Plus className="w-4 h-4 mr-2" />
@@ -245,7 +245,7 @@ const VehiclesPage = () => {
               return (
                 <Card key={vehicle.id} className="overflow-hidden" data-testid={`vehicle-card-${vehicle.id}`}>
                   <CardContent className="p-0">
-                    <div className="bg-gradient-to-br from-[#006633] to-[#004d26] p-4 text-white">
+                    <div className="bg-gradient-to-br from-[#1a2b4a] to-[#0f1c33] p-4 text-white">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">

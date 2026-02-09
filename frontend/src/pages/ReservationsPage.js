@@ -106,22 +106,22 @@ const ReservationsPage = () => {
               
               <div className="space-y-2 text-sm">
                 <div className="flex items-center gap-2 text-gray-600">
-                  <MapPin className="w-4 h-4 text-[#006633]" />
+                  <MapPin className="w-4 h-4 text-[#1a2b4a]" />
                   <span>{reservation.floor_label} • Slot <span className="font-mono font-bold">{reservation.slot_label}</span></span>
                 </div>
                 
                 <div className="flex items-center gap-2 text-gray-600">
-                  <Calendar className="w-4 h-4 text-[#006633]" />
+                  <Calendar className="w-4 h-4 text-[#1a2b4a]" />
                   <span>{format(new Date(reservation.date), 'EEEE, MMMM dd, yyyy')}</span>
                 </div>
                 
                 <div className="flex items-center gap-2 text-gray-600">
-                  <Clock className="w-4 h-4 text-[#006633]" />
+                  <Clock className="w-4 h-4 text-[#1a2b4a]" />
                   <span>{reservation.start_time} - {reservation.end_time}</span>
                 </div>
                 
                 <div className="flex items-center gap-2 text-gray-600">
-                  <Car className="w-4 h-4 text-[#006633]" />
+                  <Car className="w-4 h-4 text-[#1a2b4a]" />
                   <span className="font-mono">{reservation.vehicle_plate}</span>
                 </div>
               </div>
@@ -135,7 +135,7 @@ const ReservationsPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#006633]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
       </div>
     );
   }
@@ -143,7 +143,7 @@ const ReservationsPage = () => {
   return (
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="reservations-page">
       {/* Header */}
-      <header className="bg-[#006633] text-white px-4 py-4 md:px-8">
+      <header className="bg-[#1a2b4a] text-white px-4 py-4 md:px-8">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button 
@@ -160,7 +160,7 @@ const ReservationsPage = () => {
           </div>
           
           <Button 
-            className="bg-[#FFD700] text-[#006633] hover:bg-[#E6C200] rounded-full"
+            className="bg-[#d63031] text-[#1a2b4a] hover:bg-[#c0392b] rounded-full"
             onClick={() => navigate('/book')}
             data-testid="new-booking-btn"
           >
@@ -190,7 +190,7 @@ const ReservationsPage = () => {
                   <h3 className="text-lg font-semibold text-gray-600 mb-2">No Active Reservations</h3>
                   <p className="text-gray-500 mb-4">Book a parking spot to get started</p>
                   <Button 
-                    className="bg-[#006633] hover:bg-[#004d26] rounded-full"
+                    className="bg-[#1a2b4a] hover:bg-[#0f1c33] rounded-full"
                     onClick={() => navigate('/book')}
                   >
                     <Plus className="w-4 h-4 mr-2" />

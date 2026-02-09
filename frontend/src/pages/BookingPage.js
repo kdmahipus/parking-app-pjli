@@ -163,7 +163,7 @@ const BookingPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#006633]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
       </div>
     );
   }
@@ -171,7 +171,7 @@ const BookingPage = () => {
   return (
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="booking-page">
       {/* Header */}
-      <header className="bg-[#006633] text-white px-4 py-4 md:px-8">
+      <header className="bg-[#1a2b4a] text-white px-4 py-4 md:px-8">
         <div className="max-w-6xl mx-auto flex items-center gap-4">
           <Button 
             variant="ghost" 
@@ -197,7 +197,7 @@ const BookingPage = () => {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-[#006633]" />
+                  <Building2 className="w-5 h-5 text-[#1a2b4a]" />
                   Select Building
                 </CardTitle>
               </CardHeader>
@@ -222,7 +222,7 @@ const BookingPage = () => {
               <Card className="animate-fadeIn">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
-                    <MapPin className="w-5 h-5 text-[#006633]" />
+                    <MapPin className="w-5 h-5 text-[#1a2b4a]" />
                     Select Floor
                   </CardTitle>
                 </CardHeader>
@@ -247,7 +247,7 @@ const BookingPage = () => {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <CalendarIcon className="w-5 h-5 text-[#006633]" />
+                  <CalendarIcon className="w-5 h-5 text-[#1a2b4a]" />
                   Select Date
                 </CardTitle>
               </CardHeader>
@@ -283,7 +283,7 @@ const BookingPage = () => {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Car className="w-5 h-5 text-[#006633]" />
+                  <Car className="w-5 h-5 text-[#1a2b4a]" />
                   Select Vehicle
                 </CardTitle>
               </CardHeader>
@@ -320,7 +320,7 @@ const BookingPage = () => {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-[#006633]" />
+                  <Clock className="w-5 h-5 text-[#1a2b4a]" />
                   Booking Type
                 </CardTitle>
               </CardHeader>
@@ -328,7 +328,7 @@ const BookingPage = () => {
                 <div className="flex gap-2">
                   <Button
                     variant={bookingType === 'daily' ? 'default' : 'outline'}
-                    className={bookingType === 'daily' ? 'bg-[#006633] hover:bg-[#004d26]' : ''}
+                    className={bookingType === 'daily' ? 'bg-[#1a2b4a] hover:bg-[#0f1c33]' : ''}
                     onClick={() => setBookingType('daily')}
                     data-testid="booking-type-daily"
                   >
@@ -336,7 +336,7 @@ const BookingPage = () => {
                   </Button>
                   <Button
                     variant={bookingType === 'weekly' ? 'default' : 'outline'}
-                    className={bookingType === 'weekly' ? 'bg-[#006633] hover:bg-[#004d26]' : ''}
+                    className={bookingType === 'weekly' ? 'bg-[#1a2b4a] hover:bg-[#0f1c33]' : ''}
                     onClick={() => setBookingType('weekly')}
                     data-testid="booking-type-weekly"
                   >
@@ -371,7 +371,7 @@ const BookingPage = () => {
                       <span>Occupied</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <div className="w-4 h-4 bg-[#006633]/10 border-2 border-[#006633] rounded"></div>
+                      <div className="w-4 h-4 bg-[#1a2b4a]/10 border-2 border-[#1a2b4a] rounded"></div>
                       <span>Selected</span>
                     </div>
                   </div>
@@ -394,7 +394,7 @@ const BookingPage = () => {
                     <div className="bg-gray-50 rounded-lg p-6">
                       {/* Entry indicator */}
                       <div className="text-center mb-6">
-                        <div className="inline-block bg-[#006633] text-white px-8 py-2 rounded-t-lg text-sm font-medium">
+                        <div className="inline-block bg-[#1a2b4a] text-white px-8 py-2 rounded-t-lg text-sm font-medium">
                           ENTRY / EXIT
                         </div>
                       </div>
@@ -422,7 +422,7 @@ const BookingPage = () => {
                                   <div className="text-center">
                                     <span className="font-mono text-xs font-bold">{slot.label}</span>
                                     {selectedSlot === slot.id && (
-                                      <Check className="w-4 h-4 mx-auto mt-1 text-[#006633]" />
+                                      <Check className="w-4 h-4 mx-auto mt-1 text-[#1a2b4a]" />
                                     )}
                                   </div>
                                 </button>
@@ -435,18 +435,18 @@ const BookingPage = () => {
 
                     {/* Selected Slot Info */}
                     {selectedSlot && (
-                      <div className="bg-[#006633]/5 border border-[#006633]/20 rounded-lg p-4 animate-fadeIn">
+                      <div className="bg-[#1a2b4a]/5 border border-[#1a2b4a]/20 rounded-lg p-4 animate-fadeIn">
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="text-sm text-gray-500">Selected Spot</p>
-                            <p className="font-bold text-lg text-[#006633]">
+                            <p className="font-bold text-lg text-[#1a2b4a]">
                               {slots.find(s => s.id === selectedSlot)?.label}
                             </p>
                           </div>
                           <Button
                             onClick={handleSubmit}
                             disabled={submitting || !selectedVehicle}
-                            className="bg-[#006633] hover:bg-[#004d26] rounded-full px-6"
+                            className="bg-[#1a2b4a] hover:bg-[#0f1c33] rounded-full px-6"
                             data-testid="confirm-booking-btn"
                           >
                             {submitting ? 'Booking...' : 'Confirm Booking'}
