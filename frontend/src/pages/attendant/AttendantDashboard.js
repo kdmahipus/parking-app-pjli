@@ -119,11 +119,11 @@ const AttendantDashboard = () => {
   return (
     <div className="min-h-screen bg-gray-50" data-testid="attendant-dashboard">
       {/* Header */}
-      <header className="bg-[#006633] text-white px-4 py-4 md:px-8">
+      <header className="bg-[#1a2b4a] text-white px-4 py-4 md:px-8">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-[#FFD700] rounded-lg flex items-center justify-center">
-              <Car className="w-6 h-6 text-[#006633]" />
+            <div className="w-10 h-10 bg-[#d63031] rounded-lg flex items-center justify-center">
+              <Car className="w-6 h-6 text-[#1a2b4a]" />
             </div>
             <div>
               <h1 className="font-bold text-lg">Parking Attendant</h1>
@@ -213,7 +213,7 @@ const AttendantDashboard = () => {
           
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#006633]"></div>
+              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#1a2b4a]"></div>
             </div>
           ) : reservations.length === 0 ? (
             <Card className="border-dashed border-2 border-gray-200">
@@ -277,7 +277,7 @@ const AttendantDashboard = () => {
                         
                         {reservation.status === 'pending' && (
                           <Button
-                            className="bg-[#006633] hover:bg-[#004d26] shrink-0"
+                            className="bg-[#1a2b4a] hover:bg-[#0f1c33] shrink-0"
                             onClick={() => openConfirmDialog(reservation)}
                             data-testid={`confirm-btn-${reservation.id}`}
                           >
@@ -376,7 +376,7 @@ const AttendantDashboard = () => {
                   Cancel
                 </Button>
                 <Button 
-                  className="flex-1 bg-[#006633] hover:bg-[#004d26]"
+                  className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]"
                   onClick={handleConfirmReservation}
                   disabled={submitting}
                   data-testid="confirm-reservation-btn"
