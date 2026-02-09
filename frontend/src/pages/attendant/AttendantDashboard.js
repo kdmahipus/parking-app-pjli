@@ -1,0 +1,395 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { reservationsAPI, buildingsAPI } from '../../services/api';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { Badge } from '../../components/ui/badge';
+import { Calendar } from '../../components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
+import { toast } from 'sonner';
+import { 
+  LogOut, Calendar as CalendarIcon, Car, Building2, 
+  Clock, User, CheckCircle2, Camera, MapPin, ChevronLeft, ChevronRight
+} from 'lucide-react';
+import { format, addDays, subDays } from 'date-fns';
+import { cn } from '../../lib/utils';
+
+const AttendantDashboard = () => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [reservations, setReservations] = useState([]);
+  const [buildings, setBuildings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [selectedReservation, setSelectedReservation] = useState(null);
+  const [photoData, setPhotoData] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    fetchBuildings();
+  }, []);
+
+  useEffect(() => {
+    fetchReservations();
+  }, [selectedDate]);
+
+  const fetchBuildings = async () => {
+    try {
+      const response = await buildingsAPI.getAll();
+      setBuildings(response.data);
+    } catch (error) {
+      console.error('Failed to fetch buildings:', error);
+    }
+  };
+
+  const fetchReservations = async () => {
+    setLoading(true);
+    try {
+      const dateStr = format(selectedDate, 'yyyy-MM-dd');
+      const response = await reservationsAPI.getDailyReservations(dateStr);
+      setReservations(response.data);
+    } catch (error) {
+      toast.error('Failed to load reservations');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  const openConfirmDialog = (reservation) => {
+    setSelectedReservation(reservation);
+    setPhotoData(null);
+    setConfirmDialogOpen(true);
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPhotoData(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleConfirmReservation = async () => {
+    if (!selectedReservation) return;
+    
+    setSubmitting(true);
+    try {
+      await reservationsAPI.confirm(selectedReservation.id, photoData);
+      toast.success('Reservation confirmed successfully');
+      setConfirmDialogOpen(false);
+      setSelectedReservation(null);
+      setPhotoData(null);
+      fetchReservations();
+    } catch (error) {
+      toast.error('Failed to confirm reservation');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const goToPreviousDay = () => setSelectedDate(subDays(selectedDate, 1));
+  const goToNextDay = () => setSelectedDate(addDays(selectedDate, 1));
+
+  const pendingCount = reservations.filter(r => r.status === 'pending').length;
+  const confirmedCount = reservations.filter(r => r.status === 'confirmed').length;
+
+  const getStatusConfig = (status) => {
+    switch (status) {
+      case 'confirmed':
+        return { color: 'bg-green-100 text-green-800 border-green-200', icon: CheckCircle2 };
+      case 'pending':
+        return { color: 'bg-yellow-100 text-yellow-800 border-yellow-200', icon: Clock };
+      default:
+        return { color: 'bg-gray-100 text-gray-800 border-gray-200', icon: Clock };
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50" data-testid="attendant-dashboard">
+      {/* Header */}
+      <header className="bg-[#006633] text-white px-4 py-4 md:px-8">
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-[#FFD700] rounded-lg flex items-center justify-center">
+              <Car className="w-6 h-6 text-[#006633]" />
+            </div>
+            <div>
+              <h1 className="font-bold text-lg">Parking Attendant</h1>
+              <p className="text-xs text-white/70">{user?.first_name} {user?.last_name}</p>
+            </div>
+          </div>
+          <Button 
+            variant="ghost" 
+            className="text-white hover:bg-white/20"
+            onClick={handleLogout}
+            data-testid="attendant-logout-btn"
+          >
+            <LogOut className="w-5 h-5" />
+          </Button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-4xl mx-auto px-4 py-6 md:px-8 space-y-6">
+        {/* Date Selector */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={goToPreviousDay}
+                data-testid="prev-day-btn"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </Button>
+              
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    className="min-w-[200px]"
+                    data-testid="date-selector"
+                  >
+                    <CalendarIcon className="w-4 h-4 mr-2" />
+                    {format(selectedDate, 'EEEE, MMMM dd, yyyy')}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="center">
+                  <Calendar
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={(date) => date && setSelectedDate(date)}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+              
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={goToNextDay}
+                data-testid="next-day-btn"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 gap-4">
+          <Card className="bg-yellow-50 border-yellow-200">
+            <CardContent className="p-4 text-center">
+              <p className="text-yellow-700 text-sm">Pending</p>
+              <p className="text-3xl font-bold text-yellow-800">{pendingCount}</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-green-50 border-green-200">
+            <CardContent className="p-4 text-center">
+              <p className="text-green-700 text-sm">Confirmed</p>
+              <p className="text-3xl font-bold text-green-800">{confirmedCount}</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Reservations List */}
+        <div className="space-y-4">
+          <h2 className="text-lg font-semibold text-gray-800">
+            Reservations for {format(selectedDate, 'MMM dd, yyyy')}
+          </h2>
+          
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#006633]"></div>
+            </div>
+          ) : reservations.length === 0 ? (
+            <Card className="border-dashed border-2 border-gray-200">
+              <CardContent className="p-8 text-center">
+                <CalendarIcon className="w-12 h-12 mx-auto text-gray-300 mb-3" />
+                <p className="text-gray-500">No reservations for this date</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {reservations.map((reservation) => {
+                const statusConfig = getStatusConfig(reservation.status);
+                const StatusIcon = statusConfig.icon;
+                
+                return (
+                  <Card 
+                    key={reservation.id} 
+                    className={cn(
+                      "overflow-hidden transition-all",
+                      reservation.status === 'pending' && "ring-2 ring-yellow-300"
+                    )}
+                    data-testid={`reservation-${reservation.id}`}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Badge className={cn("border", statusConfig.color)}>
+                              <StatusIcon className="w-3 h-3 mr-1" />
+                              {reservation.status}
+                            </Badge>
+                          </div>
+                          
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 text-sm">
+                              <User className="w-4 h-4 text-gray-400" />
+                              <span className="font-medium">{reservation.user_name}</span>
+                            </div>
+                            
+                            <div className="flex items-center gap-2 text-sm text-gray-600">
+                              <Car className="w-4 h-4 text-gray-400" />
+                              <span className="font-mono font-bold">{reservation.vehicle_plate}</span>
+                            </div>
+                            
+                            <div className="flex items-center gap-2 text-sm text-gray-600">
+                              <Building2 className="w-4 h-4 text-gray-400" />
+                              <span>{reservation.building_name}</span>
+                            </div>
+                            
+                            <div className="flex items-center gap-2 text-sm text-gray-600">
+                              <MapPin className="w-4 h-4 text-gray-400" />
+                              <span>{reservation.floor_label} • Slot <span className="font-mono font-bold">{reservation.slot_label}</span></span>
+                            </div>
+                            
+                            <div className="flex items-center gap-2 text-sm text-gray-600">
+                              <Clock className="w-4 h-4 text-gray-400" />
+                              <span>{reservation.start_time} - {reservation.end_time}</span>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        {reservation.status === 'pending' && (
+                          <Button
+                            className="bg-[#006633] hover:bg-[#004d26] shrink-0"
+                            onClick={() => openConfirmDialog(reservation)}
+                            data-testid={`confirm-btn-${reservation.id}`}
+                          >
+                            <CheckCircle2 className="w-4 h-4 mr-2" />
+                            Confirm
+                          </Button>
+                        )}
+                        
+                        {reservation.status === 'confirmed' && reservation.photo_url && (
+                          <div className="w-20 h-20 rounded-lg overflow-hidden bg-gray-100">
+                            <img 
+                              src={reservation.photo_url} 
+                              alt="Vehicle" 
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Confirm Dialog */}
+      <Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Reservation</DialogTitle>
+          </DialogHeader>
+          
+          {selectedReservation && (
+            <div className="space-y-4 mt-4">
+              <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+                <p className="font-medium">{selectedReservation.user_name}</p>
+                <p className="text-sm text-gray-600">
+                  <span className="font-mono font-bold">{selectedReservation.vehicle_plate}</span>
+                </p>
+                <p className="text-sm text-gray-600">
+                  {selectedReservation.building_name} • {selectedReservation.floor_label} • Slot {selectedReservation.slot_label}
+                </p>
+              </div>
+              
+              {/* Photo Capture */}
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Capture Vehicle Photo (Optional)</p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                
+                {photoData ? (
+                  <div className="relative">
+                    <img 
+                      src={photoData} 
+                      alt="Captured" 
+                      className="w-full h-48 object-cover rounded-lg"
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="absolute bottom-2 right-2"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      Retake
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    className="w-full h-32 border-dashed border-2"
+                    onClick={() => fileInputRef.current?.click()}
+                    data-testid="capture-photo-btn"
+                  >
+                    <div className="text-center">
+                      <Camera className="w-8 h-8 mx-auto text-gray-400 mb-2" />
+                      <span className="text-gray-500">Tap to capture photo</span>
+                    </div>
+                  </Button>
+                )}
+              </div>
+              
+              <div className="flex gap-3">
+                <Button 
+                  variant="outline" 
+                  className="flex-1"
+                  onClick={() => setConfirmDialogOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  className="flex-1 bg-[#006633] hover:bg-[#004d26]"
+                  onClick={handleConfirmReservation}
+                  disabled={submitting}
+                  data-testid="confirm-reservation-btn"
+                >
+                  {submitting ? 'Confirming...' : 'Confirm Arrival'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default AttendantDashboard;
