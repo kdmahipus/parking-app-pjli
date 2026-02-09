@@ -638,13 +638,13 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
     if not slot:
         raise HTTPException(status_code=404, detail="Parking slot not found")
     
-    # Check if slot is available for the date
-    existing = await db.reservations.find_one({
+    # Check if slot is available for the date and time
+    existing_slot = await db.reservations.find_one({
         "slot_id": reservation.slot_id,
         "date": reservation.date,
         "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]}
     })
-    if existing:
+    if existing_slot:
         raise HTTPException(status_code=400, detail="Slot already reserved for this date")
     
     # Verify vehicle belongs to user
@@ -653,6 +653,32 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
         raise HTTPException(status_code=404, detail="Vehicle not found")
     if vehicle["user_id"] != current_user["id"] and current_user["role"] != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="Vehicle does not belong to you")
+    
+    # Check for overlapping bookings by the same user on the same date
+    # Convert times to minutes for comparison
+    def time_to_minutes(t):
+        h, m = map(int, t.split(':'))
+        return h * 60 + m
+    
+    new_start = time_to_minutes(reservation.start_time)
+    new_end = time_to_minutes(reservation.end_time)
+    
+    user_bookings = await db.reservations.find({
+        "user_id": current_user["id"],
+        "date": reservation.date,
+        "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]}
+    }, {"_id": 0}).to_list(100)
+    
+    for booking in user_bookings:
+        existing_start = time_to_minutes(booking["start_time"])
+        existing_end = time_to_minutes(booking["end_time"])
+        
+        # Check for overlap: new booking starts before existing ends AND new booking ends after existing starts
+        if new_start < existing_end and new_end > existing_start:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"You already have a booking from {booking['start_time']} to {booking['end_time']} on this date. Please choose a different time."
+            )
     
     reservation_id = str(uuid.uuid4())
     res_doc = {
