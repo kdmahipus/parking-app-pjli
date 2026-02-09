@@ -355,7 +355,7 @@ const BookingPage = () => {
                 <div className="flex gap-2">
                   <Button
                     variant={bookingType === 'daily' ? 'default' : 'outline'}
-                    className={bookingType === 'daily' ? 'bg-[#1a2b4a] hover:bg-[#0f1c33]' : ''}
+                    className={bookingType === 'daily' ? 'bg-[#1a2b4a] hover:bg-[#0f1c33] text-white' : ''}
                     onClick={() => setBookingType('daily')}
                     data-testid="booking-type-daily"
                   >
@@ -363,7 +363,7 @@ const BookingPage = () => {
                   </Button>
                   <Button
                     variant={bookingType === 'weekly' ? 'default' : 'outline'}
-                    className={bookingType === 'weekly' ? 'bg-[#1a2b4a] hover:bg-[#0f1c33]' : ''}
+                    className={bookingType === 'weekly' ? 'bg-[#1a2b4a] hover:bg-[#0f1c33] text-white' : ''}
                     onClick={() => setBookingType('weekly')}
                     data-testid="booking-type-weekly"
                   >
