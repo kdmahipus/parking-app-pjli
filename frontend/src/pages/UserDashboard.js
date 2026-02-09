@@ -84,11 +84,11 @@ const UserDashboard = () => {
   return (
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="user-dashboard">
       {/* Header */}
-      <header className="bg-[#006633] text-white px-4 py-4 md:px-8">
+      <header className="bg-[#1a2b4a] text-white px-4 py-4 md:px-8">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-[#FFD700] rounded-lg flex items-center justify-center">
-              <Car className="w-6 h-6 text-[#006633]" />
+            <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
+              <Car className="w-6 h-6 text-[#1a2b4a]" />
             </div>
             <div>
               <h1 className="font-bold text-lg">CL Parking</h1>
