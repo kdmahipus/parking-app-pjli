@@ -39,6 +39,16 @@ const BookingPage = () => {
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [selectedVehicle, setSelectedVehicle] = useState('');
   const [bookingType, setBookingType] = useState('daily');
+  const [startTime, setStartTime] = useState('08:00');
+  const [endTime, setEndTime] = useState('18:00');
+
+  // Calculate duration helper
+  const calculateDuration = (start, end) => {
+    const [startH, startM] = start.split(':').map(Number);
+    const [endH, endM] = end.split(':').map(Number);
+    const diff = (endH * 60 + endM) - (startH * 60 + startM);
+    return Math.max(0, Math.round(diff / 60 * 10) / 10);
+  };
 
   // Get current building and floor objects
   const currentBuilding = buildings.find(b => b.id === selectedBuilding);
