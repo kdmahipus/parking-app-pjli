@@ -81,7 +81,7 @@ const ZoneManagement = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#006633]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
       </div>
     );
   }
@@ -97,7 +97,7 @@ const ZoneManagement = () => {
         
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-[#006633] hover:bg-[#004d26]" data-testid="add-zone-btn">
+            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33]" data-testid="add-zone-btn">
               <Plus className="w-4 h-4 mr-2" />
               Create Zone
             </Button>
@@ -172,7 +172,7 @@ const ZoneManagement = () => {
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" className="flex-1 bg-[#006633] hover:bg-[#004d26]" disabled={submitting} data-testid="save-zone-btn">
+                <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]" disabled={submitting} data-testid="save-zone-btn">
                   {submitting ? 'Creating...' : 'Create Zone'}
                 </Button>
               </div>
@@ -189,7 +189,7 @@ const ZoneManagement = () => {
             <h3 className="text-lg font-semibold text-gray-600 mb-2">No Zones Configured</h3>
             <p className="text-gray-500 mb-4">Create zones to manage device-user mappings</p>
             <Button 
-              className="bg-[#006633] hover:bg-[#004d26]"
+              className="bg-[#1a2b4a] hover:bg-[#0f1c33]"
               onClick={() => setDialogOpen(true)}
             >
               <Plus className="w-4 h-4 mr-2" />
@@ -204,8 +204,8 @@ const ZoneManagement = () => {
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-[#006633]/10 rounded-lg flex items-center justify-center">
-                      <MapPinned className="w-5 h-5 text-[#006633]" />
+                    <div className="w-10 h-10 bg-[#1a2b4a]/10 rounded-lg flex items-center justify-center">
+                      <MapPinned className="w-5 h-5 text-[#1a2b4a]" />
                     </div>
                     <div>
                       <CardTitle className="text-lg">{zone.name}</CardTitle>

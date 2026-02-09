@@ -177,7 +177,7 @@ const UserManagement = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#006633]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
       </div>
     );
   }
@@ -223,7 +223,7 @@ const UserManagement = () => {
                     Select File
                   </Button>
                   {uploadFile && (
-                    <p className="mt-2 text-sm text-[#006633] font-medium">{uploadFile.name}</p>
+                    <p className="mt-2 text-sm text-[#1a2b4a] font-medium">{uploadFile.name}</p>
                   )}
                 </div>
                 
@@ -244,7 +244,7 @@ const UserManagement = () => {
                   </Button>
                   <Button 
                     onClick={handleBulkUpload} 
-                    className="flex-1 bg-[#006633] hover:bg-[#004d26]"
+                    className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]"
                     disabled={!uploadFile || submitting}
                     data-testid="upload-btn"
                   >
@@ -257,7 +257,7 @@ const UserManagement = () => {
           
           <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
             <DialogTrigger asChild>
-              <Button className="bg-[#006633] hover:bg-[#004d26]" data-testid="add-user-btn">
+              <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33]" data-testid="add-user-btn">
                 <Plus className="w-4 h-4 mr-2" />
                 Add User
               </Button>
@@ -360,7 +360,7 @@ const UserManagement = () => {
                   <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" className="flex-1 bg-[#006633] hover:bg-[#004d26]" disabled={submitting} data-testid="save-user-btn">
+                  <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]" disabled={submitting} data-testid="save-user-btn">
                     {submitting ? 'Saving...' : editingUser ? 'Update' : 'Create'}
                   </Button>
                 </div>

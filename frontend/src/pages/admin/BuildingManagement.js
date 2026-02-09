@@ -110,7 +110,7 @@ const BuildingManagement = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#006633]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
       </div>
     );
   }
@@ -126,7 +126,7 @@ const BuildingManagement = () => {
         
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-[#006633] hover:bg-[#004d26]" data-testid="add-building-btn">
+            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33]" data-testid="add-building-btn">
               <Plus className="w-4 h-4 mr-2" />
               Add Building
             </Button>
@@ -187,7 +187,7 @@ const BuildingManagement = () => {
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" className="flex-1 bg-[#006633] hover:bg-[#004d26]" disabled={submitting} data-testid="save-building-btn">
+                <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]" disabled={submitting} data-testid="save-building-btn">
                   {submitting ? 'Creating...' : 'Create Building'}
                 </Button>
               </div>
@@ -230,7 +230,7 @@ const BuildingManagement = () => {
               <Button type="button" variant="outline" className="flex-1" onClick={() => setAddFloorDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" className="flex-1 bg-[#006633] hover:bg-[#004d26]" disabled={submitting} data-testid="save-floor-btn">
+              <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33]" disabled={submitting} data-testid="save-floor-btn">
                 {submitting ? 'Adding...' : 'Add Floor'}
               </Button>
             </div>
@@ -246,7 +246,7 @@ const BuildingManagement = () => {
             <h3 className="text-lg font-semibold text-gray-600 mb-2">No Buildings Configured</h3>
             <p className="text-gray-500 mb-4">Add your first building to start managing parking</p>
             <Button 
-              className="bg-[#006633] hover:bg-[#004d26]"
+              className="bg-[#1a2b4a] hover:bg-[#0f1c33]"
               onClick={() => setDialogOpen(true)}
             >
               <Plus className="w-4 h-4 mr-2" />
@@ -258,7 +258,7 @@ const BuildingManagement = () => {
         <div className="grid gap-6">
           {buildings.map((building) => (
             <Card key={building.id} className="overflow-hidden" data-testid={`building-card-${building.id}`}>
-              <CardHeader className="bg-gradient-to-r from-[#006633] to-[#004d26] text-white">
+              <CardHeader className="bg-gradient-to-r from-[#1a2b4a] to-[#0f1c33] text-white">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
@@ -306,8 +306,8 @@ const BuildingManagement = () => {
                           <AccordionTrigger className="px-4 hover:no-underline">
                             <div className="flex items-center justify-between w-full pr-4">
                               <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 bg-[#006633]/10 rounded-lg flex items-center justify-center">
-                                  <Layers className="w-4 h-4 text-[#006633]" />
+                                <div className="w-8 h-8 bg-[#1a2b4a]/10 rounded-lg flex items-center justify-center">
+                                  <Layers className="w-4 h-4 text-[#1a2b4a]" />
                                 </div>
                                 <span className="font-medium">{floor.label}</span>
                               </div>

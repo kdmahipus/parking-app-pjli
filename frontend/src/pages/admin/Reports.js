@@ -113,7 +113,7 @@ const Reports = () => {
     a.click();
   };
 
-  const COLORS = ['#006633', '#FFD700', '#EF4444'];
+  const COLORS = ['#1a2b4a', '#d63031', '#EF4444'];
 
   const pieData = stats ? [
     { name: 'Confirmed', value: stats.summary.confirmed },
@@ -133,7 +133,7 @@ const Reports = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#006633]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
       </div>
     );
   }
@@ -156,7 +156,7 @@ const Reports = () => {
             Export CSV
           </Button>
           <Button 
-            className="bg-[#006633] hover:bg-[#004d26]"
+            className="bg-[#1a2b4a] hover:bg-[#0f1c33]"
             onClick={fetchAIInsights}
             disabled={loadingInsights}
             data-testid="ai-insights-btn"
@@ -217,14 +217,14 @@ const Reports = () => {
 
       {/* Stats Overview */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-gradient-to-br from-[#006633] to-[#004d26] text-white">
+        <Card className="bg-gradient-to-br from-[#1a2b4a] to-[#0f1c33] text-white">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-white/70 text-sm">Total Reservations</p>
                 <p className="text-3xl font-bold">{stats?.summary.total_reservations || 0}</p>
               </div>
-              <BarChart3 className="w-8 h-8 text-[#FFD700]" />
+              <BarChart3 className="w-8 h-8 text-[#d63031]" />
             </div>
           </CardContent>
         </Card>
@@ -253,14 +253,14 @@ const Reports = () => {
           </CardContent>
         </Card>
 
-        <Card className="bg-[#FFD700]">
+        <Card className="bg-[#d63031]">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[#006633]/70 text-sm">Occupancy Rate</p>
-                <p className="text-3xl font-bold text-[#006633]">{stats?.summary.occupancy_rate || 0}%</p>
+                <p className="text-[#1a2b4a]/70 text-sm">Occupancy Rate</p>
+                <p className="text-3xl font-bold text-[#1a2b4a]">{stats?.summary.occupancy_rate || 0}%</p>
               </div>
-              <Car className="w-8 h-8 text-[#006633]" />
+              <Car className="w-8 h-8 text-[#1a2b4a]" />
             </div>
           </CardContent>
         </Card>
@@ -313,8 +313,8 @@ const Reports = () => {
                     <YAxis />
                     <Tooltip />
                     <Legend />
-                    <Line type="monotone" dataKey="total" stroke="#006633" strokeWidth={2} name="Total" />
-                    <Line type="monotone" dataKey="confirmed" stroke="#FFD700" strokeWidth={2} name="Confirmed" />
+                    <Line type="monotone" dataKey="total" stroke="#1a2b4a" strokeWidth={2} name="Total" />
+                    <Line type="monotone" dataKey="confirmed" stroke="#d63031" strokeWidth={2} name="Confirmed" />
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
@@ -342,8 +342,8 @@ const Reports = () => {
                   <YAxis type="category" dataKey="building_name" width={150} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="total" fill="#006633" name="Total Reservations" />
-                  <Bar dataKey="confirmed" fill="#FFD700" name="Confirmed" />
+                  <Bar dataKey="total" fill="#1a2b4a" name="Total Reservations" />
+                  <Bar dataKey="confirmed" fill="#d63031" name="Confirmed" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -353,10 +353,10 @@ const Reports = () => {
 
       {/* AI Insights */}
       {aiInsights && (
-        <Card className="bg-gradient-to-br from-[#006633]/5 to-[#FFD700]/5 border-[#006633]/20">
+        <Card className="bg-gradient-to-br from-[#1a2b4a]/5 to-[#d63031]/5 border-[#1a2b4a]/20">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-[#FFD700]" />
+              <Sparkles className="w-5 h-5 text-[#d63031]" />
               AI-Powered Insights
             </CardTitle>
           </CardHeader>
