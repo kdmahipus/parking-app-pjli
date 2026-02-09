@@ -207,15 +207,14 @@ class ParkingAPITester:
     
     def test_create_vehicle(self) -> bool:
         """Test vehicle registration"""
-        if not self.user_token or not self.test_building_id:
+        if not self.user_token:
             return False
         
         vehicle_data = {
             "plate_number": f"TEST{datetime.now().strftime('%H%M')}",
             "make": "Toyota",
             "model": "Camry",
-            "color": "White",
-            "building_id": self.test_building_id
+            "color": "White"
         }
         
         success, response = self.make_request('POST', 'vehicles', vehicle_data, 
