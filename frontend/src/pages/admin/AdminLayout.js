@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation, Outlet } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 import { 
   LayoutDashboard, Users, Building2, MapPinned, Settings, 
   BarChart3, UserCog, LogOut, Menu, X, Car, ChevronRight
 } from 'lucide-react';
-import { Button } from '../components/ui/button';
-import { cn } from '../lib/utils';
+import { Button } from '../../components/ui/button';
+import { cn } from '../../lib/utils';
 
 const AdminLayout = ({ children }) => {
   const { user, logout } = useAuth();
