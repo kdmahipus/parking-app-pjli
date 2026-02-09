@@ -160,7 +160,7 @@ const LoginPage = () => {
                     </div>
                     <Button 
                       type="submit" 
-                      className="w-full h-11 bg-[#d63031] hover:bg-[#c0392b] rounded-full font-semibold"
+                      className="w-full h-11 bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full font-semibold"
                       disabled={loading}
                       data-testid="login-submit-btn"
                     >
