@@ -134,14 +134,19 @@ const BookingPage = () => {
       return;
     }
 
+    if (calculateDuration(startTime, endTime) <= 0) {
+      toast.error('End time must be after start time');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const reservationData = {
         slot_id: selectedSlot,
         vehicle_id: selectedVehicle,
         date: format(selectedDate, 'yyyy-MM-dd'),
-        start_time: config?.default_start_time || '08:00',
-        end_time: config?.default_end_time || '18:00',
+        start_time: startTime,
+        end_time: endTime,
         booking_type: bookingType
       };
 
