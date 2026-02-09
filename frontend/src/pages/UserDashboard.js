@@ -110,14 +110,14 @@ const UserDashboard = () => {
       <main className="max-w-6xl mx-auto px-4 py-6 md:px-8 space-y-6">
         {/* Quick Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card className="bg-gradient-to-br from-[#006633] to-[#004d26] text-white">
+          <Card className="bg-gradient-to-br from-[#1a2b4a] to-[#0f1c33] text-white">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-white/70 text-sm">Active Bookings</p>
                   <p className="text-3xl font-bold">{activeReservations.length}</p>
                 </div>
-                <Calendar className="w-8 h-8 text-[#FFD700]" />
+                <Calendar className="w-8 h-8 text-[#d63031]" />
               </div>
             </CardContent>
           </Card>
@@ -127,9 +127,9 @@ const UserDashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-gray-500 text-sm">My Vehicles</p>
-                  <p className="text-3xl font-bold text-[#006633]">{vehicles.length}</p>
+                  <p className="text-3xl font-bold text-[#1a2b4a]">{vehicles.length}</p>
                 </div>
-                <Car className="w-8 h-8 text-[#006633]" />
+                <Car className="w-8 h-8 text-[#1a2b4a]" />
               </div>
             </CardContent>
           </Card>
@@ -139,22 +139,22 @@ const UserDashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-gray-500 text-sm">Buildings</p>
-                  <p className="text-3xl font-bold text-[#006633]">{buildings.length}</p>
+                  <p className="text-3xl font-bold text-[#1a2b4a]">{buildings.length}</p>
                 </div>
-                <Building2 className="w-8 h-8 text-[#006633]" />
+                <Building2 className="w-8 h-8 text-[#1a2b4a]" />
               </div>
             </CardContent>
           </Card>
           
-          <Card className="bg-[#FFD700]">
+          <Card className="bg-[#d63031]">
             <CardContent className="p-4">
               <Link to="/book" className="block" data-testid="quick-book-link">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-[#006633]/70 text-sm">Quick Book</p>
-                    <p className="text-lg font-bold text-[#006633]">Reserve Now</p>
+                    <p className="text-white/80 text-sm">Quick Book</p>
+                    <p className="text-lg font-bold text-white">Reserve Now</p>
                   </div>
-                  <Plus className="w-8 h-8 text-[#006633]" />
+                  <Plus className="w-8 h-8 text-white" />
                 </div>
               </Link>
             </CardContent>
