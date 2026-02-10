@@ -21,6 +21,7 @@ const AdminLayout = ({ children }) => {
 
   const menuItems = [
     { path: '/admin', icon: LayoutDashboard, label: 'Dashboard', exact: true },
+    { path: '/admin/reservations', icon: Calendar, label: 'Reservations' },
     { path: '/admin/users', icon: Users, label: 'User Management' },
     { path: '/admin/buildings', icon: Building2, label: 'Buildings' },
     { path: '/admin/zones', icon: MapPinned, label: 'Zone Management' },
