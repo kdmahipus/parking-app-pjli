@@ -670,19 +670,37 @@ async def add_floor(building_id: str, floor: FloorCreate, current_user: dict = D
     
     # Create slots
     slots = []
-    for i in range(floor.slot_count):
-        slot_id = str(uuid.uuid4())
-        slot_doc = {
-            "id": slot_id,
-            "label": f"{floor.label[0]}{chr(65 + i // 5)}{(i % 5) + 1}",
-            "floor_id": floor_id,
-            "building_id": building_id,
-            "status": SlotStatus.AVAILABLE,
-            "row": i // 5,
-            "column": i % 5
-        }
-        await db.parking_slots.insert_one(slot_doc)
-        slots.append(ParkingSlotResponse(**slot_doc))
+    if floor.slot_labels and len(floor.slot_labels) > 0:
+        # Use explicit custom labels
+        for i, label in enumerate(floor.slot_labels):
+            slot_id = str(uuid.uuid4())
+            slot_doc = {
+                "id": slot_id,
+                "label": label,
+                "floor_id": floor_id,
+                "building_id": building_id,
+                "status": SlotStatus.AVAILABLE,
+                "row": i // 5,
+                "column": i % 5
+            }
+            await db.parking_slots.insert_one(slot_doc)
+            slots.append(ParkingSlotResponse(**slot_doc))
+    else:
+        # Auto-generate with prefix
+        prefix = floor.slot_prefix or f"{floor.label[:2].upper()}-"
+        for i in range(floor.slot_count):
+            slot_id = str(uuid.uuid4())
+            slot_doc = {
+                "id": slot_id,
+                "label": f"{prefix}{i + 1}",
+                "floor_id": floor_id,
+                "building_id": building_id,
+                "status": SlotStatus.AVAILABLE,
+                "row": i // 5,
+                "column": i % 5
+            }
+            await db.parking_slots.insert_one(slot_doc)
+            slots.append(ParkingSlotResponse(**slot_doc))
     
     # Update building floor count
     await db.buildings.update_one(
