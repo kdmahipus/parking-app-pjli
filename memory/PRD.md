@@ -26,9 +26,12 @@ Build a Parking Reservation App for corporate group with:
 - [x] Cinema-style parking slot visualization
 - [x] Booking cancellation
 - [x] Reservation history and status tracking
-- [x] **QR Code generation for each reservation** (Feb 10, 2026)
-- [x] **Repeat weekly booking** - book same slot for up to 4 weeks (Feb 10, 2026)
-- [x] **QR Code display modal on reservations page** (Feb 10, 2026)
+- [x] QR Code generation for each reservation (Feb 10, 2026)
+- [x] Repeat weekly booking - book same slot for up to 4 weeks (Feb 10, 2026)
+- [x] QR Code display modal on reservations page (Feb 10, 2026)
+- [x] **New user onboarding flow** - guided 2-step setup (Feb 10, 2026)
+- [x] **Inline vehicle registration** on dashboard and booking page (Feb 10, 2026)
+- [x] **Contextual prompts** - "ready to book" banner after adding vehicle (Feb 10, 2026)
 
 ### Admin Features
 - [x] Admin dashboard with statistics and charts
@@ -49,33 +52,22 @@ Build a Parking Reservation App for corporate group with:
 
 ### Bug Fixes (Feb 10, 2026)
 - [x] Fixed all #006633 color references to correct brand #1a2b4a
-- [x] Fixed backend multi-reservation response (was returning raw dict, now uses proper Pydantic model)
-- [x] Fixed potential MongoDB _id serialization issues in reservation responses
-- [x] Added favicon (cl-logo.png) and updated page title
-- [x] QR codes now stored in MongoDB for persistent retrieval
-
-### API Endpoints (23 endpoints)
-- Auth: register, login, me
-- Users: list, create, update, delete, bulk-upload
-- Vehicles: list, create, delete
-- Buildings: list, create, delete, add-floor
-- Reservations: list, create, cancel, confirm, **get-qr**
-- Slots: get-available
-- Zones: list, create, delete
-- Config: get, save
-- Reports: stats, ai-insights
-- Attendant: daily-reservations
+- [x] Fixed backend multi-reservation response model
+- [x] Fixed potential MongoDB _id serialization issues
+- [x] Added favicon and updated page title
+- [x] QR codes stored in MongoDB for persistent retrieval
 
 ## Test Credentials
 | Role      | Email                      | Password   |
 |-----------|----------------------------|------------|
 | Admin     | admin.test@cebuana.com     | Test123!   |
 | User      | user.test@cebuana.com      | Test123!   |
+| New User  | newuser@cebuana.com        | Test123!   |
 | Attendant | attendant.test@cebuana.com | Test123!   |
 
 ## Prioritized Backlog
 
-### P1 (High Priority) - Next
+### P1 (High Priority)
 - [ ] Email notifications for bookings
 - [ ] Push notifications for attendants
 - [ ] Advanced search/filter for reservations
@@ -84,7 +76,7 @@ Build a Parking Reservation App for corporate group with:
 - [ ] Export reports to PDF
 - [ ] User profile editing
 - [ ] Dark mode support
-- [ ] Backend refactoring (break server.py monolith into modules)
+- [ ] Backend refactoring (break server.py into modules)
 
 ### P3 (Nice to Have)
 - [ ] Integration with access control systems
