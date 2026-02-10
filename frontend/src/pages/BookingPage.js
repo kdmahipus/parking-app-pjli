@@ -177,6 +177,26 @@ const BookingPage = () => {
     }
   };
 
+  const handleAddVehicleInline = async (e) => {
+    e.preventDefault();
+    if (!newVehicle.plate_number) { toast.error('Plate number is required'); return; }
+    setSubmittingVehicle(true);
+    try {
+      const res = await vehiclesAPI.create(newVehicle);
+      toast.success('Vehicle added!');
+      setVehicleDialogOpen(false);
+      setNewVehicle({ plate_number: '', make: '', model: '', color: '' });
+      // Refresh vehicles and auto-select the new one
+      const vehiclesRes = await vehiclesAPI.getAll();
+      setVehicles(vehiclesRes.data);
+      setSelectedVehicle(res.data.id);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to add vehicle');
+    } finally {
+      setSubmittingVehicle(false);
+    }
+  };
+
   // Group slots by row for cinema-style display
   const groupSlotsByRow = () => {
     const floorSlots = selectedFloor 
