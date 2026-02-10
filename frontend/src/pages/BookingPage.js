@@ -582,6 +582,42 @@ const BookingPage = () => {
         </div>
       </main>
 
+      {/* Add Vehicle Dialog */}
+      <Dialog open={vehicleDialogOpen} onOpenChange={setVehicleDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add Your Vehicle</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-gray-500 -mt-2">Register your vehicle to continue with booking.</p>
+          <form onSubmit={handleAddVehicleInline} className="space-y-4 mt-2">
+            <div className="space-y-2">
+              <Label htmlFor="bp_plate">Plate Number *</Label>
+              <Input id="bp_plate" placeholder="ABC 1234" value={newVehicle.plate_number} onChange={(e) => setNewVehicle({ ...newVehicle, plate_number: e.target.value.toUpperCase() })} required className="font-mono uppercase" data-testid="booking-vehicle-plate-input" />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="bp_make">Make</Label>
+                <Input id="bp_make" placeholder="Toyota" value={newVehicle.make} onChange={(e) => setNewVehicle({ ...newVehicle, make: e.target.value })} data-testid="booking-vehicle-make-input" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="bp_model">Model</Label>
+                <Input id="bp_model" placeholder="Vios" value={newVehicle.model} onChange={(e) => setNewVehicle({ ...newVehicle, model: e.target.value })} data-testid="booking-vehicle-model-input" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bp_color">Color</Label>
+              <Input id="bp_color" placeholder="White" value={newVehicle.color} onChange={(e) => setNewVehicle({ ...newVehicle, color: e.target.value })} data-testid="booking-vehicle-color-input" />
+            </div>
+            <div className="flex gap-3 pt-2">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setVehicleDialogOpen(false)}>Cancel</Button>
+              <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submittingVehicle} data-testid="booking-save-vehicle-btn">
+                {submittingVehicle ? 'Saving...' : 'Save & Continue'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-nav">
         <Link to="/dashboard" className={`mobile-nav-item ${location.pathname === '/dashboard' ? 'active' : ''}`}>
