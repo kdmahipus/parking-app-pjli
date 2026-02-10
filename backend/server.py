@@ -849,6 +849,17 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
     if not slot:
         raise HTTPException(status_code=404, detail="Parking slot not found")
     
+    # Check zone restrictions - if zones exist for this building, user must be assigned
+    if current_user["role"] != UserRole.ADMIN:
+        building_zones = await db.zones.find({"building_id": slot["building_id"]}, {"_id": 0}).to_list(100)
+        if building_zones:
+            user_in_zone = any(current_user["id"] in z.get("assigned_users", []) for z in building_zones)
+            if not user_in_zone:
+                raise HTTPException(
+                    status_code=403,
+                    detail="You are not assigned to this building. Please contact your administrator to get zone access."
+                )
+    
     # Check if slot is available for the date and time
     existing_slot = await db.reservations.find_one({
         "slot_id": reservation.slot_id,
