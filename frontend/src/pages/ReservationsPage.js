@@ -6,10 +6,11 @@ import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { toast } from 'sonner';
 import { 
   ArrowLeft, Calendar, Clock, Building2, Car, X,
-  Home, Plus, User, MapPin, CheckCircle2
+  Home, Plus, User, MapPin, CheckCircle2, QrCode
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -19,6 +20,10 @@ const ReservationsPage = () => {
   const location = useLocation();
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [qrDialogOpen, setQrDialogOpen] = useState(false);
+  const [qrData, setQrData] = useState(null);
+  const [qrLoading, setQrLoading] = useState(false);
+  const [selectedRes, setSelectedRes] = useState(null);
 
   useEffect(() => {
     fetchReservations();
@@ -47,6 +52,27 @@ const ReservationsPage = () => {
     }
   };
 
+  const handleViewQR = async (reservation) => {
+    setSelectedRes(reservation);
+    setQrDialogOpen(true);
+    
+    // Check if QR is already in the reservation data
+    if (reservation.qr_code) {
+      setQrData(reservation.qr_code);
+      return;
+    }
+    
+    setQrLoading(true);
+    try {
+      const response = await reservationsAPI.getQRCode(reservation.id);
+      setQrData(response.data.qr_code);
+    } catch (error) {
+      toast.error('Failed to load QR code');
+    } finally {
+      setQrLoading(false);
+    }
+  };
+
   const activeReservations = reservations.filter(r => 
     r.status === 'pending' || r.status === 'confirmed'
   );
@@ -71,6 +97,7 @@ const ReservationsPage = () => {
     const statusConfig = getStatusConfig(reservation.status);
     const StatusIcon = statusConfig.icon;
     const canCancel = reservation.status === 'pending' || reservation.status === 'confirmed';
+    const canShowQR = reservation.status === 'pending' || reservation.status === 'confirmed';
     
     return (
       <Card className="overflow-hidden" data-testid={`reservation-card-${reservation.id}`}>
@@ -91,12 +118,24 @@ const ReservationsPage = () => {
                   </div>
                   <h3 className="font-semibold text-gray-800">{reservation.building_name}</h3>
                 </div>
+                {canShowQR && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="border-[#1a2b4a] text-[#1a2b4a] hover:bg-[#1a2b4a] hover:text-white"
+                    onClick={() => handleViewQR(reservation)}
+                    data-testid={`qr-btn-${reservation.id}`}
+                  >
+                    <QrCode className="w-4 h-4 mr-1" />
+                    QR
+                  </Button>
+                )}
               </div>
               
               <div className="space-y-2 text-sm">
                 <div className="flex items-center gap-2 text-gray-600">
                   <MapPin className="w-4 h-4 text-[#1a2b4a]" />
-                  <span>{reservation.floor_label} • Slot <span className="font-mono font-bold">{reservation.slot_label}</span></span>
+                  <span>{reservation.floor_label} - Slot <span className="font-mono font-bold">{reservation.slot_label}</span></span>
                 </div>
                 
                 <div className="flex items-center gap-2 text-gray-600">
@@ -115,13 +154,12 @@ const ReservationsPage = () => {
                 </div>
               </div>
               
-              {/* Cancel Button - More Prominent */}
               {canCancel && (
                 <div className="mt-4 pt-3 border-t border-gray-100">
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full text-red-500 border-red-200 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
+                    className="w-full text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
                     onClick={() => handleCancelReservation(reservation.id)}
                     data-testid={`cancel-btn-${reservation.id}`}
                   >
@@ -235,6 +273,45 @@ const ReservationsPage = () => {
           </TabsContent>
         </Tabs>
       </main>
+
+      {/* QR Code Dialog */}
+      <Dialog open={qrDialogOpen} onOpenChange={setQrDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-center">Parking QR Code</DialogTitle>
+          </DialogHeader>
+          {selectedRes && (
+            <div className="space-y-4" data-testid="qr-dialog">
+              <div className="bg-white rounded-xl p-4 flex items-center justify-center">
+                {qrLoading ? (
+                  <div className="w-48 h-48 flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+                  </div>
+                ) : qrData ? (
+                  <img 
+                    src={qrData} 
+                    alt="QR Code" 
+                    className="w-48 h-48" 
+                    data-testid="qr-code-image"
+                  />
+                ) : (
+                  <div className="w-48 h-48 flex items-center justify-center text-gray-400">
+                    <QrCode className="w-16 h-16" />
+                  </div>
+                )}
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3 space-y-1 text-sm text-center">
+                <p className="font-semibold text-[#1a2b4a]">{selectedRes.building_name}</p>
+                <p className="text-gray-600">{selectedRes.floor_label} - Slot {selectedRes.slot_label}</p>
+                <p className="text-gray-600">{format(new Date(selectedRes.date), 'MMM dd, yyyy')}</p>
+                <p className="text-gray-600">{selectedRes.start_time} - {selectedRes.end_time}</p>
+                <p className="font-mono font-bold text-[#1a2b4a]">{selectedRes.vehicle_plate}</p>
+              </div>
+              <p className="text-xs text-center text-gray-400">Show this QR code to the parking attendant</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-nav">
