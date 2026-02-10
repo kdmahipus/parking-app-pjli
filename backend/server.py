@@ -710,6 +710,84 @@ async def add_floor(building_id: str, floor: FloorCreate, current_user: dict = D
     
     return FloorResponse(id=floor_id, label=floor.label, building_id=building_id, slots=slots)
 
+class SlotUpdate(BaseModel):
+    label: str
+
+@api_router.put("/slots/{slot_id}")
+async def rename_slot(slot_id: str, update: SlotUpdate, current_user: dict = Depends(require_admin)):
+    slot = await db.parking_slots.find_one({"id": slot_id}, {"_id": 0})
+    if not slot:
+        raise HTTPException(status_code=404, detail="Slot not found")
+    await db.parking_slots.update_one({"id": slot_id}, {"$set": {"label": update.label}})
+    return {"message": "Slot renamed", "slot_id": slot_id, "new_label": update.label}
+
+class BulkSlotsCreate(BaseModel):
+    slot_labels: Optional[List[str]] = None
+    slot_count: Optional[int] = None
+    slot_prefix: Optional[str] = None
+
+@api_router.post("/floors/{floor_id}/slots")
+async def add_slots_to_floor(floor_id: str, data: BulkSlotsCreate, current_user: dict = Depends(require_admin)):
+    floor = await db.floors.find_one({"id": floor_id}, {"_id": 0})
+    if not floor:
+        raise HTTPException(status_code=404, detail="Floor not found")
+    
+    building_id = floor["building_id"]
+    existing_slots = await db.parking_slots.find({"floor_id": floor_id}, {"_id": 0}).to_list(1000)
+    existing_count = len(existing_slots)
+    
+    new_slots = []
+    if data.slot_labels and len(data.slot_labels) > 0:
+        for i, label in enumerate(data.slot_labels):
+            slot_id = str(uuid.uuid4())
+            idx = existing_count + i
+            slot_doc = {
+                "id": slot_id,
+                "label": label,
+                "floor_id": floor_id,
+                "building_id": building_id,
+                "status": SlotStatus.AVAILABLE,
+                "row": idx // 5,
+                "column": idx % 5
+            }
+            await db.parking_slots.insert_one(slot_doc)
+            new_slots.append(ParkingSlotResponse(**slot_doc))
+    elif data.slot_count and data.slot_count > 0:
+        prefix = data.slot_prefix or f"{floor['label'][:2].upper()}-"
+        start_num = existing_count + 1
+        for i in range(data.slot_count):
+            slot_id = str(uuid.uuid4())
+            idx = existing_count + i
+            slot_doc = {
+                "id": slot_id,
+                "label": f"{prefix}{start_num + i}",
+                "floor_id": floor_id,
+                "building_id": building_id,
+                "status": SlotStatus.AVAILABLE,
+                "row": idx // 5,
+                "column": idx % 5
+            }
+            await db.parking_slots.insert_one(slot_doc)
+            new_slots.append(ParkingSlotResponse(**slot_doc))
+    else:
+        raise HTTPException(status_code=400, detail="Provide either slot_labels or slot_count")
+    
+    return {"message": f"Added {len(new_slots)} slots", "slots": new_slots}
+
+@api_router.delete("/slots/{slot_id}")
+async def delete_slot(slot_id: str, current_user: dict = Depends(require_admin)):
+    slot = await db.parking_slots.find_one({"id": slot_id}, {"_id": 0})
+    if not slot:
+        raise HTTPException(status_code=404, detail="Slot not found")
+    active = await db.reservations.find_one({
+        "slot_id": slot_id,
+        "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]}
+    })
+    if active:
+        raise HTTPException(status_code=400, detail="Cannot delete slot with active reservations")
+    await db.parking_slots.delete_one({"id": slot_id})
+    return {"message": "Slot deleted"}
+
 # ====================== RESERVATION MANAGEMENT ======================
 @api_router.get("/reservations", response_model=List[ReservationResponse])
 async def get_reservations(
