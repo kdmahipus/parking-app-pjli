@@ -613,12 +613,13 @@ async def create_building(building: BuildingCreate, current_user: dict = Depends
         
         # Create slots
         slots = []
-        rows = (building.slots_per_floor + 4) // 5  # 5 slots per row
+        prefix = building.slot_prefix or f"F{floor_num}-"
         for i in range(building.slots_per_floor):
             slot_id = str(uuid.uuid4())
+            slot_label = f"{prefix}{i + 1}"
             slot_doc = {
                 "id": slot_id,
-                "label": f"{floor_num}{chr(65 + i // 5)}{(i % 5) + 1}",  # e.g., 1A1, 1A2, 1B1
+                "label": slot_label,
                 "floor_id": floor_id,
                 "building_id": building_id,
                 "status": SlotStatus.AVAILABLE,
