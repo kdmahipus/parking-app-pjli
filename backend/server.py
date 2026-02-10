@@ -1160,7 +1160,7 @@ async def get_attendant_daily_reservations(
         floor = await db.floors.find_one({"id": res.get("floor_id")}, {"_id": 0}) if res.get("floor_id") else None
         
         result.append(ReservationResponse(
-            **res,
+            **{k: v for k, v in res.items() if k not in ('_id',)},
             slot_label=slot["label"] if slot else None,
             floor_label=floor["label"] if floor else None,
             building_name=building["name"] if building else None,
