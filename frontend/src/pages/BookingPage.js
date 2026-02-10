@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popove
 import { Label } from '../components/ui/label';
 import { Input } from '../components/ui/input';
 import { Badge } from '../components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { toast } from 'sonner';
 import { 
   ArrowLeft, Calendar as CalendarIcon, Car, Building2, 
