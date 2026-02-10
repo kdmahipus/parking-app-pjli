@@ -1092,14 +1092,95 @@ async def create_zone(zone: ZoneCreate, current_user: dict = Depends(require_adm
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.zones.insert_one(zone_doc)
+    # Sync assigned_buildings for each user
+    for uid in zone.assigned_users:
+        await db.users.update_one(
+            {"id": uid},
+            {"$addToSet": {"assigned_buildings": zone.building_id}}
+        )
     return ZoneResponse(**zone_doc)
+
+class ZoneUpdate(BaseModel):
+    name: Optional[str] = None
+    building_id: Optional[str] = None
+    device_id: Optional[str] = None
+    assigned_users: Optional[List[str]] = None
+
+@api_router.put("/zones/{zone_id}", response_model=ZoneResponse)
+async def update_zone(zone_id: str, update: ZoneUpdate, current_user: dict = Depends(require_admin)):
+    zone = await db.zones.find_one({"id": zone_id}, {"_id": 0})
+    if not zone:
+        raise HTTPException(status_code=404, detail="Zone not found")
+    
+    update_data = {k: v for k, v in update.dict().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    
+    # If users changed, sync assigned_buildings
+    if "assigned_users" in update_data:
+        old_users = set(zone.get("assigned_users", []))
+        new_users = set(update_data["assigned_users"])
+        building_id = update_data.get("building_id", zone["building_id"])
+        
+        # Remove building from users who were removed
+        removed = old_users - new_users
+        for uid in removed:
+            # Check if user is still in another zone for same building
+            other_zone = await db.zones.find_one({
+                "id": {"$ne": zone_id},
+                "building_id": building_id,
+                "assigned_users": uid
+            })
+            if not other_zone:
+                await db.users.update_one(
+                    {"id": uid},
+                    {"$pull": {"assigned_buildings": building_id}}
+                )
+        
+        # Add building to newly assigned users
+        added = new_users - old_users
+        for uid in added:
+            await db.users.update_one(
+                {"id": uid},
+                {"$addToSet": {"assigned_buildings": building_id}}
+            )
+    
+    await db.zones.update_one({"id": zone_id}, {"$set": update_data})
+    updated = await db.zones.find_one({"id": zone_id}, {"_id": 0})
+    return ZoneResponse(**updated)
 
 @api_router.delete("/zones/{zone_id}")
 async def delete_zone(zone_id: str, current_user: dict = Depends(require_admin)):
-    result = await db.zones.delete_one({"id": zone_id})
-    if result.deleted_count == 0:
+    zone = await db.zones.find_one({"id": zone_id}, {"_id": 0})
+    if not zone:
         raise HTTPException(status_code=404, detail="Zone not found")
+    
+    # Remove building assignment from users who were in this zone
+    building_id = zone["building_id"]
+    for uid in zone.get("assigned_users", []):
+        other_zone = await db.zones.find_one({
+            "id": {"$ne": zone_id},
+            "building_id": building_id,
+            "assigned_users": uid
+        })
+        if not other_zone:
+            await db.users.update_one(
+                {"id": uid},
+                {"$pull": {"assigned_buildings": building_id}}
+            )
+    
+    await db.zones.delete_one({"id": zone_id})
     return {"message": "Zone deleted"}
+
+@api_router.get("/zones/user-buildings")
+async def get_user_building_assignments(current_user: dict = Depends(get_current_user)):
+    """Get buildings the current user is assigned to via zones."""
+    zones = await db.zones.find(
+        {"assigned_users": current_user["id"]},
+        {"_id": 0}
+    ).to_list(100)
+    building_ids = list(set(z["building_id"] for z in zones))
+    return {"building_ids": building_ids, "zones": [ZoneResponse(**z) for z in zones]}
 
 # ====================== PARKING CONFIG ======================
 @api_router.get("/parking-config/{building_id}", response_model=ParkingConfigResponse)
