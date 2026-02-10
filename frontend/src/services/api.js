@@ -96,7 +96,9 @@ export const slotsAPI = {
 export const zonesAPI = {
   getAll: () => api.get('/zones'),
   create: (zoneData) => api.post('/zones', zoneData),
-  delete: (zoneId) => api.delete(`/zones/${zoneId}`)
+  update: (zoneId, data) => api.put(`/zones/${zoneId}`, data),
+  delete: (zoneId) => api.delete(`/zones/${zoneId}`),
+  getUserBuildings: () => api.get('/zones/user-buildings')
 };
 
 // Parking Config API
