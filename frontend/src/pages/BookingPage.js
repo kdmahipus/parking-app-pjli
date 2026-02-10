@@ -346,29 +346,48 @@ const BookingPage = () => {
               </CardHeader>
               <CardContent>
                 {vehicles.length === 0 ? (
-                  <div className="text-center py-4">
-                    <p className="text-sm text-gray-500 mb-2">No vehicles registered</p>
+                  <div className="text-center py-4 space-y-3">
+                    <div className="w-14 h-14 mx-auto bg-[#1a2b4a]/10 rounded-full flex items-center justify-center">
+                      <Car className="w-7 h-7 text-[#1a2b4a]" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-700">No vehicles registered</p>
+                      <p className="text-xs text-gray-500 mt-1">Add a vehicle to continue booking</p>
+                    </div>
                     <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => navigate('/vehicles')}
+                      className="bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full w-full"
+                      onClick={() => setVehicleDialogOpen(true)}
+                      data-testid="booking-add-vehicle-btn"
                     >
+                      <Plus className="w-4 h-4 mr-2" />
                       Add Vehicle
                     </Button>
                   </div>
                 ) : (
-                  <Select value={selectedVehicle} onValueChange={setSelectedVehicle}>
-                    <SelectTrigger data-testid="vehicle-select">
-                      <SelectValue placeholder="Choose a vehicle" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {vehicles.map((vehicle) => (
-                        <SelectItem key={vehicle.id} value={vehicle.id}>
-                          {vehicle.plate_number} - {vehicle.make} {vehicle.model}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="space-y-3">
+                    <Select value={selectedVehicle} onValueChange={setSelectedVehicle}>
+                      <SelectTrigger data-testid="vehicle-select">
+                        <SelectValue placeholder="Choose a vehicle" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {vehicles.map((vehicle) => (
+                          <SelectItem key={vehicle.id} value={vehicle.id}>
+                            {vehicle.plate_number} - {vehicle.make} {vehicle.model}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="w-full text-[#1a2b4a] hover:bg-[#1a2b4a]/5 text-xs"
+                      onClick={() => setVehicleDialogOpen(true)}
+                      data-testid="booking-add-another-vehicle-btn"
+                    >
+                      <Plus className="w-3 h-3 mr-1" />
+                      Add another vehicle
+                    </Button>
+                  </div>
                 )}
               </CardContent>
             </Card>
