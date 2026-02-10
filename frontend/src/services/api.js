@@ -77,7 +77,9 @@ export const reservationsAPI = {
   cancel: (reservationId) => api.put(`/reservations/${reservationId}/cancel`),
   confirm: (reservationId, photo) => api.post(`/reservations/${reservationId}/confirm-with-photo`, { photo }),
   getDailyReservations: (date) => api.get('/attendant/daily-reservations', { params: { date } }),
-  getQRCode: (reservationId) => api.get(`/reservations/${reservationId}/qr`)
+  getQRCode: (reservationId) => api.get(`/reservations/${reservationId}/qr`),
+  adminGetAll: (params) => api.get('/admin/reservations', { params }),
+  adminCancel: (reservationId) => api.put(`/admin/reservations/${reservationId}/cancel`)
 };
 
 // Slots API
