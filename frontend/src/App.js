@@ -21,6 +21,7 @@ import ZoneManagement from "./pages/admin/ZoneManagement";
 import ParkingConfig from "./pages/admin/ParkingConfig";
 import Reports from "./pages/admin/Reports";
 import AttendantManagement from "./pages/admin/AttendantManagement";
+import AdminReservations from "./pages/admin/AdminReservations";
 
 // Attendant Pages
 import AttendantDashboard from "./pages/attendant/AttendantDashboard";
