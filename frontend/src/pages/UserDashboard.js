@@ -5,10 +5,13 @@ import { vehiclesAPI, buildingsAPI, reservationsAPI } from '../services/api';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { toast } from 'sonner';
 import { 
   Car, Calendar, MapPin, Plus, LogOut, User, 
-  Home, Clock, Building2, ChevronRight, X
+  Home, Clock, Building2, ChevronRight, X, ArrowRight, CheckCircle2
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -20,6 +23,9 @@ const UserDashboard = () => {
   const [reservations, setReservations] = useState([]);
   const [buildings, setBuildings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
+  const [submittingVehicle, setSubmittingVehicle] = useState(false);
+  const [newVehicle, setNewVehicle] = useState({ plate_number: '', make: '', model: '', color: '' });
 
   useEffect(() => {
     fetchData();
@@ -42,6 +48,23 @@ const UserDashboard = () => {
     }
   };
 
+  const handleAddVehicle = async (e) => {
+    e.preventDefault();
+    if (!newVehicle.plate_number) { toast.error('Plate number is required'); return; }
+    setSubmittingVehicle(true);
+    try {
+      await vehiclesAPI.create(newVehicle);
+      toast.success('Vehicle added! You can now book a parking spot.');
+      setVehicleDialogOpen(false);
+      setNewVehicle({ plate_number: '', make: '', model: '', color: '' });
+      fetchData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to add vehicle');
+    } finally {
+      setSubmittingVehicle(false);
+    }
+  };
+
   const handleCancelReservation = async (reservationId) => {
     try {
       await reservationsAPI.cancel(reservationId);
@@ -60,9 +83,6 @@ const UserDashboard = () => {
   const activeReservations = reservations.filter(r => 
     r.status === 'pending' || r.status === 'confirmed'
   );
-  const pastReservations = reservations.filter(r => 
-    r.status === 'completed' || r.status === 'cancelled'
-  );
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -72,6 +92,11 @@ const UserDashboard = () => {
       default: return 'bg-gray-100 text-gray-800';
     }
   };
+
+  // Onboarding steps
+  const hasVehicle = vehicles.length > 0;
+  const hasBooking = reservations.length > 0;
+  const isNewUser = !hasVehicle && !hasBooking;
 
   if (loading) {
     return (
@@ -109,6 +134,102 @@ const UserDashboard = () => {
 
       {/* Main Content */}
       <main className="max-w-6xl mx-auto px-4 py-6 md:px-8 space-y-6">
+
+        {/* Onboarding Banner - shown when user has no vehicles */}
+        {isNewUser && (
+          <Card className="overflow-hidden border-0 shadow-lg animate-fadeIn" data-testid="onboarding-banner">
+            <div className="bg-gradient-to-r from-[#1a2b4a] to-[#2d4a7a] p-6 md:p-8 text-white">
+              <h2 className="text-2xl md:text-3xl font-bold mb-2">
+                Welcome, {user?.first_name}!
+              </h2>
+              <p className="text-white/80 mb-6 max-w-lg">
+                Let's get you set up. Follow these steps to start reserving your parking spot.
+              </p>
+              
+              <div className="flex flex-col sm:flex-row gap-4">
+                {/* Step 1 */}
+                <div className="flex-1 bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="w-8 h-8 rounded-full bg-[#d63031] flex items-center justify-center text-sm font-bold shrink-0">1</div>
+                    <span className="font-semibold">Register Your Vehicle</span>
+                  </div>
+                  <p className="text-white/70 text-sm mb-3">Add your vehicle details to start booking parking spots.</p>
+                  <Button 
+                    className="w-full bg-white text-[#1a2b4a] hover:bg-white/90 font-semibold rounded-full"
+                    onClick={() => setVehicleDialogOpen(true)}
+                    data-testid="onboarding-add-vehicle-btn"
+                  >
+                    <Car className="w-4 h-4 mr-2" />
+                    Add Vehicle
+                  </Button>
+                </div>
+                
+                {/* Step 2 */}
+                <div className="flex-1 bg-white/5 rounded-xl p-4 border border-white/10 opacity-60">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold shrink-0">2</div>
+                    <span className="font-semibold">Book a Parking Spot</span>
+                  </div>
+                  <p className="text-white/70 text-sm mb-3">Choose a building, pick a date, and select your spot.</p>
+                  <Button 
+                    className="w-full bg-white/20 text-white/60 rounded-full cursor-not-allowed"
+                    disabled
+                  >
+                    <MapPin className="w-4 h-4 mr-2" />
+                    Add vehicle first
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        {/* Vehicle prompt - shown when user has no vehicles but has been around */}
+        {!hasVehicle && !isNewUser && (
+          <Card className="border-[#d63031]/30 bg-red-50/50 animate-fadeIn" data-testid="vehicle-prompt">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="w-10 h-10 bg-[#d63031] rounded-full flex items-center justify-center shrink-0">
+                <Car className="w-5 h-5 text-white" />
+              </div>
+              <div className="flex-1">
+                <p className="font-semibold text-gray-800">Register a vehicle to book parking</p>
+                <p className="text-sm text-gray-500">You need at least one vehicle to make a reservation.</p>
+              </div>
+              <Button 
+                className="bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full shrink-0"
+                onClick={() => setVehicleDialogOpen(true)}
+                data-testid="prompt-add-vehicle-btn"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Vehicle
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Ready to book - shown after adding first vehicle but no bookings yet */}
+        {hasVehicle && !hasBooking && (
+          <Card className="border-green-200 bg-green-50/50 animate-fadeIn" data-testid="ready-to-book-banner">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5 text-white" />
+              </div>
+              <div className="flex-1">
+                <p className="font-semibold text-gray-800">You're all set!</p>
+                <p className="text-sm text-gray-500">Your vehicle is registered. Book your first parking spot now.</p>
+              </div>
+              <Button 
+                className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white rounded-full shrink-0"
+                onClick={() => navigate('/book')}
+                data-testid="ready-book-now-btn"
+              >
+                Book Now
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Quick Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Card className="bg-gradient-to-br from-[#1a2b4a] to-[#0f1c33] text-white">
@@ -147,17 +268,23 @@ const UserDashboard = () => {
             </CardContent>
           </Card>
           
-          <Card className="bg-[#d63031]">
-            <CardContent className="p-4">
-              <Link to="/book" className="block" data-testid="quick-book-link">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-white/80 text-sm">Quick Book</p>
-                    <p className="text-lg font-bold text-white">Reserve Now</p>
-                  </div>
-                  <Plus className="w-8 h-8 text-white" />
+          <Card className={hasVehicle ? "bg-[#d63031] cursor-pointer hover:bg-[#c0392b] transition-colors" : "bg-gray-200"}>
+            <CardContent className="p-4" onClick={() => hasVehicle ? navigate('/book') : setVehicleDialogOpen(true)}>
+              <div className="flex items-center justify-between" data-testid="quick-book-link">
+                <div>
+                  <p className={`text-sm ${hasVehicle ? 'text-white/80' : 'text-gray-500'}`}>
+                    {hasVehicle ? 'Quick Book' : 'Setup Required'}
+                  </p>
+                  <p className={`text-lg font-bold ${hasVehicle ? 'text-white' : 'text-gray-600'}`}>
+                    {hasVehicle ? 'Reserve Now' : 'Add Vehicle'}
+                  </p>
                 </div>
-              </Link>
+                {hasVehicle ? (
+                  <Plus className="w-8 h-8 text-white" />
+                ) : (
+                  <Car className="w-8 h-8 text-gray-400" />
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -175,14 +302,18 @@ const UserDashboard = () => {
             <Card className="border-dashed border-2 border-gray-200">
               <CardContent className="p-8 text-center">
                 <Calendar className="w-12 h-12 mx-auto text-gray-300 mb-3" />
-                <p className="text-gray-500">No active reservations</p>
-                <Button 
-                  className="mt-4 bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full"
-                  onClick={() => navigate('/book')}
-                  data-testid="book-now-btn"
-                >
-                  Book a Spot
-                </Button>
+                <p className="text-gray-500 mb-1">No active reservations</p>
+                {hasVehicle ? (
+                  <Button 
+                    className="mt-3 bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full"
+                    onClick={() => navigate('/book')}
+                    data-testid="book-now-btn"
+                  >
+                    Book a Spot
+                  </Button>
+                ) : (
+                  <p className="text-sm text-gray-400">Add a vehicle first to start booking</p>
+                )}
               </CardContent>
             </Card>
           ) : (
@@ -200,7 +331,7 @@ const UserDashboard = () => {
                         </div>
                         <h3 className="font-semibold text-gray-800">{reservation.building_name}</h3>
                         <p className="text-sm text-gray-500">
-                          {reservation.floor_label} • Slot {reservation.slot_label}
+                          {reservation.floor_label} - Slot {reservation.slot_label}
                         </p>
                         <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
                           <span className="flex items-center gap-1">
@@ -216,7 +347,7 @@ const UserDashboard = () => {
                           {reservation.vehicle_plate}
                         </p>
                       </div>
-                      {reservation.status === 'pending' && (
+                      {(reservation.status === 'pending' || reservation.status === 'confirmed') && (
                         <Button
                           variant="ghost"
                           size="sm"
@@ -251,8 +382,10 @@ const UserDashboard = () => {
                 <p className="text-gray-500">No vehicles registered</p>
                 <Button 
                   className="mt-4 bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full"
-                  onClick={() => navigate('/vehicles')}
+                  onClick={() => setVehicleDialogOpen(true)}
+                  data-testid="vehicles-section-add-btn"
                 >
+                  <Plus className="w-4 h-4 mr-2" />
                   Add Vehicle
                 </Button>
               </CardContent>
@@ -286,7 +419,7 @@ const UserDashboard = () => {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {buildings.map((building) => (
               <Card key={building.id} className="hover:shadow-lg transition-shadow cursor-pointer" 
-                onClick={() => navigate(`/book?building=${building.id}`)}
+                onClick={() => hasVehicle ? navigate(`/book?building=${building.id}`) : setVehicleDialogOpen(true)}
                 data-testid={`building-card-${building.id}`}
               >
                 <CardContent className="p-4">
@@ -304,6 +437,9 @@ const UserDashboard = () => {
                         <span>{building.total_floors} floors</span>
                         <span>{building.floors?.reduce((acc, f) => acc + f.slots.length, 0) || 0} slots</span>
                       </div>
+                      {!hasVehicle && (
+                        <p className="text-xs text-[#d63031] mt-2 font-medium">Add a vehicle to book here</p>
+                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -312,6 +448,50 @@ const UserDashboard = () => {
           </div>
         </section>
       </main>
+
+      {/* Add Vehicle Dialog */}
+      <Dialog open={vehicleDialogOpen} onOpenChange={setVehicleDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add Your Vehicle</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-gray-500 -mt-2">Register your vehicle to start booking parking spots.</p>
+          <form onSubmit={handleAddVehicle} className="space-y-4 mt-2">
+            <div className="space-y-2">
+              <Label htmlFor="plate_number">Plate Number *</Label>
+              <Input 
+                id="plate_number" 
+                placeholder="ABC 1234" 
+                value={newVehicle.plate_number} 
+                onChange={(e) => setNewVehicle({ ...newVehicle, plate_number: e.target.value.toUpperCase() })} 
+                required 
+                className="font-mono uppercase" 
+                data-testid="dashboard-vehicle-plate-input" 
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="make">Make</Label>
+                <Input id="make" placeholder="Toyota" value={newVehicle.make} onChange={(e) => setNewVehicle({ ...newVehicle, make: e.target.value })} data-testid="dashboard-vehicle-make-input" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="model">Model</Label>
+                <Input id="model" placeholder="Vios" value={newVehicle.model} onChange={(e) => setNewVehicle({ ...newVehicle, model: e.target.value })} data-testid="dashboard-vehicle-model-input" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="color">Color</Label>
+              <Input id="color" placeholder="White" value={newVehicle.color} onChange={(e) => setNewVehicle({ ...newVehicle, color: e.target.value })} data-testid="dashboard-vehicle-color-input" />
+            </div>
+            <div className="flex gap-3 pt-2">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setVehicleDialogOpen(false)}>Cancel</Button>
+              <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submittingVehicle} data-testid="dashboard-save-vehicle-btn">
+                {submittingVehicle ? 'Saving...' : 'Save Vehicle'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-nav">
