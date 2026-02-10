@@ -155,6 +155,7 @@ class BuildingCreate(BaseModel):
     address: str
     total_floors: int = 1
     slots_per_floor: int = 10
+    slot_prefix: Optional[str] = None
 
 class BuildingResponse(BaseModel):
     id: str
