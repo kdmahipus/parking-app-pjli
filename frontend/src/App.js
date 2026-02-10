@@ -137,6 +137,14 @@ function AppRoutes() {
         </ProtectedRoute>
       } />
       
+      <Route path="/admin/reservations" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminLayout>
+            <AdminReservations />
+          </AdminLayout>
+        </ProtectedRoute>
+      } />
+      
       <Route path="/admin/buildings" element={
         <ProtectedRoute allowedRoles={['admin']}>
           <AdminLayout>
