@@ -50,7 +50,9 @@ export const usersAPI = {
     return api.post('/users/bulk-upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
-  }
+  },
+  block: (userId) => api.put(`/users/${userId}/block`),
+  unblock: (userId) => api.put(`/users/${userId}/unblock`)
 };
 
 // Vehicles API
