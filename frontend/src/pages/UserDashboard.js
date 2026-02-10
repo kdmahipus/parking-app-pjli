@@ -76,7 +76,7 @@ const UserDashboard = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#006633]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
       </div>
     );
   }
@@ -166,7 +166,7 @@ const UserDashboard = () => {
         <section>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold text-gray-800">Active Reservations</h2>
-            <Link to="/reservations" className="text-[#006633] text-sm font-medium flex items-center gap-1">
+            <Link to="/reservations" className="text-[#1a2b4a] text-sm font-medium flex items-center gap-1">
               View All <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
@@ -212,7 +212,7 @@ const UserDashboard = () => {
                             {reservation.start_time} - {reservation.end_time}
                           </span>
                         </div>
-                        <p className="mt-2 text-sm font-mono text-[#006633]">
+                        <p className="mt-2 text-sm font-mono text-[#1a2b4a]">
                           {reservation.vehicle_plate}
                         </p>
                       </div>
@@ -239,7 +239,7 @@ const UserDashboard = () => {
         <section>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold text-gray-800">My Vehicles</h2>
-            <Link to="/vehicles" className="text-[#006633] text-sm font-medium flex items-center gap-1">
+            <Link to="/vehicles" className="text-[#1a2b4a] text-sm font-medium flex items-center gap-1">
               Manage <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
