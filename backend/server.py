@@ -661,7 +661,12 @@ async def get_reservations(
     
     return result
 
-@api_router.post("/reservations", response_model=ReservationResponse)
+class CreateReservationResult(BaseModel):
+    message: str
+    reservations: List[ReservationResponse]
+    count: int
+
+@api_router.post("/reservations")
 async def create_reservation(reservation: ReservationCreate, current_user: dict = Depends(get_current_user)):
     # Get slot info
     slot = await db.parking_slots.find_one({"id": reservation.slot_id}, {"_id": 0})
@@ -684,11 +689,10 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
     if vehicle["user_id"] != current_user["id"] and current_user["role"] != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="Vehicle does not belong to you")
     
-    # Get building and floor info early for repeat booking validation
+    # Get building and floor info
     floor = await db.floors.find_one({"id": slot["floor_id"]}, {"_id": 0})
     building = await db.buildings.find_one({"id": slot["building_id"]}, {"_id": 0})
     
-    # Check for overlapping bookings by the same user on the same date
     def time_to_minutes(t):
         h, m = map(int, t.split(':'))
         return h * 60 + m
@@ -697,8 +701,7 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
     new_end = time_to_minutes(reservation.end_time)
     
     # Calculate dates for repeat booking
-    from datetime import datetime as dt
-    base_date = dt.strptime(reservation.date, "%Y-%m-%d")
+    base_date = datetime.strptime(reservation.date, "%Y-%m-%d")
     dates_to_book = [reservation.date]
     
     if reservation.repeat_weeks > 0:
@@ -709,19 +712,17 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
     created_reservations = []
     
     for booking_date in dates_to_book:
-        # Check for existing slot reservation on this date
-        existing_slot = await db.reservations.find_one({
+        existing_slot_check = await db.reservations.find_one({
             "slot_id": reservation.slot_id,
             "date": booking_date,
             "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]}
         })
-        if existing_slot:
+        if existing_slot_check:
             if len(dates_to_book) > 1:
-                continue  # Skip this date for repeat bookings
+                continue
             else:
                 raise HTTPException(status_code=400, detail="Slot already reserved for this date")
         
-        # Check for user's overlapping bookings
         user_bookings = await db.reservations.find({
             "user_id": current_user["id"],
             "date": booking_date,
@@ -738,15 +739,28 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
         
         if has_overlap:
             if len(dates_to_book) > 1:
-                continue  # Skip this date for repeat bookings
+                continue
             else:
                 raise HTTPException(
                     status_code=400, 
                     detail=f"You already have a booking that overlaps with this time on {booking_date}."
                 )
         
-        # Create reservation
         reservation_id = str(uuid.uuid4())
+        
+        # Generate QR code
+        qr_data = {
+            "id": reservation_id,
+            "date": booking_date,
+            "start_time": reservation.start_time,
+            "end_time": reservation.end_time,
+            "slot_label": slot["label"],
+            "floor_label": floor["label"] if floor else None,
+            "building_name": building["name"] if building else None,
+            "vehicle_plate": vehicle["plate_number"]
+        }
+        qr_code_base64 = generate_qr_code(qr_data)
+        
         res_doc = {
             "id": reservation_id,
             "user_id": current_user["id"],
@@ -760,39 +774,32 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
             "status": ReservationStatus.PENDING,
             "booking_type": reservation.booking_type,
             "created_at": datetime.now(timezone.utc).isoformat(),
-            "photo_url": None
+            "photo_url": None,
+            "qr_code": qr_code_base64
         }
         
         await db.reservations.insert_one(res_doc)
         
-        # Generate QR code
-        qr_data = {
-            **res_doc,
-            "slot_label": slot["label"],
-            "floor_label": floor["label"] if floor else None,
-            "building_name": building["name"] if building else None,
-            "vehicle_plate": vehicle["plate_number"]
-        }
-        qr_code = generate_qr_code(qr_data)
-        
         created_reservations.append(ReservationResponse(
-            **res_doc,
+            **{k: v for k, v in res_doc.items() if k != '_id'},
             slot_label=slot["label"],
             floor_label=floor["label"] if floor else None,
             building_name=building["name"] if building else None,
             vehicle_plate=vehicle["plate_number"],
-            user_name=f"{current_user['first_name']} {current_user['last_name']}",
-            qr_code=qr_code
+            user_name=f"{current_user['first_name']} {current_user['last_name']}"
         ))
     
     if not created_reservations:
         raise HTTPException(status_code=400, detail="Could not create any reservations. All dates may be unavailable.")
     
-    # Return first reservation (or could return all for repeat bookings)
-    return created_reservations[0] if len(created_reservations) == 1 else {
-        "message": f"Created {len(created_reservations)} reservations",
-        "reservations": created_reservations
-    }
+    if len(created_reservations) == 1:
+        return created_reservations[0]
+    
+    return CreateReservationResult(
+        message=f"Created {len(created_reservations)} reservations",
+        reservations=created_reservations,
+        count=len(created_reservations)
+    )
 
 @api_router.put("/reservations/{reservation_id}/cancel")
 async def cancel_reservation(reservation_id: str, current_user: dict = Depends(get_current_user)):
