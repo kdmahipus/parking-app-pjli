@@ -393,6 +393,77 @@ async def delete_user(user_id: str, current_user: dict = Depends(require_admin))
         raise HTTPException(status_code=404, detail="User not found")
     return {"message": "User deleted"}
 
+@api_router.put("/users/{user_id}/block")
+async def block_user(user_id: str, current_user: dict = Depends(require_admin)):
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if user["role"] == UserRole.ADMIN:
+        raise HTTPException(status_code=400, detail="Cannot block an admin user")
+    await db.users.update_one({"id": user_id}, {"$set": {"is_blocked": True}})
+    return {"message": "User blocked", "user_id": user_id}
+
+@api_router.put("/users/{user_id}/unblock")
+async def unblock_user(user_id: str, current_user: dict = Depends(require_admin)):
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    await db.users.update_one({"id": user_id}, {"$set": {"is_blocked": False}})
+    return {"message": "User unblocked", "user_id": user_id}
+
+@api_router.get("/admin/reservations")
+async def get_admin_reservations(
+    building_id: Optional[str] = None,
+    date: Optional[str] = None,
+    status: Optional[str] = None,
+    user_id: Optional[str] = None,
+    current_user: dict = Depends(require_admin)
+):
+    query = {}
+    if building_id:
+        query["building_id"] = building_id
+    if date:
+        query["date"] = date
+    if status and status != "all":
+        query["status"] = status
+    if user_id:
+        query["user_id"] = user_id
+    
+    reservations = await db.reservations.find(query, {"_id": 0}).sort("created_at", -1).to_list(500)
+    
+    result = []
+    for res in reservations:
+        slot = await db.parking_slots.find_one({"id": res["slot_id"]}, {"_id": 0})
+        floor = await db.floors.find_one({"id": res.get("floor_id")}, {"_id": 0})
+        building = await db.buildings.find_one({"id": res["building_id"]}, {"_id": 0})
+        vehicle = await db.vehicles.find_one({"id": res["vehicle_id"]}, {"_id": 0})
+        user = await db.users.find_one({"id": res["user_id"]}, {"_id": 0})
+        
+        result.append(ReservationResponse(
+            **{k: v for k, v in res.items() if k not in ('_id',)},
+            slot_label=slot["label"] if slot else None,
+            floor_label=floor["label"] if floor else None,
+            building_name=building["name"] if building else None,
+            vehicle_plate=vehicle["plate_number"] if vehicle else None,
+            user_name=f"{user['first_name']} {user['last_name']}" if user else None
+        ))
+    
+    return result
+
+@api_router.put("/admin/reservations/{reservation_id}/cancel")
+async def admin_cancel_reservation(reservation_id: str, current_user: dict = Depends(require_admin)):
+    reservation = await db.reservations.find_one({"id": reservation_id}, {"_id": 0})
+    if not reservation:
+        raise HTTPException(status_code=404, detail="Reservation not found")
+    if reservation["status"] in [ReservationStatus.CANCELLED, ReservationStatus.COMPLETED]:
+        raise HTTPException(status_code=400, detail=f"Cannot cancel a {reservation['status']} reservation")
+    
+    await db.reservations.update_one(
+        {"id": reservation_id},
+        {"$set": {"status": ReservationStatus.CANCELLED}}
+    )
+    return {"message": "Reservation cancelled by admin"}
+
 @api_router.post("/users/bulk-upload")
 async def bulk_upload_users(
     file: UploadFile = File(...),
