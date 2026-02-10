@@ -155,11 +155,16 @@ const BookingPage = () => {
         date: format(selectedDate, 'yyyy-MM-dd'),
         start_time: startTime,
         end_time: endTime,
-        booking_type: bookingType
+        booking_type: bookingType,
+        repeat_weeks: repeatWeeks
       };
 
-      await reservationsAPI.create(reservationData);
-      toast.success('Parking spot reserved successfully!');
+      const response = await reservationsAPI.create(reservationData);
+      if (response.data.count && response.data.count > 1) {
+        toast.success(`Created ${response.data.count} repeat reservations!`);
+      } else {
+        toast.success('Parking spot reserved successfully!');
+      }
       navigate('/reservations');
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to create reservation');
