@@ -1,7 +1,7 @@
 # Cebuana Lhuillier Parking Reservation System - PRD
 
 ## Project Overview
-A comprehensive corporate parking reservation system for Cebuana Lhuillier with three distinct user modes: End Users (Employees), Administrators, and Parking Attendants.
+Corporate parking reservation system with three user modes: End Users, Administrators, and Parking Attendants.
 
 ## Architecture
 - **Frontend**: React 19 + Tailwind CSS + Shadcn UI + Recharts
@@ -9,70 +9,70 @@ A comprehensive corporate parking reservation system for Cebuana Lhuillier with 
 - **Database**: MongoDB (motor async driver)
 - **Branding**: Cebuana Lhuillier (Navy #1a2b4a, Red #d63031, White)
 
-## What's Been Implemented
+## Implemented Features
 
-### End User Features
-- [x] Mobile-friendly responsive design with bottom navigation
-- [x] User registration and JWT authentication
-- [x] Vehicle registration (plate, make, model, color)
-- [x] Daily and weekly booking with cinema-style slot visualization
-- [x] Booking cancellation and reservation history
-- [x] QR Code generation and display for reservations
+### End User
+- [x] Mobile-friendly design with bottom navigation
+- [x] JWT authentication + registration
+- [x] Vehicle registration with inline dialogs (dashboard + booking)
+- [x] New user onboarding flow (2-step guided setup)
+- [x] Daily/weekly booking with cinema-style slot map
 - [x] Repeat weekly booking (1-4 weeks)
-- [x] New user onboarding flow with guided 2-step setup
-- [x] Inline vehicle registration on dashboard and booking page
+- [x] QR code per reservation (modal display + API)
+- [x] Booking cancellation + reservation history
 
-### Admin Features
-- [x] Admin dashboard with statistics, charts, and AI insights
+### Admin
+- [x] Dashboard with statistics, charts, AI insights
 - [x] User management (CRUD, bulk upload, search/filter)
-- [x] **User Block/Unblock (Banning)** — block users from making reservations (Feb 10, 2026)
-- [x] **Reservation Management** — view all reservations with filters, cancel any reservation (Feb 10, 2026)
-- [x] Building management (create buildings, floors, slots)
+- [x] User block/unblock banning system
+- [x] **Reservation management** — view all, filter (building/status/date/search), cancel any
+- [x] **Advanced slot management** (Feb 10, 2026):
+  - Custom alphanumeric slot labels (prefix + number OR fully custom)
+  - Inline click-to-rename slots
+  - Bulk add slots to existing floors (prefix or custom mode)
+  - Delete individual slots (with active reservation protection)
+  - Live preview of slot labels before creation
+- [x] Building/floor management (create, delete)
 - [x] Zone management, Parking release config
-- [x] Reports with daily/building breakdowns
-- [x] Parking attendant management
+- [x] Reports + AI insights
+- [x] Attendant management
 
-### Attendant Features
-- [x] Attendant login and dashboard
-- [x] Daily reservations view with date navigation
+### Attendant
+- [x] Login + dashboard
+- [x] Daily reservations view
 - [x] Reservation confirmation with photo capture
 
-### API Endpoints (27 endpoints)
+### API Endpoints (30+)
 - Auth: register, login, me
-- Users: list, create, update, delete, bulk-upload, **block, unblock**
+- Users: list, create, update, delete, bulk-upload, block, unblock
 - Vehicles: list, create, delete
 - Buildings: list, create, delete, add-floor
+- **Slots: rename, bulk-add-to-floor, delete**
 - Reservations: list, create, cancel, confirm, get-qr
-- **Admin Reservations: list-all (with filters), cancel-any**
+- Admin Reservations: list-all (filtered), cancel-any
 - Slots: get-available
-- Zones: list, create, delete
-- Config: get, save
-- Reports: stats, ai-insights
-- Attendant: daily-reservations
+- Zones, Config, Reports, Attendant endpoints
 
 ## Test Credentials
-| Role      | Email                      | Password   |
-|-----------|----------------------------|------------|
-| Admin     | admin.test@cebuana.com     | Test123!   |
-| User      | user.test@cebuana.com      | Test123!   |
-| New User  | newuser@cebuana.com        | Test123!   |
-| Attendant | attendant.test@cebuana.com | Test123!   |
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin.test@cebuana.com | Test123! |
+| User | user.test@cebuana.com | Test123! |
+| New User | newuser@cebuana.com | Test123! |
+| Attendant | attendant.test@cebuana.com | Test123! |
 
-## Prioritized Backlog
-
-### P1 (High Priority)
+## Backlog
+### P1
 - [ ] Email notifications for bookings
 - [ ] Push notifications for attendants
-- [ ] Advanced search/filter for user reservations
 
-### P2 (Medium Priority)
+### P2
 - [ ] Export reports to PDF
 - [ ] User profile editing
-- [ ] Dark mode support
-- [ ] Backend refactoring (break server.py into modules)
+- [ ] Backend refactoring (modularize server.py)
 
-### P3 (Nice to Have)
-- [ ] Integration with access control systems
-- [ ] Automated slot release at end of day
+### P3
+- [ ] Dark mode
 - [ ] SMS notifications
-- [ ] Multi-language support (Filipino)
+- [ ] Multi-language (Filipino)
+- [ ] Access control system integration
