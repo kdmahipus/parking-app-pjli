@@ -75,16 +75,16 @@ def test_vehicle(user_auth):
     resp = requests.get(f"{BASE_URL}/api/vehicles", headers={"Authorization": f"Bearer {user_auth['token']}"})
     vehicles = resp.json()
     if vehicles:
-        return vehicles[0]
-    # Create one
-    resp = requests.post(f"{BASE_URL}/api/vehicles", 
-        headers={"Authorization": f"Bearer {user_auth['token']}"},
-        json={"plate_number": "TESTZN123", "make": "Test", "model": "Vehicle"}
-    )
-    assert resp.status_code == 200
-    vehicle = resp.json()
-    yield vehicle
-    # No cleanup needed - reusable
+        yield vehicles[0]
+    else:
+        # Create one
+        resp = requests.post(f"{BASE_URL}/api/vehicles", 
+            headers={"Authorization": f"Bearer {user_auth['token']}"},
+            json={"plate_number": "TESTZN123", "make": "Test", "model": "Vehicle"}
+        )
+        assert resp.status_code == 200
+        vehicle = resp.json()
+        yield vehicle
 
 
 class TestZoneCRUD:
