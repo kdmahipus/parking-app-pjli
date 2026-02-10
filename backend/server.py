@@ -100,6 +100,7 @@ class UserResponse(BaseModel):
     company: Optional[str] = None
     role: UserRole
     assigned_buildings: List[str] = []
+    is_blocked: bool = False
     created_at: str
 
 class TokenResponse(BaseModel):
