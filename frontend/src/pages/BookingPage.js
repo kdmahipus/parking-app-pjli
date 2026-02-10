@@ -43,6 +43,9 @@ const BookingPage = () => {
   const [startTime, setStartTime] = useState('08:00');
   const [endTime, setEndTime] = useState('18:00');
   const [repeatWeeks, setRepeatWeeks] = useState(0);
+  const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
+  const [submittingVehicle, setSubmittingVehicle] = useState(false);
+  const [newVehicle, setNewVehicle] = useState({ plate_number: '', make: '', model: '', color: '' });
 
   // Calculate duration helper
   const calculateDuration = (start, end) => {
