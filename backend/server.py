@@ -651,7 +651,7 @@ async def get_reservations(
         user = await db.users.find_one({"id": res["user_id"]}, {"_id": 0, "password": 0})
         
         result.append(ReservationResponse(
-            **res,
+            **{k: v for k, v in res.items() if k not in ('_id',)},
             slot_label=slot["label"] if slot else None,
             floor_label=floor["label"] if floor else None,
             building_name=building["name"] if building else None,
