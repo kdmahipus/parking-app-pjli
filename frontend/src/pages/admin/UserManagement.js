@@ -11,7 +11,7 @@ import { Badge } from '../../components/ui/badge';
 import { toast } from 'sonner';
 import { 
   Plus, Upload, Search, Trash2, Edit, Users, FileSpreadsheet,
-  Download, Filter, MoreHorizontal
+  Download, Filter, MoreHorizontal, ShieldOff, ShieldCheck
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
 import { format } from 'date-fns';
