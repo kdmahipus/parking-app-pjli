@@ -403,6 +403,28 @@ const BookingPage = () => {
                 <p className="text-xs text-gray-500">
                   Duration: {calculateDuration(startTime, endTime)} hours
                 </p>
+
+                {/* Repeat Booking */}
+                <div className="pt-3 border-t border-gray-100 space-y-2">
+                  <Label className="text-xs text-gray-500">Repeat Weekly</Label>
+                  <Select value={String(repeatWeeks)} onValueChange={(val) => setRepeatWeeks(Number(val))}>
+                    <SelectTrigger data-testid="repeat-weeks-select">
+                      <SelectValue placeholder="No repeat" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="0">No repeat</SelectItem>
+                      <SelectItem value="1">1 week</SelectItem>
+                      <SelectItem value="2">2 weeks</SelectItem>
+                      <SelectItem value="3">3 weeks</SelectItem>
+                      <SelectItem value="4">4 weeks</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {repeatWeeks > 0 && (
+                    <p className="text-xs text-[#d63031] font-medium">
+                      Will book for {repeatWeeks + 1} weeks starting {format(selectedDate, 'MMM dd')}
+                    </p>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </div>
