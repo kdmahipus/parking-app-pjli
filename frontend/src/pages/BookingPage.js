@@ -41,6 +41,7 @@ const BookingPage = () => {
   const [bookingType, setBookingType] = useState('daily');
   const [startTime, setStartTime] = useState('08:00');
   const [endTime, setEndTime] = useState('18:00');
+  const [repeatWeeks, setRepeatWeeks] = useState(0);
 
   // Calculate duration helper
   const calculateDuration = (start, end) => {
