@@ -110,13 +110,29 @@ const UserManagement = () => {
 
   const handleDelete = async (userId) => {
     if (!window.confirm('Are you sure you want to delete this user?')) return;
-    
     try {
       await usersAPI.delete(userId);
       toast.success('User deleted');
       fetchData();
     } catch (error) {
       toast.error('Failed to delete user');
+    }
+  };
+
+  const handleToggleBlock = async (user) => {
+    const action = user.is_blocked ? 'unblock' : 'block';
+    if (!window.confirm(`Are you sure you want to ${action} ${user.first_name} ${user.last_name}?`)) return;
+    try {
+      if (user.is_blocked) {
+        await usersAPI.unblock(user.id);
+        toast.success(`${user.first_name} has been unblocked`);
+      } else {
+        await usersAPI.block(user.id);
+        toast.success(`${user.first_name} has been blocked from reservations`);
+      }
+      fetchData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || `Failed to ${action} user`);
     }
   };
 
