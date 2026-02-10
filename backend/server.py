@@ -141,6 +141,8 @@ class FloorCreate(BaseModel):
     label: str
     building_id: str
     slot_count: int = 10
+    slot_labels: Optional[List[str]] = None
+    slot_prefix: Optional[str] = None
 
 class FloorResponse(BaseModel):
     id: str
