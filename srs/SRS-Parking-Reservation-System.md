@@ -1154,4 +1154,32 @@ END
 
 ---
 
+### Appendix D: Live UI Reference Screenshots
+
+The following table provides a reference to the live application screens. Each screen corresponds to a mock UI wireframe documented in Section 6.
+
+| # | Screen | Description | Reference Section |
+|---|---|---|---|
+| 1 | **Login Page** | Cebuana Lhuillier branded login with navy background, logo, Sign In/Register tabs, email/password form, red CTA button | Section 6.2 |
+| 2 | **User Dashboard — New User Onboarding** | Welcome banner with 2-step guide (Add Vehicle → Book Parking). Step 2 greyed out until vehicle registered. Stats cards, building list. | Section 6.3 |
+| 3 | **User Dashboard — Active User** | Stats cards (Active Bookings, Vehicles, Buildings, Quick Book). Active reservations list with cancel. My Vehicles section. Available Buildings grid. | Section 6.3 |
+| 4 | **Booking Page** | Left panel: Building dropdown, date picker, vehicle selector with inline add, Daily/Weekly toggle, time pickers, Repeat Weekly dropdown. Right panel: cinema-style parking slot grid with Available/Occupied/Selected legend. | Section 6.4 |
+| 5 | **Reservations Page** | Active/History tabs. Reservation cards with status bar, building/slot/date/time/vehicle info. QR code button. Cancel booking button. | Section 6.5 |
+| 6 | **QR Code Modal** | Generated QR code image, reservation summary (building, slot, date, time, plate), "Show this to the parking attendant" instruction. | Section 6.5 |
+| 7 | **Vehicles Page** | Vehicle cards with plate number (monospace), make/model/color. Add Vehicle button. Delete button per vehicle. | — |
+| 8 | **Admin Dashboard** | Total Users/Buildings/Parking Slots/Occupancy Rate stat cards. Reservation Status pie chart. Daily Reservations bar chart. Reservations by Building horizontal bars. Quick links (Manage Users, Buildings, Reports). | Section 6.6 |
+| 9 | **Admin — Reservation Management** | Stats row (Total/Pending/Confirmed/Cancelled). Search bar, Building filter, Status filter, Date filter. Sortable table with User, Building/Slot, Date, Time, Vehicle, Status columns. Cancel action on active reservations. | Section 6.10 |
+| 10 | **Admin — User Management** | Search + role filter. Table with Name, Email, Company, Role (badge), Status (Active/Blocked badge), Created date. Dropdown menu: Edit, Block/Unblock, Delete. Bulk Upload and Add User buttons. | Section 6.8 |
+| 11 | **Admin — Building Management** | Building cards with navy gradient header (name, address). Floor accordion with available/total badges. Slot grid (click to rename). Add Floor, Add Slots, Delete Building actions. | Section 6.7 |
+| 12 | **Admin — Zone Management** | Stats (Total Zones, Buildings with Zones, Assigned/Unassigned Users). Unassigned users warning banner. Zone cards with building, device ID, assigned user badges. Create/Edit dialog with multi-user checkbox selector and search. | Section 6.9 |
+| 13 | **Attendant Dashboard** | Date navigator (prev/next). Daily reservations list with user name, vehicle plate, slot info, time. Confirm Arrival and Photo capture buttons. | Section 6.11 |
+
+### Appendix E: Change Log
+
+| Version | Date | Author | Description |
+|---|---|---|---|
+| 1.0 | February 10, 2026 | System Architecture Team | Initial SRS document covering full MVP scope |
+
+---
+
 *End of Document*
