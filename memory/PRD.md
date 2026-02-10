@@ -3,17 +3,10 @@
 ## Project Overview
 A comprehensive corporate parking reservation system for Cebuana Lhuillier with three distinct user modes: End Users (Employees), Administrators, and Parking Attendants.
 
-## Original Problem Statement
-Build a Parking Reservation App for corporate group with:
-- Mode for End Users: Mobile-friendly, vehicle registration, daily/weekly booking, configurable parking schedule
-- Mode for Admin: User management, reports, building/parking management, zone management, parking release config
-- Mode for Parking Attendants: Login, view reservations, confirm bookings with photo capture
-
 ## Architecture
 - **Frontend**: React 19 + Tailwind CSS + Shadcn UI + Recharts
 - **Backend**: FastAPI (Python) with async support
 - **Database**: MongoDB (motor async driver)
-- **AI Integration**: OpenAI GPT-4o via Emergent LLM Key (for admin AI insights)
 - **Branding**: Cebuana Lhuillier (Navy #1a2b4a, Red #d63031, White)
 
 ## What's Been Implemented
@@ -22,40 +15,40 @@ Build a Parking Reservation App for corporate group with:
 - [x] Mobile-friendly responsive design with bottom navigation
 - [x] User registration and JWT authentication
 - [x] Vehicle registration (plate, make, model, color)
-- [x] Daily and weekly booking options
-- [x] Cinema-style parking slot visualization
-- [x] Booking cancellation
-- [x] Reservation history and status tracking
-- [x] QR Code generation for each reservation (Feb 10, 2026)
-- [x] Repeat weekly booking - book same slot for up to 4 weeks (Feb 10, 2026)
-- [x] QR Code display modal on reservations page (Feb 10, 2026)
-- [x] **New user onboarding flow** - guided 2-step setup (Feb 10, 2026)
-- [x] **Inline vehicle registration** on dashboard and booking page (Feb 10, 2026)
-- [x] **Contextual prompts** - "ready to book" banner after adding vehicle (Feb 10, 2026)
+- [x] Daily and weekly booking with cinema-style slot visualization
+- [x] Booking cancellation and reservation history
+- [x] QR Code generation and display for reservations
+- [x] Repeat weekly booking (1-4 weeks)
+- [x] New user onboarding flow with guided 2-step setup
+- [x] Inline vehicle registration on dashboard and booking page
 
 ### Admin Features
-- [x] Admin dashboard with statistics and charts
-- [x] User management (CRUD operations)
-- [x] Bulk user upload via CSV/Excel
+- [x] Admin dashboard with statistics, charts, and AI insights
+- [x] User management (CRUD, bulk upload, search/filter)
+- [x] **User Block/Unblock (Banning)** — block users from making reservations (Feb 10, 2026)
+- [x] **Reservation Management** — view all reservations with filters, cancel any reservation (Feb 10, 2026)
 - [x] Building management (create buildings, floors, slots)
-- [x] Zone management for device-user mapping
-- [x] Parking release configuration
+- [x] Zone management, Parking release config
 - [x] Reports with daily/building breakdowns
-- [x] AI-powered insights generation
 - [x] Parking attendant management
 
 ### Attendant Features
 - [x] Attendant login and dashboard
 - [x] Daily reservations view with date navigation
-- [x] Reservation confirmation
-- [x] Photo capture for vehicle entry logging
+- [x] Reservation confirmation with photo capture
 
-### Bug Fixes (Feb 10, 2026)
-- [x] Fixed all #006633 color references to correct brand #1a2b4a
-- [x] Fixed backend multi-reservation response model
-- [x] Fixed potential MongoDB _id serialization issues
-- [x] Added favicon and updated page title
-- [x] QR codes stored in MongoDB for persistent retrieval
+### API Endpoints (27 endpoints)
+- Auth: register, login, me
+- Users: list, create, update, delete, bulk-upload, **block, unblock**
+- Vehicles: list, create, delete
+- Buildings: list, create, delete, add-floor
+- Reservations: list, create, cancel, confirm, get-qr
+- **Admin Reservations: list-all (with filters), cancel-any**
+- Slots: get-available
+- Zones: list, create, delete
+- Config: get, save
+- Reports: stats, ai-insights
+- Attendant: daily-reservations
 
 ## Test Credentials
 | Role      | Email                      | Password   |
@@ -70,7 +63,7 @@ Build a Parking Reservation App for corporate group with:
 ### P1 (High Priority)
 - [ ] Email notifications for bookings
 - [ ] Push notifications for attendants
-- [ ] Advanced search/filter for reservations
+- [ ] Advanced search/filter for user reservations
 
 ### P2 (Medium Priority)
 - [ ] Export reports to PDF
