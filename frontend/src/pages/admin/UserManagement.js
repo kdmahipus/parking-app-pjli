@@ -440,7 +440,7 @@ const UserManagement = () => {
                 </TableRow>
               ) : (
                 filteredUsers.map((user) => (
-                  <TableRow key={user.id} data-testid={`user-row-${user.id}`}>
+                  <TableRow key={user.id} data-testid={`user-row-${user.id}`} className={user.is_blocked ? 'bg-red-50/50' : ''}>
                     <TableCell className="font-medium">
                       {user.first_name} {user.last_name}
                     </TableCell>
@@ -452,12 +452,25 @@ const UserManagement = () => {
                       </Badge>
                     </TableCell>
                     <TableCell>
+                      {user.is_blocked ? (
+                        <Badge className="bg-red-100 text-red-800" data-testid={`blocked-badge-${user.id}`}>
+                          <ShieldOff className="w-3 h-3 mr-1" />
+                          Blocked
+                        </Badge>
+                      ) : (
+                        <Badge className="bg-green-100 text-green-800">
+                          <ShieldCheck className="w-3 h-3 mr-1" />
+                          Active
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell>
                       {format(new Date(user.created_at), 'MMM dd, yyyy')}
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm">
+                          <Button variant="ghost" size="sm" data-testid={`user-actions-${user.id}`}>
                             <MoreHorizontal className="w-4 h-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -466,6 +479,21 @@ const UserManagement = () => {
                             <Edit className="w-4 h-4 mr-2" />
                             Edit
                           </DropdownMenuItem>
+                          {user.role !== 'admin' && (
+                            <DropdownMenuItem onClick={() => handleToggleBlock(user)} data-testid={`toggle-block-${user.id}`}>
+                              {user.is_blocked ? (
+                                <>
+                                  <ShieldCheck className="w-4 h-4 mr-2 text-green-600" />
+                                  <span className="text-green-600">Unblock</span>
+                                </>
+                              ) : (
+                                <>
+                                  <ShieldOff className="w-4 h-4 mr-2 text-orange-600" />
+                                  <span className="text-orange-600">Block</span>
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem 
                             onClick={() => handleDelete(user.id)}
                             className="text-red-600"
