@@ -801,6 +801,44 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
         count=len(created_reservations)
     )
 
+@api_router.get("/reservations/{reservation_id}/qr")
+async def get_reservation_qr(reservation_id: str, current_user: dict = Depends(get_current_user)):
+    query = {"id": reservation_id}
+    if current_user["role"] == UserRole.USER:
+        query["user_id"] = current_user["id"]
+    
+    reservation = await db.reservations.find_one(query, {"_id": 0})
+    if not reservation:
+        raise HTTPException(status_code=404, detail="Reservation not found")
+    
+    qr_code = reservation.get("qr_code")
+    if not qr_code:
+        # Generate QR code if not stored
+        slot = await db.parking_slots.find_one({"id": reservation["slot_id"]}, {"_id": 0})
+        floor = await db.floors.find_one({"id": reservation.get("floor_id")}, {"_id": 0})
+        building = await db.buildings.find_one({"id": reservation["building_id"]}, {"_id": 0})
+        vehicle = await db.vehicles.find_one({"id": reservation["vehicle_id"]}, {"_id": 0})
+        
+        qr_data = {
+            "id": reservation["id"],
+            "date": reservation["date"],
+            "start_time": reservation["start_time"],
+            "end_time": reservation["end_time"],
+            "slot_label": slot["label"] if slot else "N/A",
+            "floor_label": floor["label"] if floor else "N/A",
+            "building_name": building["name"] if building else "N/A",
+            "vehicle_plate": vehicle["plate_number"] if vehicle else "N/A"
+        }
+        qr_code = generate_qr_code(qr_data)
+        
+        # Store for future use
+        await db.reservations.update_one(
+            {"id": reservation_id},
+            {"$set": {"qr_code": qr_code}}
+        )
+    
+    return {"qr_code": qr_code, "reservation_id": reservation_id}
+
 @api_router.put("/reservations/{reservation_id}/cancel")
 async def cancel_reservation(reservation_id: str, current_user: dict = Depends(get_current_user)):
     query = {"id": reservation_id}
