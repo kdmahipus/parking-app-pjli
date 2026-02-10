@@ -86,7 +86,10 @@ export const reservationsAPI = {
 export const slotsAPI = {
   getAvailable: (buildingId, date, floorId) => api.get('/slots/available', {
     params: { building_id: buildingId, date, floor_id: floorId }
-  })
+  }),
+  rename: (slotId, label) => api.put(`/slots/${slotId}`, { label }),
+  addToFloor: (floorId, data) => api.post(`/floors/${floorId}/slots`, data),
+  delete: (slotId) => api.delete(`/slots/${slotId}`)
 };
 
 // Zones API
