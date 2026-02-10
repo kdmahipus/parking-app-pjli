@@ -740,6 +740,10 @@ class CreateReservationResult(BaseModel):
 
 @api_router.post("/reservations")
 async def create_reservation(reservation: ReservationCreate, current_user: dict = Depends(get_current_user)):
+    # Check if user is blocked
+    if current_user.get("is_blocked"):
+        raise HTTPException(status_code=403, detail="Your account has been blocked from making reservations. Please contact your administrator.")
+    
     # Get slot info
     slot = await db.parking_slots.find_one({"id": reservation.slot_id}, {"_id": 0})
     if not slot:
