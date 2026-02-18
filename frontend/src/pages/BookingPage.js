@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { buildingsAPI, slotsAPI, vehiclesAPI, reservationsAPI, configAPI, zonesAPI } from '../services/api';
-import { authAPI } from '../services/api';
+import { buildingsAPI, slotsAPI, vehiclesAPI, reservationsAPI, configAPI, zonesAPI, authAPI } from '../services/api';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
