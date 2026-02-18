@@ -7,7 +7,7 @@ import requests
 import os
 from datetime import datetime, timedelta
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://reserve-spot-12.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://park-booking-2.preview.emergentagent.com')
 
 # Test credentials from requirements
 USER_EMAIL = "user.test@cebuana.com"
