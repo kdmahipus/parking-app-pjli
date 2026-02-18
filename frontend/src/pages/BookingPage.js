@@ -51,8 +51,8 @@ const BookingPage = () => {
   const [newVehicle, setNewVehicle] = useState({ plate_number: '', make: '', model: '', color: '' });
   const [layoutImageOpen, setLayoutImageOpen] = useState(false);
 
-  const userMainBuilding = user?.main_building;
-  const userTags = user?.tags || [];
+  const userMainBuilding = freshUser?.main_building || user?.main_building;
+  const userTags = freshUser?.tags || user?.tags || [];
   const isVip = userTags.includes('vip') || userTags.includes('group_head');
   const isExternalBooking = userMainBuilding && selectedBuilding && selectedBuilding !== userMainBuilding;
 
