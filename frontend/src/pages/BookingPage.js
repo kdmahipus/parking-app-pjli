@@ -14,10 +14,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/
 import { toast } from 'sonner';
 import { 
   ArrowLeft, Calendar as CalendarIcon, Car, Building2, 
-  MapPin, Clock, Check, Home, Plus, User
+  MapPin, Clock, Check, Home, Plus, User, AlertTriangle, Image
 } from 'lucide-react';
 import { format, addDays } from 'date-fns';
 import { cn } from '../lib/utils';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const BookingPage = () => {
   const { user } = useAuth();
@@ -36,18 +38,22 @@ const BookingPage = () => {
   // Form state
   const [selectedBuilding, setSelectedBuilding] = useState(preselectedBuilding || '');
   const [selectedFloor, setSelectedFloor] = useState('');
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedDates, setSelectedDates] = useState([]);
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [selectedVehicle, setSelectedVehicle] = useState('');
-  const [bookingType, setBookingType] = useState('daily');
   const [startTime, setStartTime] = useState('08:00');
   const [endTime, setEndTime] = useState('18:00');
-  const [repeatWeeks, setRepeatWeeks] = useState(0);
+  const [reason, setReason] = useState('');
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
   const [submittingVehicle, setSubmittingVehicle] = useState(false);
   const [newVehicle, setNewVehicle] = useState({ plate_number: '', make: '', model: '', color: '' });
+  const [layoutImageOpen, setLayoutImageOpen] = useState(false);
 
-  // Calculate duration helper
+  const userMainBuilding = user?.main_building;
+  const userTags = user?.tags || [];
+  const isVip = userTags.includes('vip') || userTags.includes('group_head');
+  const isExternalBooking = userMainBuilding && selectedBuilding && selectedBuilding !== userMainBuilding;
+
   const calculateDuration = (start, end) => {
     const [startH, startM] = start.split(':').map(Number);
     const [endH, endM] = end.split(':').map(Number);
@@ -55,7 +61,6 @@ const BookingPage = () => {
     return Math.max(0, Math.round(diff / 60 * 10) / 10);
   };
 
-  // Get current building and floor objects
   const currentBuilding = buildings.find(b => b.id === selectedBuilding);
   const currentFloor = currentBuilding?.floors?.find(f => f.id === selectedFloor);
 
@@ -64,11 +69,11 @@ const BookingPage = () => {
   }, []);
 
   useEffect(() => {
-    if (selectedBuilding && selectedDate) {
+    if (selectedBuilding && selectedDates.length > 0) {
       fetchSlots();
       fetchConfig();
     }
-  }, [selectedBuilding, selectedDate, selectedFloor]);
+  }, [selectedBuilding, selectedDates, selectedFloor]);
 
   const fetchInitialData = async () => {
     try {
@@ -79,7 +84,6 @@ const BookingPage = () => {
       setBuildings(buildingsRes.data);
       setVehicles(vehiclesRes.data);
       
-      // Pre-select first floor if building is pre-selected
       if (preselectedBuilding) {
         const building = buildingsRes.data.find(b => b.id === preselectedBuilding);
         if (building?.floors?.length > 0) {
@@ -94,10 +98,10 @@ const BookingPage = () => {
   };
 
   const fetchSlots = async () => {
-    if (!selectedBuilding || !selectedDate) return;
+    if (!selectedBuilding || selectedDates.length === 0) return;
     
     try {
-      const dateStr = format(selectedDate, 'yyyy-MM-dd');
+      const dateStr = format(selectedDates[0], 'yyyy-MM-dd');
       const response = await slotsAPI.getAvailable(selectedBuilding, dateStr, selectedFloor || undefined);
       setSlots(response.data);
     } catch (error) {
@@ -107,17 +111,11 @@ const BookingPage = () => {
 
   const fetchConfig = async () => {
     if (!selectedBuilding) return;
-    
     try {
       const response = await configAPI.get(selectedBuilding);
       setConfig(response.data);
-      // Set default times from config
-      if (response.data.default_start_time) {
-        setStartTime(response.data.default_start_time);
-      }
-      if (response.data.default_end_time) {
-        setEndTime(response.data.default_end_time);
-      }
+      if (response.data.default_start_time) setStartTime(response.data.default_start_time);
+      if (response.data.default_end_time) setEndTime(response.data.default_end_time);
     } catch (error) {
       console.error('Failed to fetch config:', error);
     }
@@ -127,6 +125,7 @@ const BookingPage = () => {
     setSelectedBuilding(buildingId);
     setSelectedFloor('');
     setSelectedSlot(null);
+    setReason('');
     
     const building = buildings.find(b => b.id === buildingId);
     if (building?.floors?.length > 0) {
@@ -140,8 +139,28 @@ const BookingPage = () => {
     }
   };
 
+  const handleDateSelect = (dates) => {
+    if (!dates) { setSelectedDates([]); return; }
+    
+    const datesArray = Array.isArray(dates) ? dates : [dates];
+    
+    // Enforce external booking limit: single date only (unless VIP)
+    if (isExternalBooking && !isVip && datesArray.length > 1) {
+      toast.error('External building booking is limited to a single day');
+      return;
+    }
+    
+    if (datesArray.length > 7) {
+      toast.error('Maximum 7 days allowed per booking');
+      return;
+    }
+    
+    setSelectedDates(datesArray);
+    setSelectedSlot(null);
+  };
+
   const handleSubmit = async () => {
-    if (!selectedSlot || !selectedVehicle || !selectedDate) {
+    if (!selectedSlot || !selectedVehicle || selectedDates.length === 0) {
       toast.error('Please fill all required fields');
       return;
     }
@@ -151,21 +170,25 @@ const BookingPage = () => {
       return;
     }
 
+    if (isExternalBooking && !isVip && !reason.trim()) {
+      toast.error('A reason is required when booking outside your main building');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const reservationData = {
         slot_id: selectedSlot,
         vehicle_id: selectedVehicle,
-        date: format(selectedDate, 'yyyy-MM-dd'),
+        dates: selectedDates.map(d => format(d, 'yyyy-MM-dd')),
         start_time: startTime,
         end_time: endTime,
-        booking_type: bookingType,
-        repeat_weeks: repeatWeeks
+        reason: isExternalBooking ? reason : null
       };
 
       const response = await reservationsAPI.create(reservationData);
       if (response.data.count && response.data.count > 1) {
-        toast.success(`Created ${response.data.count} repeat reservations!`);
+        toast.success(`Created ${response.data.count} reservations!`);
       } else {
         toast.success('Parking spot reserved successfully!');
       }
@@ -186,7 +209,6 @@ const BookingPage = () => {
       toast.success('Vehicle added!');
       setVehicleDialogOpen(false);
       setNewVehicle({ plate_number: '', make: '', model: '', color: '' });
-      // Refresh vehicles and auto-select the new one
       const vehiclesRes = await vehiclesAPI.getAll();
       setVehicles(vehiclesRes.data);
       setSelectedVehicle(res.data.id);
@@ -197,7 +219,6 @@ const BookingPage = () => {
     }
   };
 
-  // Group slots by row for cinema-style display
   const groupSlotsByRow = () => {
     const floorSlots = selectedFloor 
       ? slots.filter(s => s.floor_id === selectedFloor)
@@ -234,11 +255,7 @@ const BookingPage = () => {
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <img 
-            src="/cl-logo.png" 
-            alt="Cebuana Lhuillier" 
-            className="h-8 w-auto"
-          />
+          <img src="/cl-logo.png" alt="Cebuana Lhuillier" className="h-8 w-auto" />
           <div className="hidden md:block">
             <p className="text-xs text-white/70">Book Parking</p>
           </div>
@@ -267,10 +284,19 @@ const BookingPage = () => {
                     {buildings.map((building) => (
                       <SelectItem key={building.id} value={building.id}>
                         {building.name}
+                        {building.id === userMainBuilding && ' (Main)'}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {isExternalBooking && !isVip && (
+                  <div className="mt-3 p-2.5 bg-amber-50 border border-amber-200 rounded-lg">
+                    <p className="text-xs text-amber-800 flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      External building: single-day booking only. Reason required.
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -283,7 +309,7 @@ const BookingPage = () => {
                     Select Floor
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-3">
                   <Select value={selectedFloor} onValueChange={setSelectedFloor}>
                     <SelectTrigger data-testid="floor-select">
                       <SelectValue placeholder="Choose a floor" />
@@ -296,43 +322,61 @@ const BookingPage = () => {
                       ))}
                     </SelectContent>
                   </Select>
+                  {currentFloor?.layout_image_url && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-[#1a2b4a]"
+                      onClick={() => setLayoutImageOpen(true)}
+                      data-testid="view-layout-btn"
+                    >
+                      <Image className="w-4 h-4 mr-2" />
+                      View Floor Layout
+                    </Button>
+                  )}
                 </CardContent>
               </Card>
             )}
 
-            {/* Date Selection */}
+            {/* Multi-Date Selection */}
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <CalendarIcon className="w-5 h-5 text-[#1a2b4a]" />
-                  Select Date
+                  Select Dates
+                  {selectedDates.length > 0 && (
+                    <Badge variant="outline" className="ml-auto text-xs">{selectedDates.length} day{selectedDates.length > 1 ? 's' : ''}</Badge>
+                  )}
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !selectedDate && "text-muted-foreground"
-                      )}
-                      data-testid="date-picker-trigger"
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {selectedDate ? format(selectedDate, "PPP") : "Pick a date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={selectedDate}
-                      onSelect={setSelectedDate}
-                      disabled={(date) => date < new Date() || date > addDays(new Date(), config?.booking_window_days || 7)}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
+                <Calendar
+                  mode={isExternalBooking && !isVip ? "single" : "multiple"}
+                  selected={isExternalBooking && !isVip ? selectedDates[0] : selectedDates}
+                  onSelect={(val) => {
+                    if (isExternalBooking && !isVip) {
+                      handleDateSelect(val ? [val] : []);
+                    } else {
+                      handleDateSelect(val || []);
+                    }
+                  }}
+                  disabled={(date) => {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    return date < today || date > addDays(new Date(), config?.booking_window_days || 7);
+                  }}
+                  className="rounded-md border"
+                  data-testid="date-calendar"
+                />
+                {selectedDates.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {selectedDates.map((d, i) => (
+                      <Badge key={i} variant="secondary" className="text-xs">
+                        {format(d, 'MMM dd')}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -392,7 +436,7 @@ const BookingPage = () => {
               </CardContent>
             </Card>
 
-            {/* Booking Type */}
+            {/* Booking Time */}
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
@@ -401,25 +445,6 @@ const BookingPage = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex gap-2">
-                  <Button
-                    variant={bookingType === 'daily' ? 'default' : 'outline'}
-                    className={bookingType === 'daily' ? 'bg-[#1a2b4a] hover:bg-[#0f1c33] text-white' : ''}
-                    onClick={() => setBookingType('daily')}
-                    data-testid="booking-type-daily"
-                  >
-                    Daily
-                  </Button>
-                  <Button
-                    variant={bookingType === 'weekly' ? 'default' : 'outline'}
-                    className={bookingType === 'weekly' ? 'bg-[#1a2b4a] hover:bg-[#0f1c33] text-white' : ''}
-                    onClick={() => setBookingType('weekly')}
-                    data-testid="booking-type-weekly"
-                  >
-                    Weekly
-                  </Button>
-                </div>
-                
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label className="text-xs text-gray-500">Start Time</Label>
@@ -442,34 +467,32 @@ const BookingPage = () => {
                     />
                   </div>
                 </div>
-                
                 <p className="text-xs text-gray-500">
                   Duration: {calculateDuration(startTime, endTime)} hours
                 </p>
-
-                {/* Repeat Booking */}
-                <div className="pt-3 border-t border-gray-100 space-y-2">
-                  <Label className="text-xs text-gray-500">Repeat Weekly</Label>
-                  <Select value={String(repeatWeeks)} onValueChange={(val) => setRepeatWeeks(Number(val))}>
-                    <SelectTrigger data-testid="repeat-weeks-select">
-                      <SelectValue placeholder="No repeat" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="0">No repeat</SelectItem>
-                      <SelectItem value="1">1 week</SelectItem>
-                      <SelectItem value="2">2 weeks</SelectItem>
-                      <SelectItem value="3">3 weeks</SelectItem>
-                      <SelectItem value="4">4 weeks</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {repeatWeeks > 0 && (
-                    <p className="text-xs text-[#d63031] font-medium">
-                      Will book for {repeatWeeks + 1} weeks starting {format(selectedDate, 'MMM dd')}
-                    </p>
-                  )}
-                </div>
               </CardContent>
             </Card>
+
+            {/* Reason for External Booking */}
+            {isExternalBooking && !isVip && (
+              <Card className="animate-fadeIn border-amber-200">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2 text-amber-800">
+                    <AlertTriangle className="w-5 h-5" />
+                    Reason for External Booking
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <textarea
+                    className="w-full border rounded-md p-3 text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-[#1a2b4a] resize-none"
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder="Please provide a reason for booking outside your main building..."
+                    data-testid="external-reason-input"
+                  />
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           {/* Right Column - Parking Map */}
@@ -480,7 +503,6 @@ const BookingPage = () => {
                   <CardTitle className="text-lg">
                     {currentBuilding ? `${currentBuilding.name} - Parking Map` : 'Select a Building'}
                   </CardTitle>
-                  {/* Legend */}
                   <div className="flex items-center gap-4 text-xs">
                     <div className="flex items-center gap-1">
                       <div className="w-4 h-4 bg-green-100 border-2 border-green-300 rounded"></div>
@@ -503,6 +525,11 @@ const BookingPage = () => {
                     <Building2 className="w-16 h-16 mb-4" />
                     <p>Select a building to view parking slots</p>
                   </div>
+                ) : selectedDates.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-64 text-gray-400">
+                    <CalendarIcon className="w-16 h-16 mb-4" />
+                    <p>Select at least one date to view available slots</p>
+                  </div>
                 ) : slots.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-64 text-gray-400">
                     <Car className="w-16 h-16 mb-4" />
@@ -510,16 +537,13 @@ const BookingPage = () => {
                   </div>
                 ) : (
                   <div className="space-y-6">
-                    {/* Cinema-style parking map */}
                     <div className="bg-gray-50 rounded-lg p-6">
-                      {/* Entry indicator */}
                       <div className="text-center mb-6">
                         <div className="inline-block bg-[#1a2b4a] text-white px-8 py-2 rounded-t-lg text-sm font-medium">
                           ENTRY / EXIT
                         </div>
                       </div>
 
-                      {/* Parking rows */}
                       <div className="space-y-4" data-testid="parking-map">
                         {groupSlotsByRow().map(([rowNum, rowSlots]) => (
                           <div key={rowNum} className="flex items-center gap-2">
@@ -553,7 +577,6 @@ const BookingPage = () => {
                       </div>
                     </div>
 
-                    {/* Selected Slot Info */}
                     {selectedSlot && (
                       <div className="bg-[#1a2b4a]/5 border border-[#1a2b4a]/20 rounded-lg p-4 animate-fadeIn">
                         <div className="flex items-center justify-between">
@@ -561,6 +584,9 @@ const BookingPage = () => {
                             <p className="text-sm text-gray-500">Selected Spot</p>
                             <p className="font-bold text-lg text-[#1a2b4a]">
                               {slots.find(s => s.id === selectedSlot)?.label}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              {selectedDates.length} day{selectedDates.length > 1 ? 's' : ''} selected
                             </p>
                           </div>
                           <Button
@@ -615,6 +641,23 @@ const BookingPage = () => {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Floor Layout Image Dialog */}
+      <Dialog open={layoutImageOpen} onOpenChange={setLayoutImageOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{currentFloor?.label} - Floor Layout</DialogTitle>
+          </DialogHeader>
+          {currentFloor?.layout_image_url && (
+            <img 
+              src={`${API_URL}${currentFloor.layout_image_url}`}
+              alt={`${currentFloor.label} layout`}
+              className="w-full rounded-lg"
+              data-testid="floor-layout-image"
+            />
+          )}
         </DialogContent>
       </Dialog>
 
