@@ -468,36 +468,52 @@ const UserDashboard = () => {
         {/* Available Buildings */}
         <section>
           <h2 className="text-xl font-bold text-gray-800 mb-4">Available Buildings</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {buildings.map((building) => (
-              <Card key={building.id} className="hover:shadow-lg transition-shadow cursor-pointer" 
-                onClick={() => hasVehicle ? navigate(`/book?building=${building.id}`) : setVehicleDialogOpen(true)}
-                data-testid={`building-card-${building.id}`}
-              >
-                <CardContent className="p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="w-12 h-12 bg-[#d63031] rounded-lg flex items-center justify-center shrink-0">
-                      <Building2 className="w-6 h-6 text-white" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-gray-800 truncate">{building.name}</h3>
-                      <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
-                        <MapPin className="w-4 h-4 shrink-0" />
-                        <span className="truncate">{building.address}</span>
-                      </p>
-                      <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
-                        <span>{building.total_floors} floors</span>
-                        <span>{building.floors?.reduce((acc, f) => acc + f.slots.length, 0) || 0} slots</span>
-                      </div>
-                      {!hasVehicle && (
-                        <p className="text-xs text-[#d63031] mt-2 font-medium">Add a vehicle to book here</p>
-                      )}
-                    </div>
-                  </div>
+          {(() => {
+            const visibleBuildings = allowedBuildingIds
+              ? buildings.filter(b => allowedBuildingIds.has(b.id))
+              : buildings;
+            
+            return visibleBuildings.length === 0 ? (
+              <Card className="border-dashed border-2 border-gray-200">
+                <CardContent className="p-8 text-center">
+                  <Building2 className="w-12 h-12 mx-auto text-gray-300 mb-3" />
+                  <p className="text-gray-500">No buildings assigned to your zone</p>
+                  <p className="text-sm text-gray-400 mt-1">Contact your admin to be assigned to a zone</p>
                 </CardContent>
               </Card>
-            ))}
-          </div>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {visibleBuildings.map((building) => (
+                  <Card key={building.id} className="hover:shadow-lg transition-shadow cursor-pointer" 
+                    onClick={() => hasVehicle ? navigate(`/book?building=${building.id}`) : setVehicleDialogOpen(true)}
+                    data-testid={`building-card-${building.id}`}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="w-12 h-12 bg-[#d63031] rounded-lg flex items-center justify-center shrink-0">
+                          <Building2 className="w-6 h-6 text-white" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-semibold text-gray-800 truncate">{building.name}</h3>
+                          <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
+                            <MapPin className="w-4 h-4 shrink-0" />
+                            <span className="truncate">{building.address}</span>
+                          </p>
+                          <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                            <span>{building.total_floors} floors</span>
+                            <span>{building.floors?.reduce((acc, f) => acc + f.slots.length, 0) || 0} slots</span>
+                          </div>
+                          {!hasVehicle && (
+                            <p className="text-xs text-[#d63031] mt-2 font-medium">Add a vehicle to book here</p>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            );
+          })()}
         </section>
       </main>
 
