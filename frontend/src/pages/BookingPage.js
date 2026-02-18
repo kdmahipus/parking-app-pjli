@@ -65,6 +65,11 @@ const BookingPage = () => {
   const currentBuilding = buildings.find(b => b.id === selectedBuilding);
   const currentFloor = currentBuilding?.floors?.find(f => f.id === selectedFloor);
 
+  // Filter buildings to user's zone; if no zone restriction, show all
+  const visibleBuildings = allowedBuildingIds
+    ? buildings.filter(b => allowedBuildingIds.has(b.id))
+    : buildings;
+
   useEffect(() => {
     fetchInitialData();
   }, []);
