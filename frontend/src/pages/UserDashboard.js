@@ -80,9 +80,13 @@ const UserDashboard = () => {
     navigate('/login');
   };
 
-  const activeReservations = reservations.filter(r => 
-    r.status === 'pending' || r.status === 'confirmed'
-  );
+  const activeReservations = reservations
+    .filter(r => r.status === 'pending' || r.status === 'confirmed')
+    .sort((a, b) => {
+      const dateCompare = a.date.localeCompare(b.date);
+      if (dateCompare !== 0) return dateCompare;
+      return a.start_time.localeCompare(b.start_time);
+    });
 
   const getStatusColor = (status) => {
     switch (status) {
