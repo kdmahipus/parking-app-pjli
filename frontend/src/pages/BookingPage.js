@@ -34,6 +34,7 @@ const BookingPage = () => {
   const [config, setConfig] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [allowedBuildingIds, setAllowedBuildingIds] = useState(null); // null = no restriction
 
   // Form state
   const [selectedBuilding, setSelectedBuilding] = useState(preselectedBuilding || '');
