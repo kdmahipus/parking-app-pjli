@@ -442,18 +442,21 @@ const UserDashboard = () => {
           ) : (
             <div className="grid gap-4 md:grid-cols-3">
               {vehicles.slice(0, 3).map((vehicle) => (
-                <Card key={vehicle.id} className="bg-white" data-testid={`vehicle-card-${vehicle.id}`}>
+                <Card key={vehicle.id} className="bg-white hover:shadow-lg transition-shadow cursor-pointer" 
+                  onClick={() => navigate('/book')}
+                  data-testid={`vehicle-card-${vehicle.id}`}>
                   <CardContent className="p-4">
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 bg-[#1a2b4a]/10 rounded-lg flex items-center justify-center">
                         <Car className="w-6 h-6 text-[#1a2b4a]" />
                       </div>
-                      <div>
+                      <div className="flex-1 min-w-0">
                         <p className="font-mono font-bold text-lg text-[#1a2b4a]">{vehicle.plate_number}</p>
                         <p className="text-sm text-gray-500">
                           {[vehicle.color, vehicle.make, vehicle.model].filter(Boolean).join(' ') || 'Vehicle'}
                         </p>
                       </div>
+                      <ArrowRight className="w-4 h-4 text-gray-400" />
                     </div>
                   </CardContent>
                 </Card>
