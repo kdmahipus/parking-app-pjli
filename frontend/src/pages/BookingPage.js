@@ -35,6 +35,7 @@ const BookingPage = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [allowedBuildingIds, setAllowedBuildingIds] = useState(null); // null = no restriction
+  const [freshUser, setFreshUser] = useState(null); // fresh user profile from API
 
   // Form state
   const [selectedBuilding, setSelectedBuilding] = useState(preselectedBuilding || '');
