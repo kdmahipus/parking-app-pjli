@@ -10,9 +10,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/
 import { toast } from 'sonner';
 import { 
   ArrowLeft, Calendar, Clock, Building2, Car, X,
-  Home, Plus, User, MapPin, CheckCircle2, QrCode
+  Home, Plus, User, MapPin, CheckCircle2, QrCode, 
+  ChevronRight, XCircle, AlertTriangle
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, isToday, isTomorrow, parseISO, isPast } from 'date-fns';
 
 const ReservationsPage = () => {
   const { user } = useAuth();
@@ -24,10 +25,9 @@ const ReservationsPage = () => {
   const [qrData, setQrData] = useState(null);
   const [qrLoading, setQrLoading] = useState(false);
   const [selectedRes, setSelectedRes] = useState(null);
+  const [cancellingId, setCancellingId] = useState(null);
 
-  useEffect(() => {
-    fetchReservations();
-  }, []);
+  useEffect(() => { fetchReservations(); }, []);
 
   const fetchReservations = async () => {
     try {
@@ -42,26 +42,22 @@ const ReservationsPage = () => {
 
   const handleCancelReservation = async (reservationId) => {
     if (!window.confirm('Are you sure you want to cancel this reservation?')) return;
-    
+    setCancellingId(reservationId);
     try {
       await reservationsAPI.cancel(reservationId);
       toast.success('Reservation cancelled');
       fetchReservations();
     } catch (error) {
       toast.error('Failed to cancel reservation');
+    } finally {
+      setCancellingId(null);
     }
   };
 
   const handleViewQR = async (reservation) => {
     setSelectedRes(reservation);
     setQrDialogOpen(true);
-    
-    // Check if QR is already in the reservation data
-    if (reservation.qr_code) {
-      setQrData(reservation.qr_code);
-      return;
-    }
-    
+    if (reservation.qr_code) { setQrData(reservation.qr_code); return; }
     setQrLoading(true);
     try {
       const response = await reservationsAPI.getQRCode(reservation.id);
@@ -73,107 +69,177 @@ const ReservationsPage = () => {
     }
   };
 
-  const activeReservations = reservations.filter(r => 
-    r.status === 'pending' || r.status === 'confirmed'
-  );
-  const pastReservations = reservations.filter(r => 
-    r.status === 'completed' || r.status === 'cancelled' || r.status === 'no_show'
-  );
+  const activeReservations = reservations.filter(r => r.status === 'pending' || r.status === 'confirmed');
+  const pastReservations = reservations.filter(r => r.status === 'completed' || r.status === 'cancelled' || r.status === 'no_show');
 
-  const getStatusConfig = (status) => {
-    switch (status) {
-      case 'confirmed':
-        return { color: 'bg-green-100 text-green-800', icon: CheckCircle2 };
-      case 'pending':
-        return { color: 'bg-yellow-100 text-yellow-800', icon: Clock };
-      case 'cancelled':
-        return { color: 'bg-red-100 text-red-800', icon: X };
-      case 'no_show':
-        return { color: 'bg-red-100 text-red-800', icon: X };
-      default:
-        return { color: 'bg-gray-100 text-gray-800', icon: Clock };
-    }
+  // Group and sort by date
+  const groupByDate = (items, ascending = true) => {
+    const sorted = [...items].sort((a, b) => {
+      const dateCompare = ascending 
+        ? a.date.localeCompare(b.date) 
+        : b.date.localeCompare(a.date);
+      if (dateCompare !== 0) return dateCompare;
+      return a.start_time.localeCompare(b.start_time);
+    });
+
+    const groups = [];
+    let currentDate = null;
+    let currentGroup = null;
+
+    sorted.forEach(item => {
+      if (item.date !== currentDate) {
+        currentDate = item.date;
+        currentGroup = { date: item.date, items: [] };
+        groups.push(currentGroup);
+      }
+      currentGroup.items.push(item);
+    });
+
+    return groups;
   };
 
-  const ReservationCard = ({ reservation }) => {
-    const statusConfig = getStatusConfig(reservation.status);
-    const StatusIcon = statusConfig.icon;
-    const canCancel = reservation.status === 'pending' || reservation.status === 'confirmed';
-    const canShowQR = reservation.status === 'pending' || reservation.status === 'confirmed';
-    
+  const getDateLabel = (dateStr) => {
+    const date = parseISO(dateStr);
+    if (isToday(date)) return 'Today';
+    if (isTomorrow(date)) return 'Tomorrow';
+    return format(date, 'EEEE');
+  };
+
+  const getDateSub = (dateStr) => format(parseISO(dateStr), 'MMMM dd, yyyy');
+
+  const isDatePast = (dateStr) => {
+    const d = parseISO(dateStr);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return d < today;
+  };
+
+  const statusConfig = {
+    confirmed: { color: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', label: 'Confirmed', icon: CheckCircle2 },
+    pending: { color: 'bg-amber-400', badge: 'bg-amber-50 text-amber-700 border-amber-200', label: 'Pending', icon: Clock },
+    cancelled: { color: 'bg-gray-300', badge: 'bg-gray-100 text-gray-500 border-gray-200', label: 'Cancelled', icon: XCircle },
+    no_show: { color: 'bg-red-400', badge: 'bg-red-50 text-red-700 border-red-200', label: 'No Show', icon: AlertTriangle },
+    completed: { color: 'bg-blue-400', badge: 'bg-blue-50 text-blue-700 border-blue-200', label: 'Completed', icon: CheckCircle2 },
+  };
+
+  const getStatus = (s) => statusConfig[s] || statusConfig.pending;
+
+  const activeGroups = groupByDate(activeReservations, true);
+  const pastGroups = groupByDate(pastReservations, false);
+
+  // Count upcoming today
+  const todayCount = activeReservations.filter(r => isToday(parseISO(r.date))).length;
+
+  const ReservationRow = ({ reservation, showActions = true }) => {
+    const sc = getStatus(reservation.status);
+    const StatusIcon = sc.icon;
+    const canCancel = showActions && (reservation.status === 'pending' || reservation.status === 'confirmed');
+    const canShowQR = showActions && (reservation.status === 'pending' || reservation.status === 'confirmed');
+
     return (
-      <Card className="overflow-hidden" data-testid={`reservation-card-${reservation.id}`}>
-        <CardContent className="p-0">
-          <div className="flex">
-            {/* Status Bar */}
-            <div className={`w-1.5 ${reservation.status === 'confirmed' ? 'bg-green-500' : reservation.status === 'pending' ? 'bg-yellow-500' : 'bg-red-500'}`}></div>
-            
-            <div className="flex-1 p-4">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <Badge className={statusConfig.color}>
-                      <StatusIcon className="w-3 h-3 mr-1" />
-                      {reservation.status}
-                    </Badge>
-                    <span className="text-xs text-gray-500">{reservation.booking_type}</span>
-                  </div>
-                  <h3 className="font-semibold text-gray-800">{reservation.building_name}</h3>
-                </div>
-                {canShowQR && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="border-[#1a2b4a] text-[#1a2b4a] hover:bg-[#1a2b4a] hover:text-white"
-                    onClick={() => handleViewQR(reservation)}
-                    data-testid={`qr-btn-${reservation.id}`}
-                  >
-                    <QrCode className="w-4 h-4 mr-1" />
-                    QR
-                  </Button>
-                )}
-              </div>
-              
-              <div className="space-y-2 text-sm">
-                <div className="flex items-center gap-2 text-gray-600">
-                  <MapPin className="w-4 h-4 text-[#1a2b4a]" />
-                  <span>{reservation.floor_label} - Slot <span className="font-mono font-bold">{reservation.slot_label}</span></span>
-                </div>
-                
-                <div className="flex items-center gap-2 text-gray-600">
-                  <Calendar className="w-4 h-4 text-[#1a2b4a]" />
-                  <span>{format(new Date(reservation.date), 'EEEE, MMMM dd, yyyy')}</span>
-                </div>
-                
-                <div className="flex items-center gap-2 text-gray-600">
-                  <Clock className="w-4 h-4 text-[#1a2b4a]" />
-                  <span>{reservation.start_time} - {reservation.end_time}</span>
-                </div>
-                
-                <div className="flex items-center gap-2 text-gray-600">
-                  <Car className="w-4 h-4 text-[#1a2b4a]" />
-                  <span className="font-mono">{reservation.vehicle_plate}</span>
-                </div>
-              </div>
-              
-              {canCancel && (
-                <div className="mt-4 pt-3 border-t border-gray-100">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
-                    onClick={() => handleCancelReservation(reservation.id)}
-                    data-testid={`cancel-btn-${reservation.id}`}
-                  >
-                    <X className="w-4 h-4 mr-2" />
-                    Cancel Booking
-                  </Button>
-                </div>
-              )}
-            </div>
+      <div 
+        className="flex items-center gap-3 py-3 px-4 hover:bg-gray-50/80 transition-colors group" 
+        data-testid={`reservation-row-${reservation.id}`}
+      >
+        {/* Time column */}
+        <div className="w-20 shrink-0 text-center">
+          <p className="text-sm font-semibold text-[#1a2b4a] font-mono">{reservation.start_time}</p>
+          <p className="text-[10px] text-gray-400">{reservation.end_time}</p>
+        </div>
+
+        {/* Status dot + connector */}
+        <div className="flex flex-col items-center shrink-0">
+          <div className={`w-3 h-3 rounded-full ${sc.color} ring-2 ring-white shadow-sm`}></div>
+        </div>
+
+        {/* Details */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-gray-800 text-sm truncate">{reservation.building_name}</span>
+            <Badge className={`text-[10px] px-1.5 py-0 border ${sc.badge}`}>
+              {sc.label}
+            </Badge>
           </div>
-        </CardContent>
-      </Card>
+          <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-500">
+            <span className="flex items-center gap-1">
+              <MapPin className="w-3 h-3" />
+              {reservation.floor_label} - <span className="font-mono font-semibold text-gray-700">{reservation.slot_label}</span>
+            </span>
+            <span className="flex items-center gap-1">
+              <Car className="w-3 h-3" />
+              <span className="font-mono">{reservation.vehicle_plate}</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center gap-1.5 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
+          {canShowQR && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 text-[#1a2b4a] hover:bg-[#1a2b4a]/10"
+              onClick={() => handleViewQR(reservation)}
+              data-testid={`qr-btn-${reservation.id}`}
+              title="View QR Code"
+            >
+              <QrCode className="w-4 h-4" />
+            </Button>
+          )}
+          {canCancel && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 text-red-500 hover:bg-red-50"
+              onClick={() => handleCancelReservation(reservation.id)}
+              disabled={cancellingId === reservation.id}
+              data-testid={`cancel-btn-${reservation.id}`}
+              title="Cancel Booking"
+            >
+              {cancellingId === reservation.id 
+                ? <div className="w-3.5 h-3.5 border-2 border-red-300 border-t-red-600 rounded-full animate-spin" />
+                : <X className="w-4 h-4" />
+              }
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const DateGroup = ({ dateStr, items, showActions = true }) => {
+    const label = getDateLabel(dateStr);
+    const sub = getDateSub(dateStr);
+    const past = isDatePast(dateStr);
+    const today = isToday(parseISO(dateStr));
+
+    return (
+      <div className="mb-5" data-testid={`date-group-${dateStr}`}>
+        {/* Date header */}
+        <div className={`flex items-center gap-3 mb-2 px-1 ${past && !today ? 'opacity-60' : ''}`}>
+          <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+            today ? 'bg-[#1a2b4a] text-white' : 'bg-gray-100 text-gray-600'
+          }`}>
+            <span className="text-sm font-bold">{format(parseISO(dateStr), 'dd')}</span>
+          </div>
+          <div>
+            <p className={`text-sm font-semibold ${today ? 'text-[#1a2b4a]' : 'text-gray-700'}`}>{label}</p>
+            <p className="text-xs text-gray-400">{sub}</p>
+          </div>
+          <Badge variant="outline" className="ml-auto text-xs text-gray-500">
+            {items.length} booking{items.length !== 1 ? 's' : ''}
+          </Badge>
+        </div>
+
+        {/* Reservation rows */}
+        <Card className={`overflow-hidden ${past && !today ? 'opacity-70' : ''}`}>
+          <div className="divide-y divide-gray-100">
+            {items.map((res) => (
+              <ReservationRow key={res.id} reservation={res} showActions={showActions} />
+            ))}
+          </div>
+        </Card>
+      </div>
     );
   };
 
@@ -189,38 +255,47 @@ const ReservationsPage = () => {
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="reservations-page">
       {/* Header */}
       <header className="bg-[#1a2b4a] text-white px-4 py-3 md:px-8">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
+        <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button 
-              variant="ghost" 
-              className="text-white hover:bg-white/20 p-2"
-              onClick={() => navigate('/dashboard')}
-            >
+            <Button variant="ghost" className="text-white hover:bg-white/20 p-2" onClick={() => navigate('/dashboard')}>
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <img 
-              src="/cl-logo.png" 
-              alt="Cebuana Lhuillier" 
-              className="h-8 w-auto"
-            />
+            <img src="/cl-logo.png" alt="Cebuana Lhuillier" className="h-8 w-auto" />
             <div className="hidden md:block">
               <p className="text-xs text-white/70">My Reservations ({reservations.length})</p>
             </div>
           </div>
-          
-          <Button 
-            className="bg-[#d63031] text-white hover:bg-[#c0392b] rounded-full"
-            onClick={() => navigate('/book')}
-            data-testid="new-booking-btn"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            New Booking
+          <Button className="bg-[#d63031] text-white hover:bg-[#c0392b] rounded-full" onClick={() => navigate('/book')} data-testid="new-booking-btn">
+            <Plus className="w-4 h-4 mr-2" /> New Booking
           </Button>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-6xl mx-auto px-4 py-6 md:px-8">
+      <main className="max-w-3xl mx-auto px-4 py-6 md:px-8">
+        {/* Quick summary */}
+        {activeReservations.length > 0 && (
+          <div className="grid grid-cols-3 gap-3 mb-6">
+            <Card className="bg-[#1a2b4a] text-white border-none">
+              <CardContent className="p-3 text-center">
+                <p className="text-2xl font-bold">{todayCount}</p>
+                <p className="text-[10px] text-white/60 uppercase tracking-wider">Today</p>
+              </CardContent>
+            </Card>
+            <Card className="border-emerald-200 bg-emerald-50/50">
+              <CardContent className="p-3 text-center">
+                <p className="text-2xl font-bold text-emerald-700">{activeReservations.filter(r => r.status === 'confirmed').length}</p>
+                <p className="text-[10px] text-emerald-600 uppercase tracking-wider">Confirmed</p>
+              </CardContent>
+            </Card>
+            <Card className="border-amber-200 bg-amber-50/50">
+              <CardContent className="p-3 text-center">
+                <p className="text-2xl font-bold text-amber-700">{activeReservations.filter(r => r.status === 'pending').length}</p>
+                <p className="text-[10px] text-amber-600 uppercase tracking-wider">Pending</p>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
         <Tabs defaultValue="active" className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-6">
             <TabsTrigger value="active" data-testid="active-tab">
@@ -230,34 +305,30 @@ const ReservationsPage = () => {
               History ({pastReservations.length})
             </TabsTrigger>
           </TabsList>
-          
+
           <TabsContent value="active">
-            {activeReservations.length === 0 ? (
+            {activeGroups.length === 0 ? (
               <Card className="border-dashed border-2 border-gray-200">
                 <CardContent className="p-12 text-center">
                   <Calendar className="w-16 h-16 mx-auto text-gray-300 mb-4" />
                   <h3 className="text-lg font-semibold text-gray-600 mb-2">No Active Reservations</h3>
                   <p className="text-gray-500 mb-4">Book a parking spot to get started</p>
-                  <Button 
-                    className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white rounded-full"
-                    onClick={() => navigate('/book')}
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Book Now
+                  <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white rounded-full" onClick={() => navigate('/book')}>
+                    <Plus className="w-4 h-4 mr-2" /> Book Now
                   </Button>
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {activeReservations.map((reservation) => (
-                  <ReservationCard key={reservation.id} reservation={reservation} />
+              <div>
+                {activeGroups.map(group => (
+                  <DateGroup key={group.date} dateStr={group.date} items={group.items} showActions={true} />
                 ))}
               </div>
             )}
           </TabsContent>
-          
+
           <TabsContent value="past">
-            {pastReservations.length === 0 ? (
+            {pastGroups.length === 0 ? (
               <Card className="border-dashed border-2 border-gray-200">
                 <CardContent className="p-12 text-center">
                   <Clock className="w-16 h-16 mx-auto text-gray-300 mb-4" />
@@ -266,9 +337,9 @@ const ReservationsPage = () => {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {pastReservations.map((reservation) => (
-                  <ReservationCard key={reservation.id} reservation={reservation} />
+              <div>
+                {pastGroups.map(group => (
+                  <DateGroup key={group.date} dateStr={group.date} items={group.items} showActions={false} />
                 ))}
               </div>
             )}
@@ -290,12 +361,7 @@ const ReservationsPage = () => {
                     <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#1a2b4a]"></div>
                   </div>
                 ) : qrData ? (
-                  <img 
-                    src={qrData} 
-                    alt="QR Code" 
-                    className="w-48 h-48" 
-                    data-testid="qr-code-image"
-                  />
+                  <img src={qrData} alt="QR Code" className="w-48 h-48" data-testid="qr-code-image" />
                 ) : (
                   <div className="w-48 h-48 flex items-center justify-center text-gray-400">
                     <QrCode className="w-16 h-16" />
@@ -305,7 +371,7 @@ const ReservationsPage = () => {
               <div className="bg-gray-50 rounded-lg p-3 space-y-1 text-sm text-center">
                 <p className="font-semibold text-[#1a2b4a]">{selectedRes.building_name}</p>
                 <p className="text-gray-600">{selectedRes.floor_label} - Slot {selectedRes.slot_label}</p>
-                <p className="text-gray-600">{format(new Date(selectedRes.date), 'MMM dd, yyyy')}</p>
+                <p className="text-gray-600">{format(parseISO(selectedRes.date), 'MMM dd, yyyy')}</p>
                 <p className="text-gray-600">{selectedRes.start_time} - {selectedRes.end_time}</p>
                 <p className="font-mono font-bold text-[#1a2b4a]">{selectedRes.vehicle_plate}</p>
               </div>
