@@ -88,6 +88,8 @@ const ReservationsPage = () => {
         return { color: 'bg-yellow-100 text-yellow-800', icon: Clock };
       case 'cancelled':
         return { color: 'bg-red-100 text-red-800', icon: X };
+      case 'no_show':
+        return { color: 'bg-red-100 text-red-800', icon: X };
       default:
         return { color: 'bg-gray-100 text-gray-800', icon: Clock };
     }
