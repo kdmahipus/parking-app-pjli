@@ -8,13 +8,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../../components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 import { Badge } from '../../components/ui/badge';
+import { Checkbox } from '../../components/ui/checkbox';
 import { toast } from 'sonner';
 import { 
-  Plus, Upload, Search, Trash2, Edit, Users, FileSpreadsheet,
-  Download, Filter, MoreHorizontal, ShieldOff, ShieldCheck
+  Plus, Upload, Search, Trash2, Edit, FileSpreadsheet,
+  Download, Filter, MoreHorizontal, ShieldOff, ShieldCheck,
+  Building2, Star, Tag
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
 import { format } from 'date-fns';
+
+const AVAILABLE_TAGS = ['vip', 'group_head'];
 
 const UserManagement = () => {
   const [users, setUsers] = useState([]);
@@ -24,7 +28,10 @@ const UserManagement = () => {
   const [roleFilter, setRoleFilter] = useState('all');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
+  const [mainBuildingDialogOpen, setMainBuildingDialogOpen] = useState(false);
+  const [tagsDialogOpen, setTagsDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
+  const [selectedUser, setSelectedUser] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -35,15 +42,17 @@ const UserManagement = () => {
     last_name: '',
     company: 'Cebuana Lhuillier',
     role: 'user',
-    assigned_buildings: []
+    assigned_buildings: [],
+    main_building: null,
+    tags: []
   });
 
   const [uploadFile, setUploadFile] = useState(null);
   const [defaultPassword, setDefaultPassword] = useState('changeme123');
+  const [selectedMainBuilding, setSelectedMainBuilding] = useState('');
+  const [selectedTags, setSelectedTags] = useState([]);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     try {
@@ -71,7 +80,9 @@ const UserManagement = () => {
           last_name: formData.last_name,
           company: formData.company,
           role: formData.role,
-          assigned_buildings: formData.assigned_buildings
+          assigned_buildings: formData.assigned_buildings,
+          main_building: formData.main_building,
+          tags: formData.tags
         });
         toast.success('User updated successfully');
       } else {
@@ -89,11 +100,7 @@ const UserManagement = () => {
   };
 
   const handleBulkUpload = async () => {
-    if (!uploadFile) {
-      toast.error('Please select a file');
-      return;
-    }
-    
+    if (!uploadFile) { toast.error('Please select a file'); return; }
     setSubmitting(true);
     try {
       const response = await usersAPI.bulkUpload(uploadFile, defaultPassword);
@@ -128,7 +135,7 @@ const UserManagement = () => {
         toast.success(`${user.first_name} has been unblocked`);
       } else {
         await usersAPI.block(user.id);
-        toast.success(`${user.first_name} has been blocked from reservations`);
+        toast.success(`${user.first_name} has been blocked`);
       }
       fetchData();
     } catch (error) {
@@ -145,21 +152,61 @@ const UserManagement = () => {
       last_name: user.last_name,
       company: user.company || '',
       role: user.role,
-      assigned_buildings: user.assigned_buildings || []
+      assigned_buildings: user.assigned_buildings || [],
+      main_building: user.main_building || null,
+      tags: user.tags || []
     });
     setDialogOpen(true);
+  };
+
+  const openMainBuildingDialog = (user) => {
+    setSelectedUser(user);
+    setSelectedMainBuilding(user.main_building || '');
+    setMainBuildingDialogOpen(true);
+  };
+
+  const handleAssignMainBuilding = async () => {
+    if (!selectedUser) return;
+    setSubmitting(true);
+    try {
+      await usersAPI.assignMainBuilding(selectedUser.id, selectedMainBuilding || null);
+      toast.success('Main building assigned');
+      setMainBuildingDialogOpen(false);
+      fetchData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to assign building');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openTagsDialog = (user) => {
+    setSelectedUser(user);
+    setSelectedTags(user.tags || []);
+    setTagsDialogOpen(true);
+  };
+
+  const handleUpdateTags = async () => {
+    if (!selectedUser) return;
+    setSubmitting(true);
+    try {
+      await usersAPI.updateTags(selectedUser.id, selectedTags);
+      toast.success('Tags updated');
+      setTagsDialogOpen(false);
+      fetchData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to update tags');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const resetForm = () => {
     setEditingUser(null);
     setFormData({
-      email: '',
-      password: '',
-      first_name: '',
-      last_name: '',
-      company: 'Cebuana Lhuillier',
-      role: 'user',
-      assigned_buildings: []
+      email: '', password: '', first_name: '', last_name: '',
+      company: 'Cebuana Lhuillier', role: 'user',
+      assigned_buildings: [], main_building: null, tags: []
     });
   };
 
@@ -180,14 +227,14 @@ const UserManagement = () => {
     }
   };
 
+  const getBuildingName = (id) => buildings.find(b => b.id === id)?.name || '-';
+
   const downloadTemplate = () => {
     const csv = 'first_name,last_name,email,company\nJuan,Dela Cruz,juan@cebuana.com,Cebuana Lhuillier\nMaria,Santos,maria@cebuana.com,Cebuana Lhuillier';
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = 'employee_template.csv';
-    a.click();
+    a.href = url; a.download = 'employee_template.csv'; a.click();
   };
 
   if (loading) {
@@ -210,60 +257,26 @@ const UserManagement = () => {
           <Dialog open={uploadDialogOpen} onOpenChange={setUploadDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" data-testid="bulk-upload-btn">
-                <Upload className="w-4 h-4 mr-2" />
-                Bulk Upload
+                <Upload className="w-4 h-4 mr-2" /> Bulk Upload
               </Button>
             </DialogTrigger>
             <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Bulk Upload Users</DialogTitle>
-              </DialogHeader>
+              <DialogHeader><DialogTitle>Bulk Upload Users</DialogTitle></DialogHeader>
               <div className="space-y-4 mt-4">
                 <div className="border-2 border-dashed border-gray-200 rounded-lg p-6 text-center">
                   <FileSpreadsheet className="w-12 h-12 mx-auto text-gray-400 mb-3" />
-                  <p className="text-sm text-gray-500 mb-2">
-                    Upload CSV or Excel file with employee data
-                  </p>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".csv,.xlsx,.xls"
-                    onChange={(e) => setUploadFile(e.target.files[0])}
-                    className="hidden"
-                  />
-                  <Button 
-                    variant="outline" 
-                    onClick={() => fileInputRef.current?.click()}
-                    data-testid="select-file-btn"
-                  >
-                    Select File
-                  </Button>
-                  {uploadFile && (
-                    <p className="mt-2 text-sm text-[#1a2b4a] font-medium">{uploadFile.name}</p>
-                  )}
+                  <p className="text-sm text-gray-500 mb-2">Upload CSV or Excel file</p>
+                  <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" onChange={(e) => setUploadFile(e.target.files[0])} className="hidden" />
+                  <Button variant="outline" onClick={() => fileInputRef.current?.click()} data-testid="select-file-btn">Select File</Button>
+                  {uploadFile && <p className="mt-2 text-sm text-[#1a2b4a] font-medium">{uploadFile.name}</p>}
                 </div>
-                
                 <div className="space-y-2">
-                  <Label>Default Password for New Users</Label>
-                  <Input
-                    value={defaultPassword}
-                    onChange={(e) => setDefaultPassword(e.target.value)}
-                    placeholder="Default password"
-                    data-testid="default-password-input"
-                  />
+                  <Label>Default Password</Label>
+                  <Input value={defaultPassword} onChange={(e) => setDefaultPassword(e.target.value)} data-testid="default-password-input" />
                 </div>
-                
                 <div className="flex gap-2">
-                  <Button variant="outline" onClick={downloadTemplate} className="flex-1">
-                    <Download className="w-4 h-4 mr-2" />
-                    Download Template
-                  </Button>
-                  <Button 
-                    onClick={handleBulkUpload} 
-                    className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white"
-                    disabled={!uploadFile || submitting}
-                    data-testid="upload-btn"
-                  >
+                  <Button variant="outline" onClick={downloadTemplate} className="flex-1"><Download className="w-4 h-4 mr-2" /> Template</Button>
+                  <Button onClick={handleBulkUpload} className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={!uploadFile || submitting} data-testid="upload-btn">
                     {submitting ? 'Uploading...' : 'Upload'}
                   </Button>
                 </div>
@@ -274,75 +287,40 @@ const UserManagement = () => {
           <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
             <DialogTrigger asChild>
               <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" data-testid="add-user-btn">
-                <Plus className="w-4 h-4 mr-2" />
-                Add User
+                <Plus className="w-4 h-4 mr-2" /> Add User
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>{editingUser ? 'Edit User' : 'Add New User'}</DialogTitle>
-              </DialogHeader>
+            <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+              <DialogHeader><DialogTitle>{editingUser ? 'Edit User' : 'Add New User'}</DialogTitle></DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4 mt-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>First Name *</Label>
-                    <Input
-                      value={formData.first_name}
-                      onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                      required
-                      data-testid="user-firstname-input"
-                    />
+                    <Input value={formData.first_name} onChange={(e) => setFormData({ ...formData, first_name: e.target.value })} required data-testid="user-firstname-input" />
                   </div>
                   <div className="space-y-2">
                     <Label>Last Name *</Label>
-                    <Input
-                      value={formData.last_name}
-                      onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                      required
-                      data-testid="user-lastname-input"
-                    />
+                    <Input value={formData.last_name} onChange={(e) => setFormData({ ...formData, last_name: e.target.value })} required data-testid="user-lastname-input" />
                   </div>
                 </div>
-                
                 <div className="space-y-2">
                   <Label>Email *</Label>
-                  <Input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    required
-                    data-testid="user-email-input"
-                  />
+                  <Input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} required data-testid="user-email-input" />
                 </div>
-                
                 {!editingUser && (
                   <div className="space-y-2">
                     <Label>Password *</Label>
-                    <Input
-                      type="password"
-                      value={formData.password}
-                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                      required
-                      data-testid="user-password-input"
-                    />
+                    <Input type="password" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} required data-testid="user-password-input" />
                   </div>
                 )}
-                
                 <div className="space-y-2">
-                  <Label>Company/Affiliate</Label>
-                  <Input
-                    value={formData.company}
-                    onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                    data-testid="user-company-input"
-                  />
+                  <Label>Company</Label>
+                  <Input value={formData.company} onChange={(e) => setFormData({ ...formData, company: e.target.value })} data-testid="user-company-input" />
                 </div>
-                
                 <div className="space-y-2">
                   <Label>Role *</Label>
                   <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
-                    <SelectTrigger data-testid="user-role-select">
-                      <SelectValue />
-                    </SelectTrigger>
+                    <SelectTrigger data-testid="user-role-select"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="user">User (Employee)</SelectItem>
                       <SelectItem value="attendant">Parking Attendant</SelectItem>
@@ -350,32 +328,48 @@ const UserManagement = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                
-                {(formData.role === 'attendant') && (
+                <div className="space-y-2">
+                  <Label>Main Building</Label>
+                  <Select value={formData.main_building || 'none'} onValueChange={(val) => setFormData({ ...formData, main_building: val === 'none' ? null : val })}>
+                    <SelectTrigger data-testid="user-main-building-select"><SelectValue placeholder="Select main building" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">-- None --</SelectItem>
+                      {buildings.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Tags</Label>
+                  <div className="flex gap-3">
+                    {AVAILABLE_TAGS.map(tag => (
+                      <label key={tag} className="flex items-center gap-2 cursor-pointer">
+                        <Checkbox
+                          checked={formData.tags.includes(tag)}
+                          onCheckedChange={(checked) => {
+                            setFormData(prev => ({
+                              ...prev,
+                              tags: checked ? [...prev.tags, tag] : prev.tags.filter(t => t !== tag)
+                            }));
+                          }}
+                        />
+                        <span className="text-sm capitalize">{tag.replace('_', ' ')}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                {formData.role === 'attendant' && (
                   <div className="space-y-2">
                     <Label>Assigned Buildings</Label>
-                    <Select 
-                      value={formData.assigned_buildings[0] || ''} 
-                      onValueChange={(value) => setFormData({ ...formData, assigned_buildings: [value] })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select building" />
-                      </SelectTrigger>
+                    <Select value={formData.assigned_buildings[0] || ''} onValueChange={(value) => setFormData({ ...formData, assigned_buildings: [value] })}>
+                      <SelectTrigger><SelectValue placeholder="Select building" /></SelectTrigger>
                       <SelectContent>
-                        {buildings.map((building) => (
-                          <SelectItem key={building.id} value={building.id}>
-                            {building.name}
-                          </SelectItem>
-                        ))}
+                        {buildings.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
                 )}
-                
                 <div className="flex gap-3 pt-4">
-                  <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
-                    Cancel
-                  </Button>
+                  <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>Cancel</Button>
                   <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-user-btn">
                     {submitting ? 'Saving...' : editingUser ? 'Update' : 'Create'}
                   </Button>
@@ -392,18 +386,11 @@ const UserManagement = () => {
           <div className="flex flex-col md:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <Input
-                placeholder="Search users..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-                data-testid="search-users-input"
-              />
+              <Input placeholder="Search users..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" data-testid="search-users-input" />
             </div>
             <Select value={roleFilter} onValueChange={setRoleFilter}>
               <SelectTrigger className="w-full md:w-48" data-testid="role-filter">
-                <Filter className="w-4 h-4 mr-2" />
-                <SelectValue placeholder="Filter by role" />
+                <Filter className="w-4 h-4 mr-2" /><SelectValue placeholder="Filter by role" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Roles</SelectItem>
@@ -424,48 +411,57 @@ const UserManagement = () => {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
-                <TableHead>Company</TableHead>
                 <TableHead>Role</TableHead>
+                <TableHead>Main Building</TableHead>
+                <TableHead>Tags</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Created</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredUsers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8 text-gray-500">
-                    No users found
-                  </TableCell>
+                  <TableCell colSpan={7} className="text-center py-8 text-gray-500">No users found</TableCell>
                 </TableRow>
               ) : (
                 filteredUsers.map((user) => (
                   <TableRow key={user.id} data-testid={`user-row-${user.id}`} className={user.is_blocked ? 'bg-red-50/50' : ''}>
-                    <TableCell className="font-medium">
-                      {user.first_name} {user.last_name}
-                    </TableCell>
-                    <TableCell>{user.email}</TableCell>
-                    <TableCell>{user.company || '-'}</TableCell>
+                    <TableCell className="font-medium">{user.first_name} {user.last_name}</TableCell>
+                    <TableCell className="text-sm">{user.email}</TableCell>
                     <TableCell>
-                      <Badge className={getRoleBadgeColor(user.role)}>
-                        {user.role}
-                      </Badge>
+                      <Badge className={getRoleBadgeColor(user.role)}>{user.role}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      {user.main_building ? (
+                        <Badge variant="outline" className="text-xs">
+                          <Building2 className="w-3 h-3 mr-1" />
+                          {getBuildingName(user.main_building)}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-gray-400">Not set</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-1">
+                        {(user.tags || []).map(tag => (
+                          <Badge key={tag} className="bg-amber-100 text-amber-800 text-xs capitalize">
+                            <Star className="w-3 h-3 mr-0.5" />
+                            {tag.replace('_', ' ')}
+                          </Badge>
+                        ))}
+                        {(!user.tags || user.tags.length === 0) && <span className="text-xs text-gray-400">-</span>}
+                      </div>
                     </TableCell>
                     <TableCell>
                       {user.is_blocked ? (
                         <Badge className="bg-red-100 text-red-800" data-testid={`blocked-badge-${user.id}`}>
-                          <ShieldOff className="w-3 h-3 mr-1" />
-                          Blocked
+                          <ShieldOff className="w-3 h-3 mr-1" /> Blocked
                         </Badge>
                       ) : (
                         <Badge className="bg-green-100 text-green-800">
-                          <ShieldCheck className="w-3 h-3 mr-1" />
-                          Active
+                          <ShieldCheck className="w-3 h-3 mr-1" /> Active
                         </Badge>
                       )}
-                    </TableCell>
-                    <TableCell>
-                      {format(new Date(user.created_at), 'MMM dd, yyyy')}
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
@@ -476,30 +472,25 @@ const UserManagement = () => {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => handleEdit(user)}>
-                            <Edit className="w-4 h-4 mr-2" />
-                            Edit
+                            <Edit className="w-4 h-4 mr-2" /> Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openMainBuildingDialog(user)}>
+                            <Building2 className="w-4 h-4 mr-2" /> Set Main Building
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openTagsDialog(user)}>
+                            <Tag className="w-4 h-4 mr-2" /> Manage Tags
                           </DropdownMenuItem>
                           {user.role !== 'admin' && (
                             <DropdownMenuItem onClick={() => handleToggleBlock(user)} data-testid={`toggle-block-${user.id}`}>
                               {user.is_blocked ? (
-                                <>
-                                  <ShieldCheck className="w-4 h-4 mr-2 text-green-600" />
-                                  <span className="text-green-600">Unblock</span>
-                                </>
+                                <><ShieldCheck className="w-4 h-4 mr-2 text-green-600" /><span className="text-green-600">Unblock</span></>
                               ) : (
-                                <>
-                                  <ShieldOff className="w-4 h-4 mr-2 text-orange-600" />
-                                  <span className="text-orange-600">Block</span>
-                                </>
+                                <><ShieldOff className="w-4 h-4 mr-2 text-orange-600" /><span className="text-orange-600">Block</span></>
                               )}
                             </DropdownMenuItem>
                           )}
-                          <DropdownMenuItem 
-                            onClick={() => handleDelete(user.id)}
-                            className="text-red-600"
-                          >
-                            <Trash2 className="w-4 h-4 mr-2" />
-                            Delete
+                          <DropdownMenuItem onClick={() => handleDelete(user.id)} className="text-red-600">
+                            <Trash2 className="w-4 h-4 mr-2" /> Delete
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -511,6 +502,72 @@ const UserManagement = () => {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Main Building Dialog */}
+      <Dialog open={mainBuildingDialogOpen} onOpenChange={setMainBuildingDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Set Main Building</DialogTitle></DialogHeader>
+          {selectedUser && (
+            <div className="space-y-4 mt-2">
+              <p className="text-sm text-gray-500">
+                Assign a main building for <strong>{selectedUser.first_name} {selectedUser.last_name}</strong>
+              </p>
+              <Select value={selectedMainBuilding || 'none'} onValueChange={setSelectedMainBuilding}>
+                <SelectTrigger data-testid="main-building-select"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">-- No Main Building --</SelectItem>
+                  {buildings.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <div className="flex gap-3">
+                <Button variant="outline" className="flex-1" onClick={() => setMainBuildingDialogOpen(false)}>Cancel</Button>
+                <Button className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" onClick={handleAssignMainBuilding} disabled={submitting} data-testid="save-main-building-btn">
+                  {submitting ? 'Saving...' : 'Save'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Tags Dialog */}
+      <Dialog open={tagsDialogOpen} onOpenChange={setTagsDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Manage User Tags</DialogTitle></DialogHeader>
+          {selectedUser && (
+            <div className="space-y-4 mt-2">
+              <p className="text-sm text-gray-500">
+                Set tags for <strong>{selectedUser.first_name} {selectedUser.last_name}</strong>
+              </p>
+              <div className="space-y-3">
+                {AVAILABLE_TAGS.map(tag => (
+                  <label key={tag} className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                    <Checkbox
+                      checked={selectedTags.includes(tag)}
+                      onCheckedChange={(checked) => {
+                        setSelectedTags(prev => checked ? [...prev, tag] : prev.filter(t => t !== tag));
+                      }}
+                    />
+                    <div>
+                      <p className="text-sm font-medium capitalize">{tag.replace('_', ' ')}</p>
+                      <p className="text-xs text-gray-500">
+                        {tag === 'vip' && 'Special booking privileges, can book multi-day in external buildings'}
+                        {tag === 'group_head' && 'Group head with extended booking access'}
+                      </p>
+                    </div>
+                  </label>
+                ))}
+              </div>
+              <div className="flex gap-3">
+                <Button variant="outline" className="flex-1" onClick={() => setTagsDialogOpen(false)}>Cancel</Button>
+                <Button className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" onClick={handleUpdateTags} disabled={submitting} data-testid="save-tags-btn">
+                  {submitting ? 'Saving...' : 'Save Tags'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
