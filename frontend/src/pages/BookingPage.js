@@ -84,16 +84,19 @@ const BookingPage = () => {
 
   const fetchInitialData = async () => {
     try {
-      const [buildingsRes, vehiclesRes, zoneBuildingsRes] = await Promise.all([
+      const [buildingsRes, vehiclesRes, zoneBuildingsRes, meRes] = await Promise.all([
         buildingsAPI.getAll(),
         vehiclesAPI.getAll(),
-        zonesAPI.getUserBuildings().catch(() => ({ data: { building_ids: [] } }))
+        zonesAPI.getUserBuildings().catch(() => ({ data: { building_ids: [] } })),
+        authAPI.getMe().catch(() => ({ data: null }))
       ]);
 
       const allBuildings = buildingsRes.data;
       const zoneBuildingIds = zoneBuildingsRes.data.building_ids || [];
+      const freshProfile = meRes.data;
+      if (freshProfile) setFreshUser(freshProfile);
 
-      // Filter buildings to only those in user's zone (if zone exists)
+      // Filter buildings to only those in user's zone (if zone has buildings)
       if (zoneBuildingIds.length > 0) {
         setAllowedBuildingIds(new Set(zoneBuildingIds));
       }
@@ -108,7 +111,8 @@ const BookingPage = () => {
 
       // Determine which building to pre-select:
       // Priority: URL param > user's main building
-      const targetBuilding = preselectedBuilding || userMainBuilding;
+      const mainBldg = freshProfile?.main_building || user?.main_building;
+      const targetBuilding = preselectedBuilding || mainBldg;
       if (targetBuilding) {
         const building = allBuildings.find(b => b.id === targetBuilding);
         if (building) {
