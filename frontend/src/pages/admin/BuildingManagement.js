@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { buildingsAPI, slotsAPI } from '../../services/api';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
@@ -10,8 +10,10 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '..
 import { Badge } from '../../components/ui/badge';
 import { toast } from 'sonner';
 import { 
-  Plus, Building2, MapPin, Layers, Trash2, Edit, Check, X, Pencil, Grid3x3
+  Plus, Building2, MapPin, Layers, Trash2, Check, X, Pencil, Grid3x3, Upload, Image
 } from 'lucide-react';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const BuildingManagement = () => {
   const [buildings, setBuildings] = useState([]);
@@ -24,6 +26,8 @@ const BuildingManagement = () => {
   const [submitting, setSubmitting] = useState(false);
   const [editingSlotId, setEditingSlotId] = useState(null);
   const [editSlotLabel, setEditSlotLabel] = useState('');
+  const [uploadingLayout, setUploadingLayout] = useState(null);
+  const layoutInputRef = useRef(null);
 
   const [newBuilding, setNewBuilding] = useState({
     name: '', address: '', total_floors: 1, slots_per_floor: 10, slot_prefix: ''
@@ -48,7 +52,6 @@ const BuildingManagement = () => {
     }
   };
 
-  // Preview slot labels based on inputs
   const getPreviewLabels = (prefix, count, start = 1) => {
     const labels = [];
     for (let i = 0; i < Math.min(count, 20); i++) {
@@ -58,30 +61,24 @@ const BuildingManagement = () => {
     return labels;
   };
 
-  const parseCustomLabels = (raw) => {
-    return raw.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
-  };
+  const parseCustomLabels = (raw) => raw.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
 
   const handleCreateBuilding = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     try {
       await buildingsAPI.create({
-        name: newBuilding.name,
-        address: newBuilding.address,
-        total_floors: newBuilding.total_floors,
-        slots_per_floor: newBuilding.slots_per_floor,
+        name: newBuilding.name, address: newBuilding.address,
+        total_floors: newBuilding.total_floors, slots_per_floor: newBuilding.slots_per_floor,
         slot_prefix: newBuilding.slot_prefix || null
       });
-      toast.success('Building created successfully');
+      toast.success('Building created');
       setDialogOpen(false);
       setNewBuilding({ name: '', address: '', total_floors: 1, slots_per_floor: 10, slot_prefix: '' });
       fetchBuildings();
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to create building');
-    } finally {
-      setSubmitting(false);
-    }
+    } finally { setSubmitting(false); }
   };
 
   const handleAddFloor = async (e) => {
@@ -89,11 +86,7 @@ const BuildingManagement = () => {
     if (!selectedBuildingId) return;
     setSubmitting(true);
     try {
-      const payload = {
-        label: newFloor.label,
-        building_id: selectedBuildingId,
-        slot_count: newFloor.mode === 'prefix' ? newFloor.slot_count : 0
-      };
+      const payload = { label: newFloor.label, building_id: selectedBuildingId, slot_count: newFloor.mode === 'prefix' ? newFloor.slot_count : 0 };
       if (newFloor.mode === 'prefix') {
         payload.slot_prefix = newFloor.slot_prefix || null;
         payload.slot_count = newFloor.slot_count;
@@ -104,15 +97,13 @@ const BuildingManagement = () => {
         payload.slot_count = labels.length;
       }
       await buildingsAPI.addFloor(selectedBuildingId, payload);
-      toast.success('Floor added successfully');
+      toast.success('Floor added');
       setAddFloorDialogOpen(false);
       setNewFloor({ label: '', slot_count: 10, slot_prefix: '', slot_labels_raw: '', mode: 'prefix' });
       fetchBuildings();
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to add floor');
-    } finally {
-      setSubmitting(false);
-    }
+    } finally { setSubmitting(false); }
   };
 
   const handleAddSlots = async (e) => {
@@ -136,9 +127,7 @@ const BuildingManagement = () => {
       fetchBuildings();
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to add slots');
-    } finally {
-      setSubmitting(false);
-    }
+    } finally { setSubmitting(false); }
   };
 
   const handleRenameSlot = async (slotId) => {
@@ -148,9 +137,7 @@ const BuildingManagement = () => {
       toast.success('Slot renamed');
       setEditingSlotId(null);
       fetchBuildings();
-    } catch (error) {
-      toast.error('Failed to rename slot');
-    }
+    } catch (error) { toast.error('Failed to rename slot'); }
   };
 
   const handleDeleteSlot = async (slotId) => {
@@ -159,9 +146,7 @@ const BuildingManagement = () => {
       await slotsAPI.delete(slotId);
       toast.success('Slot deleted');
       fetchBuildings();
-    } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to delete slot');
-    }
+    } catch (error) { toast.error(error.response?.data?.detail || 'Failed to delete slot'); }
   };
 
   const handleDeleteBuilding = async (buildingId) => {
@@ -170,23 +155,34 @@ const BuildingManagement = () => {
       await buildingsAPI.delete(buildingId);
       toast.success('Building deleted');
       fetchBuildings();
+    } catch (error) { toast.error('Failed to delete building'); }
+  };
+
+  const handleUploadLayout = async (floorId, file) => {
+    setUploadingLayout(floorId);
+    try {
+      await buildingsAPI.uploadFloorLayout(floorId, file);
+      toast.success('Floor layout image uploaded');
+      fetchBuildings();
     } catch (error) {
-      toast.error('Failed to delete building');
-    }
+      toast.error(error.response?.data?.detail || 'Failed to upload layout');
+    } finally { setUploadingLayout(null); }
   };
 
-  const startEditSlot = (slot) => {
-    setEditingSlotId(slot.id);
-    setEditSlotLabel(slot.label);
+  const handleDeleteLayout = async (floorId) => {
+    try {
+      await buildingsAPI.deleteFloorLayout(floorId);
+      toast.success('Layout image removed');
+      fetchBuildings();
+    } catch (error) { toast.error('Failed to remove layout'); }
   };
 
+  const startEditSlot = (slot) => { setEditingSlotId(slot.id); setEditSlotLabel(slot.label); };
   const getSlotStatusCounts = (floor) => {
     const available = floor.slots?.filter(s => s.status === 'available').length || 0;
-    const total = floor.slots?.length || 0;
-    return { available, total };
+    return { available, total: floor.slots?.length || 0 };
   };
 
-  // Slot naming mode UI (reusable for floors and bulk add)
   const SlotNamingUI = ({ data, setData, existingCount = 0 }) => (
     <div className="space-y-4 border rounded-lg p-4 bg-gray-50">
       <Label className="text-sm font-semibold text-gray-700">Slot Naming</Label>
@@ -195,29 +191,17 @@ const BuildingManagement = () => {
           <TabsTrigger value="prefix" data-testid="mode-prefix">Prefix + Number</TabsTrigger>
           <TabsTrigger value="custom" data-testid="mode-custom">Custom Labels</TabsTrigger>
         </TabsList>
-
         <TabsContent value="prefix" className="space-y-3 mt-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label className="text-xs text-gray-500">Prefix</Label>
-              <Input
-                value={data.slot_prefix}
-                onChange={(e) => setData({ ...data, slot_prefix: e.target.value })}
-                placeholder="e.g. A-, B1-, P-"
-                data-testid="slot-prefix-input"
-              />
+              <Input value={data.slot_prefix} onChange={(e) => setData({ ...data, slot_prefix: e.target.value })} placeholder="e.g. A-, B1-" data-testid="slot-prefix-input" />
             </div>
             <div className="space-y-1">
               <Label className="text-xs text-gray-500">Number of Slots</Label>
-              <Input
-                type="number" min="1" max="200"
-                value={data.slot_count}
-                onChange={(e) => setData({ ...data, slot_count: parseInt(e.target.value) || 1 })}
-                data-testid="slot-count-input"
-              />
+              <Input type="number" min="1" max="200" value={data.slot_count} onChange={(e) => setData({ ...data, slot_count: parseInt(e.target.value) || 1 })} data-testid="slot-count-input" />
             </div>
           </div>
-          {/* Preview */}
           {data.slot_prefix && data.slot_count > 0 && (
             <div className="space-y-1">
               <Label className="text-xs text-gray-500">Preview</Label>
@@ -229,19 +213,11 @@ const BuildingManagement = () => {
             </div>
           )}
         </TabsContent>
-
         <TabsContent value="custom" className="space-y-3 mt-3">
           <div className="space-y-1">
             <Label className="text-xs text-gray-500">Enter slot labels (comma or newline separated)</Label>
-            <textarea
-              className="w-full border rounded-md p-2 text-sm font-mono min-h-[80px] focus:outline-none focus:ring-2 focus:ring-[#1a2b4a]"
-              value={data.slot_labels_raw}
-              onChange={(e) => setData({ ...data, slot_labels_raw: e.target.value })}
-              placeholder={"VIP-01, VIP-02, VIP-03\nEV-01, EV-02\nA1, A2, B1, B2"}
-              data-testid="custom-labels-input"
-            />
+            <textarea className="w-full border rounded-md p-2 text-sm font-mono min-h-[80px] focus:outline-none focus:ring-2 focus:ring-[#1a2b4a]" value={data.slot_labels_raw} onChange={(e) => setData({ ...data, slot_labels_raw: e.target.value })} placeholder={"VIP-01, VIP-02\nEV-01, EV-02"} data-testid="custom-labels-input" />
           </div>
-          {/* Preview */}
           {data.slot_labels_raw && (
             <div className="space-y-1">
               <Label className="text-xs text-gray-500">Preview ({parseCustomLabels(data.slot_labels_raw).length} slots)</Label>
@@ -267,7 +243,6 @@ const BuildingManagement = () => {
 
   return (
     <div className="space-y-6" data-testid="building-management-page">
-      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Building Management</h1>
@@ -280,9 +255,7 @@ const BuildingManagement = () => {
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Add New Building</DialogTitle>
-            </DialogHeader>
+            <DialogHeader><DialogTitle>Add New Building</DialogTitle></DialogHeader>
             <form onSubmit={handleCreateBuilding} className="space-y-4 mt-4">
               <div className="space-y-2">
                 <Label>Building Name *</Label>
@@ -290,34 +263,22 @@ const BuildingManagement = () => {
               </div>
               <div className="space-y-2">
                 <Label>Address *</Label>
-                <Input value={newBuilding.address} onChange={(e) => setNewBuilding({ ...newBuilding, address: e.target.value })} placeholder="e.g., 123 Ayala Avenue, Makati" required data-testid="building-address-input" />
+                <Input value={newBuilding.address} onChange={(e) => setNewBuilding({ ...newBuilding, address: e.target.value })} placeholder="e.g., 123 Ayala Avenue" required data-testid="building-address-input" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Number of Floors</Label>
+                  <Label>Floors</Label>
                   <Input type="number" min="1" max="50" value={newBuilding.total_floors} onChange={(e) => setNewBuilding({ ...newBuilding, total_floors: parseInt(e.target.value) || 1 })} data-testid="building-floors-input" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Slots per Floor</Label>
+                  <Label>Slots/Floor</Label>
                   <Input type="number" min="1" max="200" value={newBuilding.slots_per_floor} onChange={(e) => setNewBuilding({ ...newBuilding, slots_per_floor: parseInt(e.target.value) || 10 })} data-testid="building-slots-input" />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Slot Label Prefix</Label>
-                <Input value={newBuilding.slot_prefix} onChange={(e) => setNewBuilding({ ...newBuilding, slot_prefix: e.target.value })} placeholder="e.g. A-, P1-, leave empty for auto" data-testid="building-slot-prefix-input" />
-                <p className="text-xs text-gray-400">Slots will be named: {newBuilding.slot_prefix || 'F1-'}1, {newBuilding.slot_prefix || 'F1-'}2, ...</p>
+                <Label>Slot Prefix</Label>
+                <Input value={newBuilding.slot_prefix} onChange={(e) => setNewBuilding({ ...newBuilding, slot_prefix: e.target.value })} placeholder="e.g. A-, P1-" data-testid="building-slot-prefix-input" />
               </div>
-              {/* Preview */}
-              {newBuilding.slots_per_floor > 0 && (
-                <div className="space-y-1">
-                  <Label className="text-xs text-gray-500">Preview (Floor 1)</Label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {getPreviewLabels(newBuilding.slot_prefix || 'F1-', newBuilding.slots_per_floor).map((l, i) => (
-                      <span key={i} className="px-2 py-0.5 bg-gray-50 border rounded text-xs font-mono text-[#1a2b4a]">{l}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
               <div className="flex gap-3 pt-4">
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>Cancel</Button>
                 <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-building-btn">
@@ -329,16 +290,14 @@ const BuildingManagement = () => {
         </Dialog>
       </div>
 
-      {/* Add Floor Dialog */}
+      {/* Dialogs for floor and slots */}
       <Dialog open={addFloorDialogOpen} onOpenChange={setAddFloorDialogOpen}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Add New Floor</DialogTitle>
-          </DialogHeader>
+          <DialogHeader><DialogTitle>Add New Floor</DialogTitle></DialogHeader>
           <form onSubmit={handleAddFloor} className="space-y-4 mt-4">
             <div className="space-y-2">
               <Label>Floor Label *</Label>
-              <Input value={newFloor.label} onChange={(e) => setNewFloor({ ...newFloor, label: e.target.value })} placeholder="e.g., Basement 2, Level 3" required data-testid="floor-label-input" />
+              <Input value={newFloor.label} onChange={(e) => setNewFloor({ ...newFloor, label: e.target.value })} placeholder="e.g., Basement 2" required data-testid="floor-label-input" />
             </div>
             <SlotNamingUI data={newFloor} setData={setNewFloor} />
             <div className="flex gap-3 pt-4">
@@ -351,12 +310,9 @@ const BuildingManagement = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Add Slots Dialog */}
       <Dialog open={addSlotsDialogOpen} onOpenChange={setAddSlotsDialogOpen}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Add Slots to Floor</DialogTitle>
-          </DialogHeader>
+          <DialogHeader><DialogTitle>Add Slots to Floor</DialogTitle></DialogHeader>
           <form onSubmit={handleAddSlots} className="space-y-4 mt-4">
             <SlotNamingUI data={bulkSlots} setData={setBulkSlots} />
             <div className="flex gap-3 pt-4">
@@ -374,8 +330,8 @@ const BuildingManagement = () => {
         <Card className="border-dashed border-2 border-gray-200">
           <CardContent className="p-12 text-center">
             <Building2 className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-            <h3 className="text-lg font-semibold text-gray-600 mb-2">No Buildings Configured</h3>
-            <p className="text-gray-500 mb-4">Add your first building to start managing parking</p>
+            <h3 className="text-lg font-semibold text-gray-600 mb-2">No Buildings</h3>
+            <p className="text-gray-500 mb-4">Add your first building to start</p>
             <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" onClick={() => setDialogOpen(true)}>
               <Plus className="w-4 h-4 mr-2" /> Add Building
             </Button>
@@ -427,6 +383,11 @@ const BuildingManagement = () => {
                                   <Layers className="w-4 h-4 text-[#1a2b4a]" />
                                 </div>
                                 <span className="font-medium">{floor.label}</span>
+                                {floor.layout_image_url && (
+                                  <Badge variant="outline" className="text-xs text-green-600 border-green-200">
+                                    <Image className="w-3 h-3 mr-1" /> Layout
+                                  </Badge>
+                                )}
                               </div>
                               <div className="flex items-center gap-2">
                                 <Badge variant="outline" className="bg-green-50 text-green-700">{available} available</Badge>
@@ -435,33 +396,57 @@ const BuildingManagement = () => {
                             </div>
                           </AccordionTrigger>
                           <AccordionContent>
-                            <div className="px-4 pb-4">
+                            <div className="px-4 pb-4 space-y-4">
+                              {/* Floor Layout Image */}
+                              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                <Image className="w-5 h-5 text-gray-400 shrink-0" />
+                                <div className="flex-1">
+                                  <p className="text-sm font-medium text-gray-700">Floor Layout Image</p>
+                                  <p className="text-xs text-gray-500">Upload a reference image for this floor</p>
+                                </div>
+                                {floor.layout_image_url ? (
+                                  <div className="flex gap-2">
+                                    <a href={`${API_URL}${floor.layout_image_url}`} target="_blank" rel="noreferrer"
+                                      className="text-xs text-[#1a2b4a] hover:underline">View</a>
+                                    <Button variant="ghost" size="sm" className="h-7 text-xs text-red-600"
+                                      onClick={() => handleDeleteLayout(floor.id)}>Remove</Button>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      className="hidden"
+                                      ref={el => { if (el) el.dataset.floorId = floor.id; }}
+                                      onChange={(e) => {
+                                        if (e.target.files[0]) handleUploadLayout(floor.id, e.target.files[0]);
+                                      }}
+                                      id={`layout-input-${floor.id}`}
+                                    />
+                                    <Button variant="outline" size="sm" className="h-7 text-xs"
+                                      disabled={uploadingLayout === floor.id}
+                                      onClick={() => document.getElementById(`layout-input-${floor.id}`)?.click()}
+                                      data-testid={`upload-layout-btn-${floor.id}`}>
+                                      <Upload className="w-3 h-3 mr-1" />
+                                      {uploadingLayout === floor.id ? 'Uploading...' : 'Upload'}
+                                    </Button>
+                                  </>
+                                )}
+                              </div>
+
+                              {/* Slots Grid */}
                               <div className="bg-gray-50 rounded-lg p-4">
                                 <div className="grid grid-cols-5 md:grid-cols-10 gap-2">
                                   {floor.slots?.map((slot) => (
                                     <div key={slot.id} className="group relative">
                                       {editingSlotId === slot.id ? (
                                         <div className="flex flex-col gap-1">
-                                          <Input
-                                            value={editSlotLabel}
-                                            onChange={(e) => setEditSlotLabel(e.target.value.toUpperCase())}
-                                            className="h-8 text-xs font-mono text-center uppercase px-1"
-                                            autoFocus
-                                            onKeyDown={(e) => {
-                                              if (e.key === 'Enter') handleRenameSlot(slot.id);
-                                              if (e.key === 'Escape') setEditingSlotId(null);
-                                            }}
-                                            data-testid={`edit-slot-input-${slot.id}`}
-                                          />
+                                          <Input value={editSlotLabel} onChange={(e) => setEditSlotLabel(e.target.value.toUpperCase())} className="h-8 text-xs font-mono text-center uppercase px-1" autoFocus
+                                            onKeyDown={(e) => { if (e.key === 'Enter') handleRenameSlot(slot.id); if (e.key === 'Escape') setEditingSlotId(null); }}
+                                            data-testid={`edit-slot-input-${slot.id}`} />
                                           <div className="flex gap-1">
-                                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-green-600"
-                                              onClick={() => handleRenameSlot(slot.id)}>
-                                              <Check className="w-3 h-3" />
-                                            </Button>
-                                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-gray-400"
-                                              onClick={() => setEditingSlotId(null)}>
-                                              <X className="w-3 h-3" />
-                                            </Button>
+                                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-green-600" onClick={() => handleRenameSlot(slot.id)}><Check className="w-3 h-3" /></Button>
+                                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-gray-400" onClick={() => setEditingSlotId(null)}><X className="w-3 h-3" /></Button>
                                           </div>
                                         </div>
                                       ) : (
@@ -470,7 +455,6 @@ const BuildingManagement = () => {
                                             ${slot.status === 'available'
                                               ? 'bg-green-100 border-2 border-green-300 text-green-700 hover:border-[#1a2b4a] hover:ring-1 hover:ring-[#1a2b4a]'
                                               : 'bg-gray-200 border-2 border-gray-300 text-gray-500'}`}
-                                          title={`Slot ${slot.label} - Click to rename`}
                                           onClick={() => startEditSlot(slot)}
                                           data-testid={`slot-${slot.id}`}
                                         >
@@ -481,7 +465,6 @@ const BuildingManagement = () => {
                                     </div>
                                   ))}
                                 </div>
-                                {/* Floor actions */}
                                 <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-200">
                                   <div className="flex items-center gap-4 text-xs text-gray-500">
                                     <div className="flex items-center gap-1">
@@ -492,7 +475,6 @@ const BuildingManagement = () => {
                                       <div className="w-3 h-3 bg-gray-200 border border-gray-300 rounded"></div>
                                       <span>Reserved</span>
                                     </div>
-                                    <span className="text-gray-400">Click any slot to rename</span>
                                   </div>
                                   <Button variant="outline" size="sm"
                                     className="text-[#1a2b4a] border-[#1a2b4a]/30 hover:bg-[#1a2b4a]/5"
