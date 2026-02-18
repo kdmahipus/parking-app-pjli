@@ -78,17 +78,38 @@ const BookingPage = () => {
 
   const fetchInitialData = async () => {
     try {
-      const [buildingsRes, vehiclesRes] = await Promise.all([
+      const [buildingsRes, vehiclesRes, zoneBuildingsRes] = await Promise.all([
         buildingsAPI.getAll(),
-        vehiclesAPI.getAll()
+        vehiclesAPI.getAll(),
+        zonesAPI.getUserBuildings().catch(() => ({ data: { building_ids: [] } }))
       ]);
-      setBuildings(buildingsRes.data);
+
+      const allBuildings = buildingsRes.data;
+      const zoneBuildingIds = zoneBuildingsRes.data.building_ids || [];
+
+      // Filter buildings to only those in user's zone (if zone exists)
+      if (zoneBuildingIds.length > 0) {
+        setAllowedBuildingIds(new Set(zoneBuildingIds));
+      }
+
+      setBuildings(allBuildings);
       setVehicles(vehiclesRes.data);
-      
-      if (preselectedBuilding) {
-        const building = buildingsRes.data.find(b => b.id === preselectedBuilding);
-        if (building?.floors?.length > 0) {
-          setSelectedFloor(building.floors[0].id);
+
+      // Auto-select default vehicle (first one)
+      if (vehiclesRes.data.length > 0) {
+        setSelectedVehicle(vehiclesRes.data[0].id);
+      }
+
+      // Determine which building to pre-select:
+      // Priority: URL param > user's main building
+      const targetBuilding = preselectedBuilding || userMainBuilding;
+      if (targetBuilding) {
+        const building = allBuildings.find(b => b.id === targetBuilding);
+        if (building) {
+          setSelectedBuilding(targetBuilding);
+          if (building.floors?.length > 0) {
+            setSelectedFloor(building.floors[0].id);
+          }
         }
       }
     } catch (error) {
