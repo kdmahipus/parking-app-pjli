@@ -308,7 +308,7 @@ const BookingPage = () => {
                     <SelectValue placeholder="Choose a building" />
                   </SelectTrigger>
                   <SelectContent>
-                    {buildings.map((building) => (
+                    {visibleBuildings.map((building) => (
                       <SelectItem key={building.id} value={building.id}>
                         {building.name}
                         {building.id === userMainBuilding && ' (Main)'}
@@ -316,6 +316,9 @@ const BookingPage = () => {
                     ))}
                   </SelectContent>
                 </Select>
+                {allowedBuildingIds && visibleBuildings.length === 0 && (
+                  <p className="text-xs text-gray-500 mt-2">No buildings available. Contact your admin to be assigned to a zone.</p>
+                )}
                 {isExternalBooking && !isVip && (
                   <div className="mt-3 p-2.5 bg-amber-50 border border-amber-200 rounded-lg">
                     <p className="text-xs text-amber-800 flex items-center gap-1.5">
