@@ -77,7 +77,7 @@ const ReservationsPage = () => {
     r.status === 'pending' || r.status === 'confirmed'
   );
   const pastReservations = reservations.filter(r => 
-    r.status === 'completed' || r.status === 'cancelled'
+    r.status === 'completed' || r.status === 'cancelled' || r.status === 'no_show'
   );
 
   const getStatusConfig = (status) => {
