@@ -13,7 +13,7 @@ import {
   Car, Calendar, MapPin, Plus, LogOut, User, 
   Home, Clock, Building2, ChevronRight, X, ArrowRight, CheckCircle2
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, parseISO, isToday, isTomorrow } from 'date-fns';
 
 const UserDashboard = () => {
   const { user, logout } = useAuth();
