@@ -87,18 +87,23 @@ const BookingPage = () => {
       const [buildingsRes, vehiclesRes, zoneBuildingsRes, meRes] = await Promise.all([
         buildingsAPI.getAll(),
         vehiclesAPI.getAll(),
-        zonesAPI.getUserBuildings().catch(() => ({ data: { building_ids: [] } })),
+        zonesAPI.getUserBuildings().catch(() => ({ data: { building_ids: [], zones: [] } })),
         authAPI.getMe().catch(() => ({ data: null }))
       ]);
 
       const allBuildings = buildingsRes.data;
-      const zoneBuildingIds = zoneBuildingsRes.data.building_ids || [];
+      const zoneData = zoneBuildingsRes.data;
+      const hasZones = (zoneData.zones || []).length > 0;
       const freshProfile = meRes.data;
       if (freshProfile) setFreshUser(freshProfile);
 
-      // Filter buildings to only those in user's zone (if zone has buildings)
-      if (zoneBuildingIds.length > 0) {
-        setAllowedBuildingIds(new Set(zoneBuildingIds));
+      // Only filter buildings if user is assigned to actual zones
+      // Main building alone doesn't restrict visibility - it affects external booking rules
+      if (hasZones) {
+        const zoneBuildingIds = zoneData.building_ids || [];
+        if (zoneBuildingIds.length > 0) {
+          setAllowedBuildingIds(new Set(zoneBuildingIds));
+        }
       }
 
       setBuildings(allBuildings);
