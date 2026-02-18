@@ -52,6 +52,10 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Static files directory for uploads
+UPLOAD_DIR = ROOT_DIR / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+
 # ====================== ENUMS ======================
 class UserRole(str, Enum):
     ADMIN = "admin"
@@ -63,6 +67,7 @@ class ReservationStatus(str, Enum):
     CONFIRMED = "confirmed"
     CANCELLED = "cancelled"
     COMPLETED = "completed"
+    NO_SHOW = "no_show"
 
 class SlotStatus(str, Enum):
     AVAILABLE = "available"
@@ -78,6 +83,8 @@ class UserBase(BaseModel):
     company: Optional[str] = None
     role: UserRole = UserRole.USER
     assigned_buildings: List[str] = []
+    main_building: Optional[str] = None
+    tags: List[str] = []
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -87,6 +94,8 @@ class UserCreate(BaseModel):
     company: Optional[str] = None
     role: UserRole = UserRole.USER
     assigned_buildings: List[str] = []
+    main_building: Optional[str] = None
+    tags: List[str] = []
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -100,6 +109,8 @@ class UserResponse(BaseModel):
     company: Optional[str] = None
     role: UserRole
     assigned_buildings: List[str] = []
+    main_building: Optional[str] = None
+    tags: List[str] = []
     is_blocked: bool = False
     created_at: str
 
@@ -148,6 +159,7 @@ class FloorResponse(BaseModel):
     id: str
     label: str
     building_id: str
+    layout_image_url: Optional[str] = None
     slots: List[ParkingSlotResponse] = []
 
 class BuildingCreate(BaseModel):
@@ -168,11 +180,10 @@ class BuildingResponse(BaseModel):
 class ReservationCreate(BaseModel):
     slot_id: str
     vehicle_id: str
-    date: str  # YYYY-MM-DD
+    dates: List[str]  # List of YYYY-MM-DD strings (up to 7)
     start_time: str = "08:00"
     end_time: str = "18:00"
-    booking_type: str = "daily"  # daily or weekly
-    repeat_weeks: int = 0  # Number of weeks to repeat (0 = no repeat)
+    reason: Optional[str] = None  # Required when booking outside main building
 
 class ReservationResponse(BaseModel):
     id: str
@@ -185,7 +196,7 @@ class ReservationResponse(BaseModel):
     start_time: str
     end_time: str
     status: ReservationStatus
-    booking_type: str
+    booking_type: str = "daily"
     created_at: str
     slot_label: Optional[str] = None
     floor_label: Optional[str] = None
@@ -194,19 +205,19 @@ class ReservationResponse(BaseModel):
     user_name: Optional[str] = None
     photo_url: Optional[str] = None
     qr_code: Optional[str] = None
+    no_show_reported: bool = False
+    reason: Optional[str] = None
 
 class ZoneCreate(BaseModel):
     name: str
-    building_id: str
-    device_id: Optional[str] = None
-    assigned_users: List[str] = []
+    building_ids: List[str] = []
+    user_ids: List[str] = []
 
 class ZoneResponse(BaseModel):
     id: str
     name: str
-    building_id: str
-    device_id: Optional[str] = None
-    assigned_users: List[str] = []
+    building_ids: List[str] = []
+    user_ids: List[str] = []
     created_at: str
 
 class ParkingConfigCreate(BaseModel):
@@ -266,17 +277,14 @@ async def require_attendant(current_user: dict = Depends(get_current_user)) -> d
 
 # ====================== QR CODE HELPER ======================
 def generate_qr_code(reservation_data: dict) -> str:
-    """Generate QR code for a reservation and return as base64 string"""
-    qr_content = f"""
-CEBUANA LHUILLIER PARKING
+    qr_content = f"""CEBUANA LHUILLIER PARKING
 Reservation: {reservation_data['id'][:8].upper()}
 Date: {reservation_data['date']}
 Time: {reservation_data['start_time']} - {reservation_data['end_time']}
 Building: {reservation_data.get('building_name', 'N/A')}
 Floor: {reservation_data.get('floor_label', 'N/A')}
 Slot: {reservation_data.get('slot_label', 'N/A')}
-Vehicle: {reservation_data.get('vehicle_plate', 'N/A')}
-"""
+Vehicle: {reservation_data.get('vehicle_plate', 'N/A')}"""
     
     qr = qrcode.QRCode(version=1, box_size=10, border=4)
     qr.add_data(qr_content.strip())
@@ -306,6 +314,9 @@ async def register(user_data: UserCreate):
         "company": user_data.company,
         "role": user_data.role,
         "assigned_buildings": user_data.assigned_buildings,
+        "main_building": user_data.main_building,
+        "tags": user_data.tags,
+        "is_blocked": False,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
@@ -320,6 +331,8 @@ async def register(user_data: UserCreate):
         company=user_data.company,
         role=user_data.role,
         assigned_buildings=user_data.assigned_buildings,
+        main_building=user_data.main_building,
+        tags=user_data.tags,
         created_at=user_doc["created_at"]
     )
     
@@ -340,6 +353,9 @@ async def login(credentials: UserLogin):
         company=user.get("company"),
         role=user["role"],
         assigned_buildings=user.get("assigned_buildings", []),
+        main_building=user.get("main_building"),
+        tags=user.get("tags", []),
+        is_blocked=user.get("is_blocked", False),
         created_at=user["created_at"]
     )
     
@@ -347,13 +363,37 @@ async def login(credentials: UserLogin):
 
 @api_router.get("/auth/me", response_model=UserResponse)
 async def get_me(current_user: dict = Depends(get_current_user)):
-    return UserResponse(**current_user)
+    return UserResponse(
+        id=current_user["id"],
+        email=current_user["email"],
+        first_name=current_user["first_name"],
+        last_name=current_user["last_name"],
+        company=current_user.get("company"),
+        role=current_user["role"],
+        assigned_buildings=current_user.get("assigned_buildings", []),
+        main_building=current_user.get("main_building"),
+        tags=current_user.get("tags", []),
+        is_blocked=current_user.get("is_blocked", False),
+        created_at=current_user["created_at"]
+    )
 
 # ====================== USER MANAGEMENT ======================
 @api_router.get("/users", response_model=List[UserResponse])
 async def get_users(current_user: dict = Depends(require_admin)):
     users = await db.users.find({}, {"_id": 0, "password": 0}).to_list(1000)
-    return [UserResponse(**u) for u in users]
+    return [UserResponse(
+        id=u["id"],
+        email=u["email"],
+        first_name=u["first_name"],
+        last_name=u["last_name"],
+        company=u.get("company"),
+        role=u["role"],
+        assigned_buildings=u.get("assigned_buildings", []),
+        main_building=u.get("main_building"),
+        tags=u.get("tags", []),
+        is_blocked=u.get("is_blocked", False),
+        created_at=u["created_at"]
+    ) for u in users]
 
 @api_router.post("/users", response_model=UserResponse)
 async def create_user(user_data: UserCreate, current_user: dict = Depends(require_admin)):
@@ -371,23 +411,59 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(requir
         "company": user_data.company,
         "role": user_data.role,
         "assigned_buildings": user_data.assigned_buildings,
+        "main_building": user_data.main_building,
+        "tags": user_data.tags,
+        "is_blocked": False,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
     await db.users.insert_one(user_doc)
-    return UserResponse(**{k: v for k, v in user_doc.items() if k != "password"})
+    return UserResponse(
+        id=user_id,
+        email=user_data.email,
+        first_name=user_data.first_name,
+        last_name=user_data.last_name,
+        company=user_data.company,
+        role=user_data.role,
+        assigned_buildings=user_data.assigned_buildings,
+        main_building=user_data.main_building,
+        tags=user_data.tags,
+        created_at=user_doc["created_at"]
+    )
 
 @api_router.put("/users/{user_id}", response_model=UserResponse)
 async def update_user(user_id: str, user_data: UserBase, current_user: dict = Depends(require_admin)):
+    update_data = {
+        "email": user_data.email,
+        "first_name": user_data.first_name,
+        "last_name": user_data.last_name,
+        "company": user_data.company,
+        "role": user_data.role,
+        "assigned_buildings": user_data.assigned_buildings,
+        "main_building": user_data.main_building,
+        "tags": user_data.tags,
+    }
     result = await db.users.find_one_and_update(
         {"id": user_id},
-        {"$set": user_data.model_dump()},
+        {"$set": update_data},
         return_document=True,
         projection={"_id": 0, "password": 0}
     )
     if not result:
         raise HTTPException(status_code=404, detail="User not found")
-    return UserResponse(**result)
+    return UserResponse(
+        id=result["id"],
+        email=result["email"],
+        first_name=result["first_name"],
+        last_name=result["last_name"],
+        company=result.get("company"),
+        role=result["role"],
+        assigned_buildings=result.get("assigned_buildings", []),
+        main_building=result.get("main_building"),
+        tags=result.get("tags", []),
+        is_blocked=result.get("is_blocked", False),
+        created_at=result["created_at"]
+    )
 
 @api_router.delete("/users/{user_id}")
 async def delete_user(user_id: str, current_user: dict = Depends(require_admin)):
@@ -413,6 +489,32 @@ async def unblock_user(user_id: str, current_user: dict = Depends(require_admin)
         raise HTTPException(status_code=404, detail="User not found")
     await db.users.update_one({"id": user_id}, {"$set": {"is_blocked": False}})
     return {"message": "User unblocked", "user_id": user_id}
+
+class AssignMainBuildingRequest(BaseModel):
+    main_building: Optional[str] = None
+
+@api_router.put("/users/{user_id}/main-building")
+async def assign_main_building(user_id: str, data: AssignMainBuildingRequest, current_user: dict = Depends(require_admin)):
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if data.main_building:
+        building = await db.buildings.find_one({"id": data.main_building}, {"_id": 0})
+        if not building:
+            raise HTTPException(status_code=404, detail="Building not found")
+    await db.users.update_one({"id": user_id}, {"$set": {"main_building": data.main_building}})
+    return {"message": "Main building assigned", "user_id": user_id, "main_building": data.main_building}
+
+class UpdateTagsRequest(BaseModel):
+    tags: List[str] = []
+
+@api_router.put("/users/{user_id}/tags")
+async def update_user_tags(user_id: str, data: UpdateTagsRequest, current_user: dict = Depends(require_admin)):
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    await db.users.update_one({"id": user_id}, {"$set": {"tags": data.tags}})
+    return {"message": "Tags updated", "user_id": user_id, "tags": data.tags}
 
 @api_router.get("/admin/reservations")
 async def get_admin_reservations(
@@ -443,12 +545,27 @@ async def get_admin_reservations(
         user = await db.users.find_one({"id": res["user_id"]}, {"_id": 0})
         
         result.append(ReservationResponse(
-            **{k: v for k, v in res.items() if k not in ('_id',)},
+            id=res["id"],
+            user_id=res["user_id"],
+            slot_id=res["slot_id"],
+            vehicle_id=res["vehicle_id"],
+            building_id=res["building_id"],
+            floor_id=res.get("floor_id", ""),
+            date=res["date"],
+            start_time=res["start_time"],
+            end_time=res["end_time"],
+            status=res["status"],
+            booking_type=res.get("booking_type", "daily"),
+            created_at=res["created_at"],
             slot_label=slot["label"] if slot else None,
             floor_label=floor["label"] if floor else None,
             building_name=building["name"] if building else None,
             vehicle_plate=vehicle["plate_number"] if vehicle else None,
-            user_name=f"{user['first_name']} {user['last_name']}" if user else None
+            user_name=f"{user['first_name']} {user['last_name']}" if user else None,
+            photo_url=res.get("photo_url"),
+            qr_code=res.get("qr_code"),
+            no_show_reported=res.get("no_show_reported", False),
+            reason=res.get("reason")
         ))
     
     return result
@@ -492,7 +609,7 @@ async def bulk_upload_users(
         skipped = 0
         errors = []
         
-        for _, row in df.iterrows():
+        for idx, row in df.iterrows():
             try:
                 email = str(row['email']).strip()
                 existing = await db.users.find_one({"email": email})
@@ -509,15 +626,18 @@ async def bulk_upload_users(
                     "company": str(row.get('company', '')).strip() if pd.notna(row.get('company')) else None,
                     "role": UserRole.USER,
                     "assigned_buildings": [],
+                    "main_building": None,
+                    "tags": [],
+                    "is_blocked": False,
                     "created_at": datetime.now(timezone.utc).isoformat()
                 }
                 await db.users.insert_one(user_doc)
                 created += 1
             except Exception as e:
-                errors.append(f"Row {_}: {str(e)}")
+                errors.append(f"Row {idx}: {str(e)}")
         
         return {
-            "message": f"Bulk upload complete",
+            "message": "Bulk upload complete",
             "created": created,
             "skipped": skipped,
             "errors": errors[:10]
@@ -574,6 +694,7 @@ async def get_buildings(current_user: dict = Depends(get_current_user)):
                 id=floor["id"],
                 label=floor["label"],
                 building_id=floor["building_id"],
+                layout_image_url=floor.get("layout_image_url"),
                 slots=[ParkingSlotResponse(**s) for s in slots]
             ))
         
@@ -600,18 +721,17 @@ async def create_building(building: BuildingCreate, current_user: dict = Depends
     }
     await db.buildings.insert_one(building_doc)
     
-    # Create floors with slots
     floor_responses = []
     for floor_num in range(1, building.total_floors + 1):
         floor_id = str(uuid.uuid4())
         floor_doc = {
             "id": floor_id,
             "label": f"Floor {floor_num}",
-            "building_id": building_id
+            "building_id": building_id,
+            "layout_image_url": None
         }
         await db.floors.insert_one(floor_doc)
         
-        # Create slots
         slots = []
         prefix = building.slot_prefix or f"F{floor_num}-"
         for i in range(building.slots_per_floor):
@@ -664,14 +784,13 @@ async def add_floor(building_id: str, floor: FloorCreate, current_user: dict = D
     floor_doc = {
         "id": floor_id,
         "label": floor.label,
-        "building_id": building_id
+        "building_id": building_id,
+        "layout_image_url": None
     }
     await db.floors.insert_one(floor_doc)
     
-    # Create slots
     slots = []
     if floor.slot_labels and len(floor.slot_labels) > 0:
-        # Use explicit custom labels
         for i, label in enumerate(floor.slot_labels):
             slot_id = str(uuid.uuid4())
             slot_doc = {
@@ -686,7 +805,6 @@ async def add_floor(building_id: str, floor: FloorCreate, current_user: dict = D
             await db.parking_slots.insert_one(slot_doc)
             slots.append(ParkingSlotResponse(**slot_doc))
     else:
-        # Auto-generate with prefix
         prefix = floor.slot_prefix or f"{floor.label[:2].upper()}-"
         for i in range(floor.slot_count):
             slot_id = str(uuid.uuid4())
@@ -702,13 +820,56 @@ async def add_floor(building_id: str, floor: FloorCreate, current_user: dict = D
             await db.parking_slots.insert_one(slot_doc)
             slots.append(ParkingSlotResponse(**slot_doc))
     
-    # Update building floor count
-    await db.buildings.update_one(
-        {"id": building_id},
-        {"$inc": {"total_floors": 1}}
-    )
+    await db.buildings.update_one({"id": building_id}, {"$inc": {"total_floors": 1}})
     
     return FloorResponse(id=floor_id, label=floor.label, building_id=building_id, slots=slots)
+
+# ====================== FLOOR LAYOUT IMAGE ======================
+@api_router.post("/floors/{floor_id}/layout")
+async def upload_floor_layout(floor_id: str, file: UploadFile = File(...), current_user: dict = Depends(require_admin)):
+    floor = await db.floors.find_one({"id": floor_id}, {"_id": 0})
+    if not floor:
+        raise HTTPException(status_code=404, detail="Floor not found")
+    
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="File must be an image")
+    
+    content = await file.read()
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large (max 10MB)")
+    
+    ext = file.filename.split('.')[-1] if '.' in file.filename else 'png'
+    filename = f"floor_{floor_id}.{ext}"
+    filepath = UPLOAD_DIR / filename
+    
+    with open(filepath, "wb") as f:
+        f.write(content)
+    
+    layout_url = f"/api/uploads/{filename}"
+    await db.floors.update_one({"id": floor_id}, {"$set": {"layout_image_url": layout_url}})
+    
+    return {"message": "Layout image uploaded", "layout_image_url": layout_url}
+
+@api_router.delete("/floors/{floor_id}/layout")
+async def delete_floor_layout(floor_id: str, current_user: dict = Depends(require_admin)):
+    floor = await db.floors.find_one({"id": floor_id}, {"_id": 0})
+    if not floor:
+        raise HTTPException(status_code=404, detail="Floor not found")
+    
+    await db.floors.update_one({"id": floor_id}, {"$set": {"layout_image_url": None}})
+    return {"message": "Layout image removed"}
+
+@api_router.get("/uploads/{filename}")
+async def serve_upload(filename: str):
+    filepath = UPLOAD_DIR / filename
+    if not filepath.exists():
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    ext = filename.split('.')[-1].lower()
+    content_types = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
+    content_type = content_types.get(ext, "application/octet-stream")
+    
+    return Response(content=filepath.read_bytes(), media_type=content_type)
 
 class SlotUpdate(BaseModel):
     label: str
@@ -813,7 +974,6 @@ async def get_reservations(
     
     reservations = await db.reservations.find(query, {"_id": 0}).to_list(1000)
     
-    # Enrich with related data
     result = []
     for res in reservations:
         slot = await db.parking_slots.find_one({"id": res["slot_id"]}, {"_id": 0})
@@ -823,12 +983,27 @@ async def get_reservations(
         user = await db.users.find_one({"id": res["user_id"]}, {"_id": 0, "password": 0})
         
         result.append(ReservationResponse(
-            **{k: v for k, v in res.items() if k not in ('_id',)},
+            id=res["id"],
+            user_id=res["user_id"],
+            slot_id=res["slot_id"],
+            vehicle_id=res["vehicle_id"],
+            building_id=res["building_id"],
+            floor_id=res.get("floor_id", ""),
+            date=res["date"],
+            start_time=res["start_time"],
+            end_time=res["end_time"],
+            status=res["status"],
+            booking_type=res.get("booking_type", "daily"),
+            created_at=res["created_at"],
             slot_label=slot["label"] if slot else None,
             floor_label=floor["label"] if floor else None,
             building_name=building["name"] if building else None,
             vehicle_plate=vehicle["plate_number"] if vehicle else None,
-            user_name=f"{user['first_name']} {user['last_name']}" if user else None
+            user_name=f"{user['first_name']} {user['last_name']}" if user else None,
+            photo_url=res.get("photo_url"),
+            qr_code=res.get("qr_code"),
+            no_show_reported=res.get("no_show_reported", False),
+            reason=res.get("reason")
         ))
     
     return result
@@ -844,30 +1019,55 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
     if current_user.get("is_blocked"):
         raise HTTPException(status_code=403, detail="Your account has been blocked from making reservations. Please contact your administrator.")
     
+    # Validate dates
+    if not reservation.dates or len(reservation.dates) == 0:
+        raise HTTPException(status_code=400, detail="At least one date is required")
+    if len(reservation.dates) > 7:
+        raise HTTPException(status_code=400, detail="Maximum 7 dates allowed per booking")
+    
     # Get slot info
     slot = await db.parking_slots.find_one({"id": reservation.slot_id}, {"_id": 0})
     if not slot:
         raise HTTPException(status_code=404, detail="Parking slot not found")
     
-    # Check zone restrictions - if zones exist for this building, user must be assigned
-    if current_user["role"] != UserRole.ADMIN:
-        building_zones = await db.zones.find({"building_id": slot["building_id"]}, {"_id": 0}).to_list(100)
-        if building_zones:
-            user_in_zone = any(current_user["id"] in z.get("assigned_users", []) for z in building_zones)
-            if not user_in_zone:
-                raise HTTPException(
-                    status_code=403,
-                    detail="You are not assigned to this building. Please contact your administrator to get zone access."
-                )
+    booking_building_id = slot["building_id"]
+    user_main_building = current_user.get("main_building")
+    user_tags = current_user.get("tags", [])
+    is_vip = "vip" in user_tags or "group_head" in user_tags
+    is_external_booking = user_main_building and booking_building_id != user_main_building
     
-    # Check if slot is available for the date and time
-    existing_slot = await db.reservations.find_one({
-        "slot_id": reservation.slot_id,
-        "date": reservation.date,
-        "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]}
-    })
-    if existing_slot:
-        raise HTTPException(status_code=400, detail="Slot already reserved for this date")
+    # Enforce booking rules for non-admin, non-VIP users
+    if current_user["role"] != UserRole.ADMIN:
+        # Check zone access
+        user_zones = await db.zones.find({"user_ids": current_user["id"]}, {"_id": 0}).to_list(100)
+        zone_building_ids = set()
+        for z in user_zones:
+            for bid in z.get("building_ids", []):
+                zone_building_ids.add(bid)
+        
+        # Also allow booking in main building
+        if user_main_building:
+            zone_building_ids.add(user_main_building)
+        
+        # If user has zone assignments, check access
+        if zone_building_ids and booking_building_id not in zone_building_ids:
+            raise HTTPException(
+                status_code=403,
+                detail="You are not assigned to this building's zone. Please contact your administrator."
+            )
+        
+        # External booking rules (booking outside main building)
+        if is_external_booking and not is_vip:
+            if len(reservation.dates) > 1:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Booking outside your main building is limited to a single day only."
+                )
+            if not reservation.reason or not reservation.reason.strip():
+                raise HTTPException(
+                    status_code=400,
+                    detail="A reason is required when booking outside your main building."
+                )
     
     # Verify vehicle belongs to user
     vehicle = await db.vehicles.find_one({"id": reservation.vehicle_id}, {"_id": 0})
@@ -887,29 +1087,31 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
     new_start = time_to_minutes(reservation.start_time)
     new_end = time_to_minutes(reservation.end_time)
     
-    # Calculate dates for repeat booking
-    base_date = datetime.strptime(reservation.date, "%Y-%m-%d")
-    dates_to_book = [reservation.date]
-    
-    if reservation.repeat_weeks > 0:
-        for week in range(1, reservation.repeat_weeks + 1):
-            future_date = base_date + timedelta(weeks=week)
-            dates_to_book.append(future_date.strftime("%Y-%m-%d"))
+    if new_end <= new_start:
+        raise HTTPException(status_code=400, detail="End time must be after start time")
     
     created_reservations = []
     
-    for booking_date in dates_to_book:
+    for booking_date in reservation.dates:
+        # Validate date format
+        try:
+            datetime.strptime(booking_date, "%Y-%m-%d")
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"Invalid date format: {booking_date}")
+        
+        # Check if slot is available for the date
         existing_slot_check = await db.reservations.find_one({
             "slot_id": reservation.slot_id,
             "date": booking_date,
             "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]}
         })
         if existing_slot_check:
-            if len(dates_to_book) > 1:
-                continue
+            if len(reservation.dates) > 1:
+                continue  # Skip unavailable dates in multi-date booking
             else:
-                raise HTTPException(status_code=400, detail="Slot already reserved for this date")
+                raise HTTPException(status_code=400, detail=f"Slot already reserved for {booking_date}")
         
+        # Check for user overlap
         user_bookings = await db.reservations.find({
             "user_id": current_user["id"],
             "date": booking_date,
@@ -925,17 +1127,16 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
                 break
         
         if has_overlap:
-            if len(dates_to_book) > 1:
+            if len(reservation.dates) > 1:
                 continue
             else:
                 raise HTTPException(
-                    status_code=400, 
+                    status_code=400,
                     detail=f"You already have a booking that overlaps with this time on {booking_date}."
                 )
         
         reservation_id = str(uuid.uuid4())
         
-        # Generate QR code
         qr_data = {
             "id": reservation_id,
             "date": booking_date,
@@ -959,21 +1160,37 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
             "start_time": reservation.start_time,
             "end_time": reservation.end_time,
             "status": ReservationStatus.PENDING,
-            "booking_type": reservation.booking_type,
+            "booking_type": "daily",
             "created_at": datetime.now(timezone.utc).isoformat(),
             "photo_url": None,
-            "qr_code": qr_code_base64
+            "qr_code": qr_code_base64,
+            "no_show_reported": False,
+            "reason": reservation.reason
         }
         
         await db.reservations.insert_one(res_doc)
         
         created_reservations.append(ReservationResponse(
-            **{k: v for k, v in res_doc.items() if k != '_id'},
+            id=reservation_id,
+            user_id=current_user["id"],
+            slot_id=reservation.slot_id,
+            vehicle_id=reservation.vehicle_id,
+            building_id=slot["building_id"],
+            floor_id=slot["floor_id"],
+            date=booking_date,
+            start_time=reservation.start_time,
+            end_time=reservation.end_time,
+            status=ReservationStatus.PENDING,
+            booking_type="daily",
+            created_at=res_doc["created_at"],
             slot_label=slot["label"],
             floor_label=floor["label"] if floor else None,
             building_name=building["name"] if building else None,
             vehicle_plate=vehicle["plate_number"],
-            user_name=f"{current_user['first_name']} {current_user['last_name']}"
+            user_name=f"{current_user['first_name']} {current_user['last_name']}",
+            qr_code=qr_code_base64,
+            no_show_reported=False,
+            reason=reservation.reason
         ))
     
     if not created_reservations:
@@ -1000,7 +1217,6 @@ async def get_reservation_qr(reservation_id: str, current_user: dict = Depends(g
     
     qr_code = reservation.get("qr_code")
     if not qr_code:
-        # Generate QR code if not stored
         slot = await db.parking_slots.find_one({"id": reservation["slot_id"]}, {"_id": 0})
         floor = await db.floors.find_one({"id": reservation.get("floor_id")}, {"_id": 0})
         building = await db.buildings.find_one({"id": reservation["building_id"]}, {"_id": 0})
@@ -1017,12 +1233,7 @@ async def get_reservation_qr(reservation_id: str, current_user: dict = Depends(g
             "vehicle_plate": vehicle["plate_number"] if vehicle else "N/A"
         }
         qr_code = generate_qr_code(qr_data)
-        
-        # Store for future use
-        await db.reservations.update_one(
-            {"id": reservation_id},
-            {"$set": {"qr_code": qr_code}}
-        )
+        await db.reservations.update_one({"id": reservation_id}, {"$set": {"qr_code": qr_code}})
     
     return {"qr_code": qr_code, "reservation_id": reservation_id}
 
@@ -1040,7 +1251,7 @@ async def cancel_reservation(reservation_id: str, current_user: dict = Depends(g
     )
     if not result:
         raise HTTPException(status_code=404, detail="Reservation not found")
-    return {"message": "Reservation cancelled", "reservation": result}
+    return {"message": "Reservation cancelled"}
 
 @api_router.put("/reservations/{reservation_id}/confirm")
 async def confirm_reservation(
@@ -1060,7 +1271,7 @@ async def confirm_reservation(
     )
     if not result:
         raise HTTPException(status_code=404, detail="Reservation not found")
-    return {"message": "Reservation confirmed", "reservation": result}
+    return {"message": "Reservation confirmed"}
 
 class ConfirmReservationRequest(BaseModel):
     photo: Optional[str] = None
@@ -1083,13 +1294,38 @@ async def confirm_reservation_with_photo(
     )
     if not result:
         raise HTTPException(status_code=404, detail="Reservation not found")
-    return {"message": "Reservation confirmed", "reservation": result}
+    return {"message": "Reservation confirmed"}
 
-# ====================== ZONE MANAGEMENT ======================
+# ====================== NO-SHOW REPORTING ======================
+@api_router.post("/attendant/reservations/{reservation_id}/report-no-show")
+async def report_no_show(reservation_id: str, current_user: dict = Depends(require_attendant)):
+    reservation = await db.reservations.find_one({"id": reservation_id}, {"_id": 0})
+    if not reservation:
+        raise HTTPException(status_code=404, detail="Reservation not found")
+    
+    if reservation["status"] not in [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]:
+        raise HTTPException(status_code=400, detail=f"Cannot report no-show for a {reservation['status']} reservation")
+    
+    await db.reservations.update_one(
+        {"id": reservation_id},
+        {"$set": {
+            "no_show_reported": True,
+            "status": ReservationStatus.NO_SHOW
+        }}
+    )
+    return {"message": "No-show reported", "reservation_id": reservation_id}
+
+# ====================== ZONE MANAGEMENT (REWORKED) ======================
 @api_router.get("/zones", response_model=List[ZoneResponse])
 async def get_zones(current_user: dict = Depends(require_admin)):
     zones = await db.zones.find({}, {"_id": 0}).to_list(100)
-    return [ZoneResponse(**z) for z in zones]
+    return [ZoneResponse(
+        id=z["id"],
+        name=z["name"],
+        building_ids=z.get("building_ids", [z["building_id"]] if z.get("building_id") else []),
+        user_ids=z.get("user_ids", z.get("assigned_users", [])),
+        created_at=z["created_at"]
+    ) for z in zones]
 
 @api_router.post("/zones", response_model=ZoneResponse)
 async def create_zone(zone: ZoneCreate, current_user: dict = Depends(require_admin)):
@@ -1097,25 +1333,17 @@ async def create_zone(zone: ZoneCreate, current_user: dict = Depends(require_adm
     zone_doc = {
         "id": zone_id,
         "name": zone.name,
-        "building_id": zone.building_id,
-        "device_id": zone.device_id,
-        "assigned_users": zone.assigned_users,
+        "building_ids": zone.building_ids,
+        "user_ids": zone.user_ids,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.zones.insert_one(zone_doc)
-    # Sync assigned_buildings for each user
-    for uid in zone.assigned_users:
-        await db.users.update_one(
-            {"id": uid},
-            {"$addToSet": {"assigned_buildings": zone.building_id}}
-        )
     return ZoneResponse(**zone_doc)
 
 class ZoneUpdate(BaseModel):
     name: Optional[str] = None
-    building_id: Optional[str] = None
-    device_id: Optional[str] = None
-    assigned_users: Optional[List[str]] = None
+    building_ids: Optional[List[str]] = None
+    user_ids: Optional[List[str]] = None
 
 @api_router.put("/zones/{zone_id}", response_model=ZoneResponse)
 async def update_zone(zone_id: str, update: ZoneUpdate, current_user: dict = Depends(require_admin)):
@@ -1123,82 +1351,66 @@ async def update_zone(zone_id: str, update: ZoneUpdate, current_user: dict = Dep
     if not zone:
         raise HTTPException(status_code=404, detail="Zone not found")
     
-    update_data = {k: v for k, v in update.dict().items() if v is not None}
+    update_data = {}
+    if update.name is not None:
+        update_data["name"] = update.name
+    if update.building_ids is not None:
+        update_data["building_ids"] = update.building_ids
+    if update.user_ids is not None:
+        update_data["user_ids"] = update.user_ids
+    
     if not update_data:
         raise HTTPException(status_code=400, detail="No fields to update")
     
-    # If users changed, sync assigned_buildings
-    if "assigned_users" in update_data:
-        old_users = set(zone.get("assigned_users", []))
-        new_users = set(update_data["assigned_users"])
-        building_id = update_data.get("building_id", zone["building_id"])
-        
-        # Remove building from users who were removed
-        removed = old_users - new_users
-        for uid in removed:
-            # Check if user is still in another zone for same building
-            other_zone = await db.zones.find_one({
-                "id": {"$ne": zone_id},
-                "building_id": building_id,
-                "assigned_users": uid
-            })
-            if not other_zone:
-                await db.users.update_one(
-                    {"id": uid},
-                    {"$pull": {"assigned_buildings": building_id}}
-                )
-        
-        # Add building to newly assigned users
-        added = new_users - old_users
-        for uid in added:
-            await db.users.update_one(
-                {"id": uid},
-                {"$addToSet": {"assigned_buildings": building_id}}
-            )
-    
     await db.zones.update_one({"id": zone_id}, {"$set": update_data})
     updated = await db.zones.find_one({"id": zone_id}, {"_id": 0})
-    return ZoneResponse(**updated)
+    return ZoneResponse(
+        id=updated["id"],
+        name=updated["name"],
+        building_ids=updated.get("building_ids", []),
+        user_ids=updated.get("user_ids", []),
+        created_at=updated["created_at"]
+    )
 
 @api_router.delete("/zones/{zone_id}")
 async def delete_zone(zone_id: str, current_user: dict = Depends(require_admin)):
     zone = await db.zones.find_one({"id": zone_id}, {"_id": 0})
     if not zone:
         raise HTTPException(status_code=404, detail="Zone not found")
-    
-    # Remove building assignment from users who were in this zone
-    building_id = zone["building_id"]
-    for uid in zone.get("assigned_users", []):
-        other_zone = await db.zones.find_one({
-            "id": {"$ne": zone_id},
-            "building_id": building_id,
-            "assigned_users": uid
-        })
-        if not other_zone:
-            await db.users.update_one(
-                {"id": uid},
-                {"$pull": {"assigned_buildings": building_id}}
-            )
-    
     await db.zones.delete_one({"id": zone_id})
     return {"message": "Zone deleted"}
 
 @api_router.get("/zones/user-buildings")
 async def get_user_building_assignments(current_user: dict = Depends(get_current_user)):
-    """Get buildings the current user is assigned to via zones."""
     zones = await db.zones.find(
-        {"assigned_users": current_user["id"]},
+        {"user_ids": current_user["id"]},
         {"_id": 0}
     ).to_list(100)
-    building_ids = list(set(z["building_id"] for z in zones))
-    return {"building_ids": building_ids, "zones": [ZoneResponse(**z) for z in zones]}
+    
+    building_ids = set()
+    for z in zones:
+        for bid in z.get("building_ids", []):
+            building_ids.add(bid)
+    
+    # Include main building
+    if current_user.get("main_building"):
+        building_ids.add(current_user["main_building"])
+    
+    zone_responses = [ZoneResponse(
+        id=z["id"],
+        name=z["name"],
+        building_ids=z.get("building_ids", []),
+        user_ids=z.get("user_ids", []),
+        created_at=z["created_at"]
+    ) for z in zones]
+    
+    return {"building_ids": list(building_ids), "zones": zone_responses}
 
 # ====================== PARKING CONFIG ======================
 @api_router.get("/parking-config/{building_id}", response_model=ParkingConfigResponse)
 async def get_parking_config(building_id: str, current_user: dict = Depends(get_current_user)):
     config = await db.parking_configs.find_one({"building_id": building_id}, {"_id": 0})
     if not config:
-        # Return default config
         return ParkingConfigResponse(
             id="default",
             building_id=building_id,
@@ -1223,10 +1435,7 @@ async def save_parking_config(config: ParkingConfigCreate, current_user: dict = 
     }
     
     if existing:
-        await db.parking_configs.update_one(
-            {"building_id": config.building_id},
-            {"$set": config_doc}
-        )
+        await db.parking_configs.update_one({"building_id": config.building_id}, {"$set": config_doc})
     else:
         await db.parking_configs.insert_one(config_doc)
     
@@ -1246,45 +1455,39 @@ async def get_stats(
     if start_date and end_date:
         query["date"] = {"$gte": start_date, "$lte": end_date}
     
-    # Get reservations
     reservations = await db.reservations.find(query, {"_id": 0}).to_list(10000)
     
-    # Calculate stats
     total_reservations = len(reservations)
     confirmed = len([r for r in reservations if r["status"] == ReservationStatus.CONFIRMED])
     cancelled = len([r for r in reservations if r["status"] == ReservationStatus.CANCELLED])
     pending = len([r for r in reservations if r["status"] == ReservationStatus.PENDING])
+    no_shows = len([r for r in reservations if r.get("no_show_reported", False)])
     
-    # Get building count
     buildings_count = await db.buildings.count_documents({})
-    
-    # Get total slots
     total_slots = await db.parking_slots.count_documents({})
-    
-    # Get total users
     total_users = await db.users.count_documents({"role": UserRole.USER})
     
-    # Daily breakdown
     daily_stats = {}
     for res in reservations:
         date = res["date"]
         if date not in daily_stats:
-            daily_stats[date] = {"date": date, "total": 0, "confirmed": 0, "cancelled": 0}
+            daily_stats[date] = {"date": date, "total": 0, "confirmed": 0, "cancelled": 0, "no_shows": 0}
         daily_stats[date]["total"] += 1
         if res["status"] == ReservationStatus.CONFIRMED:
             daily_stats[date]["confirmed"] += 1
         elif res["status"] == ReservationStatus.CANCELLED:
             daily_stats[date]["cancelled"] += 1
+        if res.get("no_show_reported"):
+            daily_stats[date]["no_shows"] += 1
     
-    # Building breakdown
     building_stats = {}
     for res in reservations:
         bid = res["building_id"]
         if bid not in building_stats:
-            building = await db.buildings.find_one({"id": bid}, {"_id": 0})
+            b = await db.buildings.find_one({"id": bid}, {"_id": 0})
             building_stats[bid] = {
                 "building_id": bid,
-                "building_name": building["name"] if building else "Unknown",
+                "building_name": b["name"] if b else "Unknown",
                 "total": 0,
                 "confirmed": 0
             }
@@ -1298,6 +1501,7 @@ async def get_stats(
             "confirmed": confirmed,
             "cancelled": cancelled,
             "pending": pending,
+            "no_shows": no_shows,
             "buildings_count": buildings_count,
             "total_slots": total_slots,
             "total_users": total_users,
@@ -1315,7 +1519,6 @@ async def get_ai_insights(
     try:
         from emergentintegrations.llm.chat import LlmChat, UserMessage
         
-        # Get stats for AI analysis
         query = {}
         if building_id:
             query["building_id"] = building_id
@@ -1325,17 +1528,9 @@ async def get_ai_insights(
         total_slots = await db.parking_slots.count_documents({})
         total_users = await db.users.count_documents({"role": UserRole.USER})
         
-        # Prepare data summary
         confirmed_count = len([r for r in reservations if r["status"] == ReservationStatus.CONFIRMED])
         cancelled_count = len([r for r in reservations if r["status"] == ReservationStatus.CANCELLED])
-        
-        # Get peak hours
-        hours_distribution = {}
-        for res in reservations:
-            start = res.get("start_time", "08:00")
-            if start not in hours_distribution:
-                hours_distribution[start] = 0
-            hours_distribution[start] += 1
+        no_show_count = len([r for r in reservations if r.get("no_show_reported", False)])
         
         data_summary = f"""
         Parking System Data:
@@ -1345,8 +1540,8 @@ async def get_ai_insights(
         - Total Reservations: {len(reservations)}
         - Confirmed: {confirmed_count}
         - Cancelled: {cancelled_count}
+        - No-Shows: {no_show_count}
         - Occupancy Rate: {round((confirmed_count / total_slots * 100) if total_slots > 0 else 0, 2)}%
-        - Peak Hours Distribution: {hours_distribution}
         """
         
         api_key = os.environ.get('EMERGENT_LLM_KEY')
@@ -1381,7 +1576,6 @@ async def get_available_slots(
     
     slots = await db.parking_slots.find(query, {"_id": 0}).to_list(1000)
     
-    # Get reservations for the date
     reserved_slot_ids = set()
     reservations = await db.reservations.find({
         "building_id": building_id,
@@ -1392,7 +1586,6 @@ async def get_available_slots(
     for res in reservations:
         reserved_slot_ids.add(res["slot_id"])
     
-    # Mark availability
     result = []
     for slot in slots:
         slot_data = ParkingSlotResponse(**slot)
@@ -1428,12 +1621,27 @@ async def get_attendant_daily_reservations(
         floor = await db.floors.find_one({"id": res.get("floor_id")}, {"_id": 0}) if res.get("floor_id") else None
         
         result.append(ReservationResponse(
-            **{k: v for k, v in res.items() if k not in ('_id',)},
+            id=res["id"],
+            user_id=res["user_id"],
+            slot_id=res["slot_id"],
+            vehicle_id=res["vehicle_id"],
+            building_id=res["building_id"],
+            floor_id=res.get("floor_id", ""),
+            date=res["date"],
+            start_time=res["start_time"],
+            end_time=res["end_time"],
+            status=res["status"],
+            booking_type=res.get("booking_type", "daily"),
+            created_at=res["created_at"],
             slot_label=slot["label"] if slot else None,
             floor_label=floor["label"] if floor else None,
             building_name=building["name"] if building else None,
             vehicle_plate=vehicle["plate_number"] if vehicle else None,
-            user_name=f"{user['first_name']} {user['last_name']}" if user else None
+            user_name=f"{user['first_name']} {user['last_name']}" if user else None,
+            photo_url=res.get("photo_url"),
+            qr_code=res.get("qr_code"),
+            no_show_reported=res.get("no_show_reported", False),
+            reason=res.get("reason")
         ))
     
     return result
@@ -1441,7 +1649,7 @@ async def get_attendant_daily_reservations(
 # ====================== ROOT ======================
 @api_router.get("/")
 async def root():
-    return {"message": "Cebuana Lhuillier Parking API", "version": "1.0.0"}
+    return {"message": "Cebuana Lhuillier Parking API", "version": "2.0.0"}
 
 # Include the router in the main app
 app.include_router(api_router)
