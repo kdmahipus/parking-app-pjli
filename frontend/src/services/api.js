@@ -52,7 +52,9 @@ export const usersAPI = {
     });
   },
   block: (userId) => api.put(`/users/${userId}/block`),
-  unblock: (userId) => api.put(`/users/${userId}/unblock`)
+  unblock: (userId) => api.put(`/users/${userId}/unblock`),
+  assignMainBuilding: (userId, mainBuilding) => api.put(`/users/${userId}/main-building`, { main_building: mainBuilding }),
+  updateTags: (userId, tags) => api.put(`/users/${userId}/tags`, { tags })
 };
 
 // Vehicles API
@@ -67,7 +69,15 @@ export const buildingsAPI = {
   getAll: () => api.get('/buildings'),
   create: (buildingData) => api.post('/buildings', buildingData),
   delete: (buildingId) => api.delete(`/buildings/${buildingId}`),
-  addFloor: (buildingId, floorData) => api.post(`/buildings/${buildingId}/floors`, floorData)
+  addFloor: (buildingId, floorData) => api.post(`/buildings/${buildingId}/floors`, floorData),
+  uploadFloorLayout: (floorId, file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post(`/floors/${floorId}/layout`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  deleteFloorLayout: (floorId) => api.delete(`/floors/${floorId}/layout`)
 };
 
 // Reservations API
@@ -79,7 +89,8 @@ export const reservationsAPI = {
   getDailyReservations: (date) => api.get('/attendant/daily-reservations', { params: { date } }),
   getQRCode: (reservationId) => api.get(`/reservations/${reservationId}/qr`),
   adminGetAll: (params) => api.get('/admin/reservations', { params }),
-  adminCancel: (reservationId) => api.put(`/admin/reservations/${reservationId}/cancel`)
+  adminCancel: (reservationId) => api.put(`/admin/reservations/${reservationId}/cancel`),
+  reportNoShow: (reservationId) => api.post(`/attendant/reservations/${reservationId}/report-no-show`)
 };
 
 // Slots API
