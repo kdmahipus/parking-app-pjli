@@ -78,6 +78,13 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - **Booking enforcement**: Outside main building = single-date only + reason required (VIP exempt)
 - **CSS hover fix**: Fixed recurring white-on-white text issue on hover states
 
+### Phase 3 - UX Improvements (Feb 18, 2026)
+- **Main building auto-selected**: Booking page pre-selects user's main building and first floor
+- **Default vehicle auto-selected**: First registered vehicle is auto-selected on booking page
+- **Zone-based building filtering**: Only buildings within user's assigned zone are shown in booking dropdown
+- **Booking history**: Users can view past bookings (cancelled, completed, no-show) in History tab
+- **Cancel/release booking**: Users can cancel active bookings from the reservations page
+
 ## Prioritized Backlog
 
 ### P1 - Upcoming
