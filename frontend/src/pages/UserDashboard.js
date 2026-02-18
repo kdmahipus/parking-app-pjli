@@ -22,6 +22,7 @@ const UserDashboard = () => {
   const [vehicles, setVehicles] = useState([]);
   const [reservations, setReservations] = useState([]);
   const [buildings, setBuildings] = useState([]);
+  const [allowedBuildingIds, setAllowedBuildingIds] = useState(null);
   const [loading, setLoading] = useState(true);
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
   const [submittingVehicle, setSubmittingVehicle] = useState(false);
