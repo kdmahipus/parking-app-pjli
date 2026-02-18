@@ -11,7 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../componen
 import { toast } from 'sonner';
 import { 
   LogOut, Calendar as CalendarIcon, Car, Building2, 
-  Clock, User, CheckCircle2, Camera, MapPin, ChevronLeft, ChevronRight
+  Clock, User, CheckCircle2, Camera, MapPin, ChevronLeft, ChevronRight,
+  AlertOctagon, XCircle
 } from 'lucide-react';
 import { format, addDays, subDays } from 'date-fns';
 import { cn } from '../../lib/utils';
@@ -20,31 +21,16 @@ const AttendantDashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [reservations, setReservations] = useState([]);
-  const [buildings, setBuildings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [noShowDialogOpen, setNoShowDialogOpen] = useState(false);
   const [selectedReservation, setSelectedReservation] = useState(null);
   const [photoData, setPhotoData] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef(null);
 
-  useEffect(() => {
-    fetchBuildings();
-  }, []);
-
-  useEffect(() => {
-    fetchReservations();
-  }, [selectedDate]);
-
-  const fetchBuildings = async () => {
-    try {
-      const response = await buildingsAPI.getAll();
-      setBuildings(response.data);
-    } catch (error) {
-      console.error('Failed to fetch buildings:', error);
-    }
-  };
+  useEffect(() => { fetchReservations(); }, [selectedDate]);
 
   const fetchReservations = async () => {
     setLoading(true);
@@ -59,10 +45,9 @@ const AttendantDashboard = () => {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+  const handleLogout = () => { logout(); navigate('/login'); };
+  const goToPreviousDay = () => setSelectedDate(subDays(selectedDate, 1));
+  const goToNextDay = () => setSelectedDate(addDays(selectedDate, 1));
 
   const openConfirmDialog = (reservation) => {
     setSelectedReservation(reservation);
@@ -70,24 +55,26 @@ const AttendantDashboard = () => {
     setConfirmDialogOpen(true);
   };
 
+  const openNoShowDialog = (reservation) => {
+    setSelectedReservation(reservation);
+    setNoShowDialogOpen(true);
+  };
+
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setPhotoData(reader.result);
-      };
+      reader.onloadend = () => setPhotoData(reader.result);
       reader.readAsDataURL(file);
     }
   };
 
   const handleConfirmReservation = async () => {
     if (!selectedReservation) return;
-    
     setSubmitting(true);
     try {
       await reservationsAPI.confirm(selectedReservation.id, photoData);
-      toast.success('Reservation confirmed successfully');
+      toast.success('Reservation confirmed');
       setConfirmDialogOpen(false);
       setSelectedReservation(null);
       setPhotoData(null);
@@ -99,20 +86,33 @@ const AttendantDashboard = () => {
     }
   };
 
-  const goToPreviousDay = () => setSelectedDate(subDays(selectedDate, 1));
-  const goToNextDay = () => setSelectedDate(addDays(selectedDate, 1));
+  const handleReportNoShow = async () => {
+    if (!selectedReservation) return;
+    setSubmitting(true);
+    try {
+      await reservationsAPI.reportNoShow(selectedReservation.id);
+      toast.success('No-show reported');
+      setNoShowDialogOpen(false);
+      setSelectedReservation(null);
+      fetchReservations();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to report no-show');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const pendingCount = reservations.filter(r => r.status === 'pending').length;
   const confirmedCount = reservations.filter(r => r.status === 'confirmed').length;
+  const noShowCount = reservations.filter(r => r.status === 'no_show' || r.no_show_reported).length;
 
-  const getStatusConfig = (status) => {
+  const getStatusConfig = (status, noShow) => {
+    if (noShow || status === 'no_show') return { color: 'bg-red-100 text-red-800 border-red-200', icon: XCircle, label: 'No Show' };
     switch (status) {
-      case 'confirmed':
-        return { color: 'bg-green-100 text-green-800 border-green-200', icon: CheckCircle2 };
-      case 'pending':
-        return { color: 'bg-yellow-100 text-yellow-800 border-yellow-200', icon: Clock };
-      default:
-        return { color: 'bg-gray-100 text-gray-800 border-gray-200', icon: Clock };
+      case 'confirmed': return { color: 'bg-green-100 text-green-800 border-green-200', icon: CheckCircle2, label: 'Confirmed' };
+      case 'pending': return { color: 'bg-yellow-100 text-yellow-800 border-yellow-200', icon: Clock, label: 'Pending' };
+      case 'cancelled': return { color: 'bg-gray-100 text-gray-500 border-gray-200', icon: XCircle, label: 'Cancelled' };
+      default: return { color: 'bg-gray-100 text-gray-800 border-gray-200', icon: Clock, label: status };
     }
   };
 
@@ -122,68 +122,37 @@ const AttendantDashboard = () => {
       <header className="bg-[#1a2b4a] text-white px-4 py-3 md:px-8">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img 
-              src="/cl-logo.png" 
-              alt="Cebuana Lhuillier" 
-              className="h-8 w-auto"
-            />
+            <img src="/cl-logo.png" alt="Cebuana Lhuillier" className="h-8 w-auto" />
             <div className="hidden md:block">
               <p className="text-xs text-white/70">Attendant: {user?.first_name} {user?.last_name}</p>
             </div>
           </div>
-          <Button 
-            variant="ghost" 
-            className="text-white hover:bg-white/20"
-            onClick={handleLogout}
-            data-testid="attendant-logout-btn"
-          >
+          <Button variant="ghost" className="text-white hover:bg-white/20" onClick={handleLogout} data-testid="attendant-logout-btn">
             <LogOut className="w-5 h-5" />
           </Button>
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-6 md:px-8 space-y-6">
         {/* Date Selector */}
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={goToPreviousDay}
-                data-testid="prev-day-btn"
-              >
+              <Button variant="ghost" size="sm" onClick={goToPreviousDay} data-testid="prev-day-btn">
                 <ChevronLeft className="w-5 h-5" />
               </Button>
-              
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button 
-                    variant="outline" 
-                    className="min-w-[200px]"
-                    data-testid="date-selector"
-                  >
+                  <Button variant="outline" className="min-w-[200px]" data-testid="date-selector">
                     <CalendarIcon className="w-4 h-4 mr-2" />
                     {format(selectedDate, 'EEEE, MMMM dd, yyyy')}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="center">
-                  <Calendar
-                    mode="single"
-                    selected={selectedDate}
-                    onSelect={(date) => date && setSelectedDate(date)}
-                    initialFocus
-                  />
+                  <Calendar mode="single" selected={selectedDate} onSelect={(date) => date && setSelectedDate(date)} initialFocus />
                 </PopoverContent>
               </Popover>
-              
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={goToNextDay}
-                data-testid="next-day-btn"
-              >
+              <Button variant="ghost" size="sm" onClick={goToNextDay} data-testid="next-day-btn">
                 <ChevronRight className="w-5 h-5" />
               </Button>
             </div>
@@ -191,7 +160,7 @@ const AttendantDashboard = () => {
         </Card>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-3 gap-4">
           <Card className="bg-yellow-50 border-yellow-200">
             <CardContent className="p-4 text-center">
               <p className="text-yellow-700 text-sm">Pending</p>
@@ -204,9 +173,15 @@ const AttendantDashboard = () => {
               <p className="text-3xl font-bold text-green-800">{confirmedCount}</p>
             </CardContent>
           </Card>
+          <Card className="bg-red-50 border-red-200">
+            <CardContent className="p-4 text-center">
+              <p className="text-red-700 text-sm">No Shows</p>
+              <p className="text-3xl font-bold text-red-800" data-testid="no-show-count">{noShowCount}</p>
+            </CardContent>
+          </Card>
         </div>
 
-        {/* Reservations List */}
+        {/* Reservations */}
         <div className="space-y-4">
           <h2 className="text-lg font-semibold text-gray-800">
             Reservations for {format(selectedDate, 'MMM dd, yyyy')}
@@ -226,49 +201,38 @@ const AttendantDashboard = () => {
           ) : (
             <div className="space-y-3">
               {reservations.map((reservation) => {
-                const statusConfig = getStatusConfig(reservation.status);
+                const statusConfig = getStatusConfig(reservation.status, reservation.no_show_reported);
                 const StatusIcon = statusConfig.icon;
+                const canConfirm = reservation.status === 'pending';
+                const canReportNoShow = ['pending', 'confirmed'].includes(reservation.status) && !reservation.no_show_reported;
                 
                 return (
-                  <Card 
-                    key={reservation.id} 
-                    className={cn(
-                      "overflow-hidden transition-all",
-                      reservation.status === 'pending' && "ring-2 ring-yellow-300"
-                    )}
-                    data-testid={`reservation-${reservation.id}`}
-                  >
+                  <Card key={reservation.id} className={cn("overflow-hidden transition-all", canConfirm && "ring-2 ring-yellow-300")} data-testid={`reservation-${reservation.id}`}>
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 space-y-2">
-                          <div className="flex items-center gap-2">
-                            <Badge className={cn("border", statusConfig.color)}>
-                              <StatusIcon className="w-3 h-3 mr-1" />
-                              {reservation.status}
-                            </Badge>
-                          </div>
+                          <Badge className={cn("border", statusConfig.color)}>
+                            <StatusIcon className="w-3 h-3 mr-1" />
+                            {statusConfig.label}
+                          </Badge>
                           
                           <div className="space-y-1">
                             <div className="flex items-center gap-2 text-sm">
                               <User className="w-4 h-4 text-gray-400" />
                               <span className="font-medium">{reservation.user_name}</span>
                             </div>
-                            
                             <div className="flex items-center gap-2 text-sm text-gray-600">
                               <Car className="w-4 h-4 text-gray-400" />
                               <span className="font-mono font-bold">{reservation.vehicle_plate}</span>
                             </div>
-                            
                             <div className="flex items-center gap-2 text-sm text-gray-600">
                               <Building2 className="w-4 h-4 text-gray-400" />
                               <span>{reservation.building_name}</span>
                             </div>
-                            
                             <div className="flex items-center gap-2 text-sm text-gray-600">
                               <MapPin className="w-4 h-4 text-gray-400" />
-                              <span>{reservation.floor_label} • Slot <span className="font-mono font-bold">{reservation.slot_label}</span></span>
+                              <span>{reservation.floor_label} - Slot <span className="font-mono font-bold">{reservation.slot_label}</span></span>
                             </div>
-                            
                             <div className="flex items-center gap-2 text-sm text-gray-600">
                               <Clock className="w-4 h-4 text-gray-400" />
                               <span>{reservation.start_time} - {reservation.end_time}</span>
@@ -276,26 +240,23 @@ const AttendantDashboard = () => {
                           </div>
                         </div>
                         
-                        {reservation.status === 'pending' && (
-                          <Button
-                            className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white shrink-0"
-                            onClick={() => openConfirmDialog(reservation)}
-                            data-testid={`confirm-btn-${reservation.id}`}
-                          >
-                            <CheckCircle2 className="w-4 h-4 mr-2" />
-                            Confirm
-                          </Button>
-                        )}
-                        
-                        {reservation.status === 'confirmed' && reservation.photo_url && (
-                          <div className="w-20 h-20 rounded-lg overflow-hidden bg-gray-100">
-                            <img 
-                              src={reservation.photo_url} 
-                              alt="Vehicle" 
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        )}
+                        <div className="flex flex-col gap-2 shrink-0">
+                          {canConfirm && (
+                            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" onClick={() => openConfirmDialog(reservation)} data-testid={`confirm-btn-${reservation.id}`}>
+                              <CheckCircle2 className="w-4 h-4 mr-2" /> Confirm
+                            </Button>
+                          )}
+                          {canReportNoShow && (
+                            <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => openNoShowDialog(reservation)} data-testid={`no-show-btn-${reservation.id}`}>
+                              <AlertOctagon className="w-4 h-4 mr-2" /> No Show
+                            </Button>
+                          )}
+                          {reservation.status === 'confirmed' && reservation.photo_url && (
+                            <div className="w-20 h-20 rounded-lg overflow-hidden bg-gray-100">
+                              <img src={reservation.photo_url} alt="Vehicle" className="w-full h-full object-cover" />
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -309,57 +270,24 @@ const AttendantDashboard = () => {
       {/* Confirm Dialog */}
       <Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Confirm Reservation</DialogTitle>
-          </DialogHeader>
-          
+          <DialogHeader><DialogTitle>Confirm Reservation</DialogTitle></DialogHeader>
           {selectedReservation && (
             <div className="space-y-4 mt-4">
               <div className="bg-gray-50 rounded-lg p-4 space-y-2">
                 <p className="font-medium">{selectedReservation.user_name}</p>
-                <p className="text-sm text-gray-600">
-                  <span className="font-mono font-bold">{selectedReservation.vehicle_plate}</span>
-                </p>
-                <p className="text-sm text-gray-600">
-                  {selectedReservation.building_name} • {selectedReservation.floor_label} • Slot {selectedReservation.slot_label}
-                </p>
+                <p className="text-sm text-gray-600"><span className="font-mono font-bold">{selectedReservation.vehicle_plate}</span></p>
+                <p className="text-sm text-gray-600">{selectedReservation.building_name} - {selectedReservation.floor_label} - Slot {selectedReservation.slot_label}</p>
               </div>
-              
-              {/* Photo Capture */}
               <div className="space-y-2">
                 <p className="text-sm font-medium">Capture Vehicle Photo (Optional)</p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-                
+                <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileChange} className="hidden" />
                 {photoData ? (
                   <div className="relative">
-                    <img 
-                      src={photoData} 
-                      alt="Captured" 
-                      className="w-full h-48 object-cover rounded-lg"
-                    />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="absolute bottom-2 right-2"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      Retake
-                    </Button>
+                    <img src={photoData} alt="Captured" className="w-full h-48 object-cover rounded-lg" />
+                    <Button variant="outline" size="sm" className="absolute bottom-2 right-2" onClick={() => fileInputRef.current?.click()}>Retake</Button>
                   </div>
                 ) : (
-                  <Button
-                    variant="outline"
-                    className="w-full h-32 border-dashed border-2"
-                    onClick={() => fileInputRef.current?.click()}
-                    data-testid="capture-photo-btn"
-                  >
+                  <Button variant="outline" className="w-full h-32 border-dashed border-2" onClick={() => fileInputRef.current?.click()} data-testid="capture-photo-btn">
                     <div className="text-center">
                       <Camera className="w-8 h-8 mx-auto text-gray-400 mb-2" />
                       <span className="text-gray-500">Tap to capture photo</span>
@@ -367,22 +295,36 @@ const AttendantDashboard = () => {
                   </Button>
                 )}
               </div>
-              
               <div className="flex gap-3">
-                <Button 
-                  variant="outline" 
-                  className="flex-1"
-                  onClick={() => setConfirmDialogOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white"
-                  onClick={handleConfirmReservation}
-                  disabled={submitting}
-                  data-testid="confirm-reservation-btn"
-                >
+                <Button variant="outline" className="flex-1" onClick={() => setConfirmDialogOpen(false)}>Cancel</Button>
+                <Button className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" onClick={handleConfirmReservation} disabled={submitting} data-testid="confirm-reservation-btn">
                   {submitting ? 'Confirming...' : 'Confirm Arrival'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* No-Show Dialog */}
+      <Dialog open={noShowDialogOpen} onOpenChange={setNoShowDialogOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Report No-Show</DialogTitle></DialogHeader>
+          {selectedReservation && (
+            <div className="space-y-4 mt-4">
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 space-y-2">
+                <p className="text-sm text-red-800 font-medium">Are you sure you want to report this reservation as a no-show?</p>
+                <div className="text-sm text-gray-700 space-y-1">
+                  <p><strong>{selectedReservation.user_name}</strong></p>
+                  <p className="font-mono">{selectedReservation.vehicle_plate}</p>
+                  <p>{selectedReservation.building_name} - Slot {selectedReservation.slot_label}</p>
+                  <p>{selectedReservation.start_time} - {selectedReservation.end_time}</p>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <Button variant="outline" className="flex-1" onClick={() => setNoShowDialogOpen(false)}>Cancel</Button>
+                <Button className="flex-1 bg-red-600 hover:bg-red-700 text-white" onClick={handleReportNoShow} disabled={submitting} data-testid="confirm-no-show-btn">
+                  {submitting ? 'Reporting...' : 'Report No-Show'}
                 </Button>
               </div>
             </div>
