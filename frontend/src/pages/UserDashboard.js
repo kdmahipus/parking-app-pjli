@@ -34,14 +34,21 @@ const UserDashboard = () => {
 
   const fetchData = async () => {
     try {
-      const [vehiclesRes, reservationsRes, buildingsRes] = await Promise.all([
+      const [vehiclesRes, reservationsRes, buildingsRes, zoneBuildingsRes] = await Promise.all([
         vehiclesAPI.getAll(),
         reservationsAPI.getAll({}),
-        buildingsAPI.getAll()
+        buildingsAPI.getAll(),
+        zonesAPI.getUserBuildings().catch(() => ({ data: { building_ids: [], zones: [] } }))
       ]);
       setVehicles(vehiclesRes.data);
       setReservations(reservationsRes.data);
       setBuildings(buildingsRes.data);
+
+      const zoneData = zoneBuildingsRes.data;
+      const hasZones = (zoneData.zones || []).length > 0;
+      if (hasZones && (zoneData.building_ids || []).length > 0) {
+        setAllowedBuildingIds(new Set(zoneData.building_ids));
+      }
     } catch (error) {
       toast.error('Failed to load data');
     } finally {
