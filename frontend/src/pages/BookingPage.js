@@ -327,7 +327,7 @@ const BookingPage = () => {
                   </SelectContent>
                 </Select>
                 {allowedBuildingIds && visibleBuildings.length === 0 && (
-                  <p className="text-xs text-gray-500 mt-2">No buildings available. Contact your admin to be assigned to a zone.</p>
+                  <p className="text-xs text-gray-500 mt-2">No buildings in your assigned zone. Contact your admin.</p>
                 )}
                 {isExternalBooking && !isVip && (
                   <div className="mt-3 p-2.5 bg-amber-50 border border-amber-200 rounded-lg">
