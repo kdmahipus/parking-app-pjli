@@ -27,6 +27,9 @@ const UserDashboard = () => {
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
   const [submittingVehicle, setSubmittingVehicle] = useState(false);
   const [newVehicle, setNewVehicle] = useState({ plate_number: '', make: '', model: '', color: '' });
+  const [qrDialogOpen, setQrDialogOpen] = useState(false);
+  const [qrData, setQrData] = useState(null);
+  const [qrLoading, setQrLoading] = useState(false);
 
   useEffect(() => {
     fetchData();
