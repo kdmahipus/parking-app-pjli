@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { format, parseISO, isToday, isTomorrow } from 'date-fns';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { HelpTip } from '../components/ui/help-tip';
 
 const UserDashboard = () => {
   const { user, logout } = useAuth();
