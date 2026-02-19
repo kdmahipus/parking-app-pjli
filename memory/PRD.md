@@ -113,6 +113,16 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - QR button added to reservation cards on UserDashboard (home page)
 - History tab in ReservationsPage shows booking stats cards (Total, Confirmed, Completed, Cancelled, No-Show)
 
+### Phase 6 - Dashboard History & Temp Password (Feb 19, 2026)
+- Replaced "View All >" with intuitive Active/History tabs directly on dashboard
+- History tab shows past reservations (cancelled, no-show, completed) inline
+- Temporary password system: admin-created users get `must_change_password: true`
+- Admin can set configurable temp password on create (default: "Changeme1")
+- Admin can reset any user's password via dropdown → "Reset Password"
+- Users with `must_change_password: true` see ForcePasswordChange screen on login
+- Password change clears the flag and redirects to normal dashboard
+- New endpoints: `POST /api/auth/change-password`, `PUT /api/users/{id}/reset-password`
+
 ## Prioritized Backlog
 
 ### P1 - Upcoming
