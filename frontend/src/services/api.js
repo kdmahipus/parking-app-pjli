@@ -121,4 +121,11 @@ export const reportsAPI = {
   getAIInsights: (buildingId) => api.get('/reports/ai-insights', { params: { building_id: buildingId } })
 };
 
+// Templates API
+export const templatesAPI = {
+  downloadUsers: () => api.get('/templates/users', { responseType: 'blob' }),
+  downloadBuildings: () => api.get('/templates/buildings', { responseType: 'blob' }),
+  downloadZones: () => api.get('/templates/zones', { responseType: 'blob' })
+};
+
 export default api;
