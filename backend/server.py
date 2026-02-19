@@ -412,7 +412,7 @@ async def batch_enrich_reservations(reservations: list) -> list:
     return result
 
 # ====================== AUTH ROUTES ======================
-@api_router.post("/auth/register", response_model=TokenResponse)
+@api_router.post("/auth/register")
 @limiter.limit("3/minute")
 async def register(request: Request, user_data: UserCreate):
     existing = await db.users.find_one({"email": user_data.email})
@@ -451,9 +451,11 @@ async def register(request: Request, user_data: UserCreate):
         created_at=user_doc["created_at"]
     )
     
-    return TokenResponse(access_token=token, user=user_response)
+    response = JSONResponse(content=TokenResponse(access_token=token, user=user_response).model_dump())
+    set_auth_cookie(response, token)
+    return response
 
-@api_router.post("/auth/login", response_model=TokenResponse)
+@api_router.post("/auth/login")
 @limiter.limit("5/minute")
 async def login(request: Request, credentials: UserLogin):
     user = await db.users.find_one({"email": credentials.email})
@@ -475,7 +477,9 @@ async def login(request: Request, credentials: UserLogin):
         created_at=user["created_at"]
     )
     
-    return TokenResponse(access_token=token, user=user_response)
+    response = JSONResponse(content=TokenResponse(access_token=token, user=user_response).model_dump())
+    set_auth_cookie(response, token)
+    return response
 
 @api_router.get("/auth/me", response_model=UserResponse)
 async def get_me(current_user: dict = Depends(get_current_user)):
