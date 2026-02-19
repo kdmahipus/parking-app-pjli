@@ -1213,18 +1213,7 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
                 )
         
         reservation_id = str(uuid.uuid4())
-        
-        qr_data = {
-            "id": reservation_id,
-            "date": booking_date,
-            "start_time": reservation.start_time,
-            "end_time": reservation.end_time,
-            "slot_label": slot["label"],
-            "floor_label": floor["label"] if floor else None,
-            "building_name": building["name"] if building else None,
-            "vehicle_plate": vehicle["plate_number"]
-        }
-        qr_code_base64 = generate_qr_code(qr_data)
+        qr_token = generate_qr_token()
         
         res_doc = {
             "id": reservation_id,
@@ -1240,7 +1229,7 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
             "booking_type": "daily",
             "created_at": datetime.now(timezone.utc).isoformat(),
             "photo_url": None,
-            "qr_code": qr_code_base64,
+            "qr_token": qr_token,
             "no_show_reported": False,
             "reason": reservation.reason
         }
@@ -1265,7 +1254,7 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
             building_name=building["name"] if building else None,
             vehicle_plate=vehicle["plate_number"],
             user_name=f"{current_user['first_name']} {current_user['last_name']}",
-            qr_code=qr_code_base64,
+            qr_token=qr_token,
             no_show_reported=False,
             reason=reservation.reason
         ))
