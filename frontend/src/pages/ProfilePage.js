@@ -65,10 +65,12 @@ const ProfilePage = () => {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center gap-3 text-gray-600">
-              <Mail className="w-5 h-5 text-gray-400" />
-              <span>{user?.email}</span>
-            </div>
+            {user?.email && (
+              <div className="flex items-center gap-3 text-gray-600">
+                <Mail className="w-5 h-5 text-gray-400" />
+                <span>{user.email}</span>
+              </div>
+            )}
             
             {user?.company && (
               <div className="flex items-center gap-3 text-gray-600">
