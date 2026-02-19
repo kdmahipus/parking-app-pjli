@@ -85,10 +85,24 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - **Booking history**: Users can view past bookings (cancelled, completed, no-show) in History tab
 - **Cancel/release booking**: Users can cancel active bookings from the reservations page
 
+### Phase 4 - Security Hardening (Feb 19, 2026)
+- **C1**: Generated cryptographically secure JWT secret (64-byte hex)
+- **C2**: Restricted CORS to specific frontend domain
+- **M3**: Blocked user check in `get_current_user` middleware (403 on blocked)
+- **H1**: Path traversal prevention in file upload serving (filename sanitization + path resolution check)
+- **H2**: Rate limiting via slowapi (5/min login, 3/min register)
+- **H3**: File extension whitelist on image uploads (png, jpg, jpeg, gif, webp only)
+- **H4**: Tag injection prevention (only 'vip' and 'group_head' allowed)
+- **M1**: Password complexity enforcement (min 8 chars, uppercase, lowercase, digit)
+- **L1**: Security headers middleware (X-Content-Type-Options, X-Frame-Options, X-XSS-Protection, HSTS, Referrer-Policy)
+- **L2**: Verbose error message sanitization in bulk upload
+
 ## Prioritized Backlog
 
 ### P1 - Upcoming
 - Attendant photo upload on booking confirmation (UI for camera/file upload)
+- HttpOnly cookie JWT storage (refactor from localStorage — Security M2)
+- QR code redesign to use unique token instead of embedded data (Security M4)
 
 ### P2 - Future
 - Admin Parking Release Configuration (rules for when booked slots become available after no-show)
