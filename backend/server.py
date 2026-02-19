@@ -15,6 +15,7 @@ from typing import List, Optional, Dict, Any
 import uuid
 import secrets
 import asyncio
+import hashlib
 from datetime import datetime, timezone, timedelta
 import jwt
 from passlib.context import CryptContext
