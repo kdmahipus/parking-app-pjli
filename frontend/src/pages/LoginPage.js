@@ -67,18 +67,23 @@ const LoginPage = () => {
 
   return (
     <div className="min-h-screen relative overflow-hidden">
-      {/* Background - Navy Blue with pattern */}
-      <div className="absolute inset-0 bg-[#08263e]">
-        <div className="absolute inset-0 opacity-10">
+      {/* Background - Gradient with depth */}
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, #051a2d 0%, #08263e 40%, #0d3454 70%, #08263e 100%)' }}>
+        {/* Grid pattern */}
+        <div className="absolute inset-0 opacity-[0.06]">
           <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" strokeWidth="1"/>
+              <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+                <path d="M 60 0 L 0 0 0 60" fill="none" stroke="white" strokeWidth="0.5"/>
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#grid)" />
           </svg>
         </div>
+        {/* Radial glow behind left content */}
+        <div className="absolute top-1/2 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full" style={{ background: 'radial-gradient(circle, rgba(81,141,202,0.12) 0%, transparent 70%)' }} />
+        {/* Accent glow top-right */}
+        <div className="absolute top-0 right-0 w-[400px] h-[400px] rounded-full" style={{ background: 'radial-gradient(circle, rgba(236,71,78,0.08) 0%, transparent 70%)' }} />
       </div>
 
       {/* Content */}
@@ -91,28 +96,28 @@ const LoginPage = () => {
               <img 
                 src="/cl-logo.png" 
                 alt="Cebuana Lhuillier" 
-                className="h-14 w-auto"
+                className="h-16 w-auto drop-shadow-[0_2px_8px_rgba(255,255,255,0.15)]"
               />
             </div>
             
-            <h2 className="text-4xl md:text-5xl font-extrabold leading-tight">
+            <h2 className="text-4xl md:text-5xl font-extrabold leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)]">
               Reserve Your<br/>
-              <span className="text-[#ec474e]">Parking Spot</span><br/>
+              <span className="text-[#ec474e] drop-shadow-[0_2px_8px_rgba(236,71,78,0.4)]">Parking Spot</span><br/>
               with Ease
             </h2>
             
-            <p className="text-white/80 text-lg max-w-md">
+            <p className="text-white/90 text-lg max-w-md">
               Seamlessly book, manage, and track your parking reservations across all Cebuana Lhuillier buildings.
             </p>
             
             <div className="flex gap-6 pt-4">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 bg-white/10 rounded-full px-4 py-2 backdrop-blur-sm">
                 <Building2 className="w-5 h-5 text-[#ec474e]" />
-                <span className="text-sm">Multiple Buildings</span>
+                <span className="text-sm font-medium">Multiple Buildings</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 bg-white/10 rounded-full px-4 py-2 backdrop-blur-sm">
                 <Shield className="w-5 h-5 text-[#ec474e]" />
-                <span className="text-sm">Secure Access</span>
+                <span className="text-sm font-medium">Secure Access</span>
               </div>
             </div>
           </div>
