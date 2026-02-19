@@ -251,12 +251,16 @@ const UserManagement = () => {
 
   const getBuildingName = (id) => buildings.find(b => b.id === id)?.name || '-';
 
-  const downloadTemplate = () => {
-    const csv = 'first_name,last_name,email,company\nJuan,Dela Cruz,juan@cebuana.com,Cebuana Lhuillier\nMaria,Santos,maria@cebuana.com,Cebuana Lhuillier';
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'employee_template.csv'; a.click();
+  const downloadTemplate = async () => {
+    try {
+      const response = await templatesAPI.downloadUsers();
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'users_template.csv'; a.click();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      toast.error('Failed to download template');
+    }
   };
 
   if (loading) {
