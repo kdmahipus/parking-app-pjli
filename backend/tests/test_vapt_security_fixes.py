@@ -4,6 +4,8 @@ Tests for 3 vulnerabilities being addressed:
 1. Session hijacking via cookie copy - fixed with device fingerprint + session revocation
 2. Plaintext password in DOM - fixed by clearing after submission (frontend test)
 3. PII disclosure in /auth/me - fixed by removing email from response
+
+Note: Using Authorization header instead of cookie due to Secure flag on localhost
 """
 
 import pytest
@@ -16,23 +18,32 @@ BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'http://localhost:8001').rstr
 # Test credentials
 ADMIN_CREDS = {"email": "admin.test@cebuana.com", "password": "Test123!"}
 USER_CREDS = {"email": "user.test@cebuana.com", "password": "Test123!"}
+ATTENDANT_CREDS = {"email": "attendant.test@cebuana.com", "password": "Test123!"}
 
 
-def create_session_with_ua(user_agent: str) -> requests.Session:
-    """Create a requests session with specific User-Agent"""
+def login_and_get_token(credentials: dict, user_agent: str = "TestBrowser/1.0") -> tuple:
+    """Login and return (token, login_data)"""
     session = requests.Session()
     session.headers.update({
         "Content-Type": "application/json",
         "User-Agent": user_agent
     })
-    return session
-
-
-def login_and_get_session(credentials: dict, user_agent: str = "TestBrowser/1.0") -> tuple:
-    """Login and return (session, login_data)"""
-    session = create_session_with_ua(user_agent)
     response = session.post(f"{BASE_URL}/api/auth/login", json=credentials)
-    return session, response
+    if response.status_code == 200:
+        data = response.json()
+        return data.get("access_token"), data
+    return None, response
+
+
+def make_authed_request(method: str, endpoint: str, token: str, user_agent: str, **kwargs):
+    """Make authenticated request with token and User-Agent"""
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "User-Agent": user_agent,
+        "Content-Type": "application/json"
+    }
+    headers.update(kwargs.pop("headers", {}))
+    return requests.request(method, f"{BASE_URL}{endpoint}", headers=headers, **kwargs)
 
 
 class TestVAPTFix1_SessionHijackingPrevention:
@@ -40,10 +51,10 @@ class TestVAPTFix1_SessionHijackingPrevention:
     
     def test_01_login_creates_session_and_returns_email(self):
         """POST /api/auth/login should create session and return email in user object"""
-        session, response = login_and_get_session(ADMIN_CREDS, "LoginTest/1.0")
+        token, data = login_and_get_token(ADMIN_CREDS, "LoginTest/1.0")
         
-        assert response.status_code == 200, f"Login failed: {response.text}"
-        data = response.json()
+        assert token is not None, f"Login failed: {data}"
+        assert isinstance(data, dict), "Response should be dict"
         
         # Verify login response includes email (needed for frontend)
         assert "user" in data, "Login response should contain user object"
@@ -53,24 +64,21 @@ class TestVAPTFix1_SessionHijackingPrevention:
         # Verify access_token is returned
         assert "access_token" in data, "Login response should contain access_token"
         
-        # Verify HttpOnly cookie is set in session
-        assert "access_token" in session.cookies, "HttpOnly access_token cookie should be set"
-        
         print(f"PASS: Login creates session and returns email: {data['user']['email']}")
     
     def test_02_auth_me_with_same_user_agent_works(self):
         """GET /api/auth/me with same User-Agent should work"""
-        time.sleep(0.5)  # Rate limiting protection
+        time.sleep(0.5)
         
-        session, login_resp = login_and_get_session(ADMIN_CREDS, "SameUATest/1.0")
-        assert login_resp.status_code == 200, f"Login failed: {login_resp.text}"
+        token, data = login_and_get_token(ADMIN_CREDS, "SameUATest/1.0")
+        assert token, f"Login failed: {data}"
         
-        # Access /auth/me with same session (same User-Agent)
-        me_response = session.get(f"{BASE_URL}/api/auth/me")
-        assert me_response.status_code == 200, f"GET /auth/me failed: {me_response.text}"
+        # Access /auth/me with same User-Agent
+        response = make_authed_request("GET", "/api/auth/me", token, "SameUATest/1.0")
+        assert response.status_code == 200, f"GET /auth/me failed: {response.text}"
         
-        data = me_response.json()
-        assert "first_name" in data, "/auth/me should return first_name"
+        me_data = response.json()
+        assert "first_name" in me_data, "/auth/me should return first_name"
         
         print("PASS: /auth/me works with same User-Agent")
     
@@ -79,51 +87,37 @@ class TestVAPTFix1_SessionHijackingPrevention:
         time.sleep(0.5)
         
         # Login with original User-Agent
-        session, login_resp = login_and_get_session(USER_CREDS, "OriginalDevice/1.0")
-        assert login_resp.status_code == 200, f"Login failed: {login_resp.text}"
+        token, data = login_and_get_token(USER_CREDS, "OriginalDevice/1.0")
+        assert token, f"Login failed: {data}"
         
-        # Get the cookie value
-        access_token_cookie = session.cookies.get("access_token")
-        assert access_token_cookie, "Should have access_token cookie after login"
+        # Try to access /auth/me with DIFFERENT User-Agent (simulating hijack attempt)
+        response = make_authed_request("GET", "/api/auth/me", token, "AttackerDevice/2.0")
         
-        # Create new session with DIFFERENT User-Agent (simulating hijack attempt)
-        hijack_session = create_session_with_ua("AttackerDevice/2.0")
-        hijack_session.cookies.set("access_token", access_token_cookie, domain=requests.utils.urlparse(BASE_URL).hostname)
+        assert response.status_code == 401, f"Expected 401 for device mismatch, got {response.status_code}"
         
-        # Try to access /auth/me with different User-Agent
-        me_response = hijack_session.get(f"{BASE_URL}/api/auth/me")
-        
-        assert me_response.status_code == 401, f"Expected 401 for device mismatch, got {me_response.status_code}: {me_response.text}"
-        
-        error_detail = me_response.json().get("detail", "")
+        error_detail = response.json().get("detail", "")
         assert "device mismatch" in error_detail.lower(), f"Expected 'device mismatch' in error, got: {error_detail}"
         
-        print("PASS: Different User-Agent returns 401 'device mismatch'")
+        print("PASS: Different User-Agent returns 401 'device mismatch' - hijacking prevented")
     
-    def test_04_logout_and_session_revocation(self):
+    def test_04_logout_revokes_session(self):
         """POST /api/auth/logout should revoke the session"""
         time.sleep(0.5)
         
         # Login
-        session, login_resp = login_and_get_session(USER_CREDS, "LogoutTest/1.0")
-        assert login_resp.status_code == 200, f"Login failed: {login_resp.text}"
+        token, data = login_and_get_token(ATTENDANT_CREDS, "LogoutTest/1.0")
+        assert token, f"Login failed: {data}"
         
         # Verify /auth/me works before logout
-        me_before = session.get(f"{BASE_URL}/api/auth/me")
+        me_before = make_authed_request("GET", "/api/auth/me", token, "LogoutTest/1.0")
         assert me_before.status_code == 200, "Should access /auth/me before logout"
         
-        # Save cookie before logout
-        access_token = session.cookies.get("access_token")
-        
         # Logout
-        logout_resp = session.post(f"{BASE_URL}/api/auth/logout")
+        logout_resp = make_authed_request("POST", "/api/auth/logout", token, "LogoutTest/1.0")
         assert logout_resp.status_code == 200, f"Logout failed: {logout_resp.text}"
         
-        # Try to reuse the old token (replay attack)
-        replay_session = create_session_with_ua("LogoutTest/1.0")  # Same UA
-        replay_session.cookies.set("access_token", access_token, domain=requests.utils.urlparse(BASE_URL).hostname)
-        
-        me_after = replay_session.get(f"{BASE_URL}/api/auth/me")
+        # Try to reuse the token after logout (replay attack)
+        me_after = make_authed_request("GET", "/api/auth/me", token, "LogoutTest/1.0")
         
         assert me_after.status_code == 401, f"Expected 401 for revoked session, got {me_after.status_code}"
         
@@ -140,34 +134,34 @@ class TestVAPTFix3_PIIDisclosure:
         """GET /api/auth/me should NOT return email field"""
         time.sleep(0.5)
         
-        session, login_resp = login_and_get_session(ADMIN_CREDS, "PIITest/1.0")
-        assert login_resp.status_code == 200, f"Login failed: {login_resp.text}"
+        token, data = login_and_get_token(ADMIN_CREDS, "PIITest/1.0")
+        assert token, f"Login failed: {data}"
         
-        me_response = session.get(f"{BASE_URL}/api/auth/me")
-        assert me_response.status_code == 200, f"GET /auth/me failed: {me_response.text}"
+        response = make_authed_request("GET", "/api/auth/me", token, "PIITest/1.0")
+        assert response.status_code == 200, f"GET /auth/me failed: {response.text}"
         
-        data = me_response.json()
+        me_data = response.json()
         
         # CRITICAL: email must NOT be in response
-        assert "email" not in data, f"SECURITY FAIL: /auth/me returns email. Keys: {list(data.keys())}"
+        assert "email" not in me_data, f"SECURITY FAIL: /auth/me returns email. Keys: {list(me_data.keys())}"
         
         # company and created_at should also be excluded
-        assert "company" not in data, "/auth/me should NOT return company"
-        assert "created_at" not in data, "/auth/me should NOT return created_at"
+        assert "company" not in me_data, "/auth/me should NOT return company"
+        assert "created_at" not in me_data, "/auth/me should NOT return created_at"
         
-        print(f"PASS: /auth/me does not return email. Fields: {list(data.keys())}")
+        print(f"PASS: /auth/me does not return email. Fields: {list(me_data.keys())}")
     
     def test_06_auth_me_response_structure(self):
         """Verify AuthMeResponse has correct minimal fields"""
         time.sleep(0.5)
         
-        session, login_resp = login_and_get_session(ADMIN_CREDS, "StructureTest/1.0")
-        assert login_resp.status_code == 200
+        token, data = login_and_get_token(ADMIN_CREDS, "StructureTest/1.0")
+        assert token, f"Login failed: {data}"
         
-        me_response = session.get(f"{BASE_URL}/api/auth/me")
-        assert me_response.status_code == 200
+        response = make_authed_request("GET", "/api/auth/me", token, "StructureTest/1.0")
+        assert response.status_code == 200
         
-        data = me_response.json()
+        me_data = response.json()
         
         # Expected fields in AuthMeResponse
         expected_fields = {
@@ -176,7 +170,7 @@ class TestVAPTFix3_PIIDisclosure:
             "is_blocked", "must_change_password"
         }
         
-        actual_fields = set(data.keys())
+        actual_fields = set(me_data.keys())
         
         # Verify all expected fields present
         missing = expected_fields - actual_fields
@@ -193,10 +187,9 @@ class TestVAPTFix3_PIIDisclosure:
         """Login response should include full UserResponse with email (needed for frontend)"""
         time.sleep(0.5)
         
-        session, response = login_and_get_session(ADMIN_CREDS, "LoginFullTest/1.0")
-        assert response.status_code == 200, f"Login failed: {response.text}"
+        token, data = login_and_get_token(ADMIN_CREDS, "LoginFullTest/1.0")
+        assert token, f"Login failed: {data}"
         
-        data = response.json()
         user = data.get("user", {})
         
         # Login SHOULD return email (for frontend to store)
@@ -216,14 +209,14 @@ class TestExistingFlowsWork:
         """Admin should still be able to access protected routes"""
         time.sleep(0.5)
         
-        session, login_resp = login_and_get_session(ADMIN_CREDS, "AdminFlowTest/1.0")
-        assert login_resp.status_code == 200
+        token, data = login_and_get_token(ADMIN_CREDS, "AdminFlowTest/1.0")
+        assert token, f"Login failed: {data}"
         
         # Access admin endpoints
-        users_resp = session.get(f"{BASE_URL}/api/users")
+        users_resp = make_authed_request("GET", "/api/users", token, "AdminFlowTest/1.0")
         assert users_resp.status_code == 200, f"Admin should access /users: {users_resp.text}"
         
-        buildings_resp = session.get(f"{BASE_URL}/api/buildings")
+        buildings_resp = make_authed_request("GET", "/api/buildings", token, "AdminFlowTest/1.0")
         assert buildings_resp.status_code == 200, f"Admin should access /buildings"
         
         print("PASS: Admin can still access protected routes")
@@ -232,14 +225,14 @@ class TestExistingFlowsWork:
         """User should still be able to access their data"""
         time.sleep(0.5)
         
-        session, login_resp = login_and_get_session(USER_CREDS, "UserFlowTest/1.0")
-        assert login_resp.status_code == 200
+        token, data = login_and_get_token(USER_CREDS, "UserFlowTest/1.0")
+        assert token, f"Login failed: {data}"
         
         # Access user endpoints
-        reservations_resp = session.get(f"{BASE_URL}/api/reservations")
+        reservations_resp = make_authed_request("GET", "/api/reservations", token, "UserFlowTest/1.0")
         assert reservations_resp.status_code == 200, f"User should access /reservations"
         
-        vehicles_resp = session.get(f"{BASE_URL}/api/vehicles")
+        vehicles_resp = make_authed_request("GET", "/api/vehicles", token, "UserFlowTest/1.0")
         assert vehicles_resp.status_code == 200, f"User should access /vehicles"
         
         print("PASS: User can still access protected routes")
