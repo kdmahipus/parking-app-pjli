@@ -57,6 +57,11 @@ app = FastAPI(title="Cebuana Lhuillier Parking API")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+# Health check - MUST be registered immediately after app creation
+@app.get("/health")
+async def health_check():
+    return {"status": "healthy"}
+
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
