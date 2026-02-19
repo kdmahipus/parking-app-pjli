@@ -114,6 +114,10 @@ const UserDashboard = () => {
       return a.start_time.localeCompare(b.start_time);
     });
 
+  const pastReservations = reservations
+    .filter(r => r.status === 'cancelled' || r.status === 'no_show' || r.status === 'completed')
+    .sort((a, b) => b.date.localeCompare(a.date) || b.start_time.localeCompare(a.start_time));
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'confirmed': return 'bg-green-100 text-green-800';
