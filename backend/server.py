@@ -310,13 +310,11 @@ async def batch_enrich_reservations(reservations: list) -> list:
     vehicle_ids = list({r["vehicle_id"] for r in reservations})
     user_ids = list({r["user_id"] for r in reservations})
 
-    slots_list, floors_list, buildings_list, vehicles_list, users_list = await asyncio.gather(
-        db.parking_slots.find({"id": {"$in": slot_ids}}, {"_id": 0}).to_list(len(slot_ids)),
-        db.floors.find({"id": {"$in": floor_ids}}, {"_id": 0}).to_list(len(floor_ids)) if floor_ids else asyncio.coroutine(lambda: [])(),
-        db.buildings.find({"id": {"$in": building_ids}}, {"_id": 0}).to_list(len(building_ids)),
-        db.vehicles.find({"id": {"$in": vehicle_ids}}, {"_id": 0}).to_list(len(vehicle_ids)),
-        db.users.find({"id": {"$in": user_ids}}, {"_id": 0, "password": 0}).to_list(len(user_ids)),
-    )
+    slots_list = await db.parking_slots.find({"id": {"$in": slot_ids}}, {"_id": 0}).to_list(len(slot_ids))
+    floors_list = await db.floors.find({"id": {"$in": floor_ids}}, {"_id": 0}).to_list(len(floor_ids)) if floor_ids else []
+    buildings_list = await db.buildings.find({"id": {"$in": building_ids}}, {"_id": 0}).to_list(len(building_ids))
+    vehicles_list = await db.vehicles.find({"id": {"$in": vehicle_ids}}, {"_id": 0}).to_list(len(vehicle_ids))
+    users_list = await db.users.find({"id": {"$in": user_ids}}, {"_id": 0, "password": 0}).to_list(len(user_ids))
 
     slot_map = {s["id"]: s for s in slots_list}
     floor_map = {f["id"]: f for f in floors_list}
