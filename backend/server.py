@@ -630,6 +630,7 @@ async def update_user(user_id: str, user_data: UserBase, current_user: dict = De
         main_building=result.get("main_building"),
         tags=result.get("tags", []),
         is_blocked=result.get("is_blocked", False),
+        must_change_password=result.get("must_change_password", False),
         created_at=result["created_at"]
     )
 
