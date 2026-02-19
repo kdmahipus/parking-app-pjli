@@ -96,13 +96,15 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - **M1**: Password complexity enforcement (min 8 chars, uppercase, lowercase, digit)
 - **L1**: Security headers middleware (X-Content-Type-Options, X-Frame-Options, X-XSS-Protection, HSTS, Referrer-Policy)
 - **L2**: Verbose error message sanitization in bulk upload
+- **M2**: JWT stored in HttpOnly, Secure, SameSite cookie (replaced localStorage). Backend sets/clears cookie; frontend uses withCredentials. Added /api/auth/logout endpoint.
+- **M4**: QR codes redesigned — contain only a lookup URL with unique `qr_token`. No PII embedded. QR images generated on-demand (not stored in DB). New `/api/scan/{qr_token}` public endpoint + `/scan/:qrToken` frontend page for attendant scanning.
+
+**All 12 security findings from the audit are now resolved.**
 
 ## Prioritized Backlog
 
 ### P1 - Upcoming
 - Attendant photo upload on booking confirmation (UI for camera/file upload)
-- HttpOnly cookie JWT storage (refactor from localStorage — Security M2)
-- QR code redesign to use unique token instead of embedded data (Security M4)
 
 ### P2 - Future
 - Admin Parking Release Configuration (rules for when booked slots become available after no-show)
