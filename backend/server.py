@@ -404,7 +404,7 @@ async def batch_enrich_reservations(reservations: list) -> list:
             vehicle_plate=vehicle["plate_number"] if vehicle else None,
             user_name=f"{user['first_name']} {user['last_name']}" if user else None,
             photo_url=res.get("photo_url"),
-            qr_code=res.get("qr_code"),
+            qr_token=res.get("qr_token"),
             no_show_reported=res.get("no_show_reported", False),
             reason=res.get("reason")
         ))
