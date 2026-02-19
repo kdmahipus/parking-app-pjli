@@ -66,11 +66,13 @@ const LoginPage = () => {
           {/* Left side - Branding */}
           <div className="text-white space-y-6 animate-fadeIn">
             <div className="flex items-center gap-3">
-              <img 
-                src="/cl-logo.png" 
-                alt="Cebuana Lhuillier" 
-                className="h-16 w-auto drop-shadow-[0_2px_8px_rgba(255,255,255,0.15)]"
-              />
+              <div className="bg-white/95 rounded-xl px-4 py-2 shadow-lg">
+                <img 
+                  src="/cl-logo.png" 
+                  alt="Cebuana Lhuillier" 
+                  className="h-12 w-auto"
+                />
+              </div>
             </div>
             
             <h2 className="text-4xl md:text-5xl font-extrabold leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)]">
