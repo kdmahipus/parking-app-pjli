@@ -140,6 +140,7 @@ class UserResponse(BaseModel):
     main_building: Optional[str] = None
     tags: List[str] = []
     is_blocked: bool = False
+    must_change_password: bool = False
     created_at: str
 
 class TokenResponse(BaseModel):
