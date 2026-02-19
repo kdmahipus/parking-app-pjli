@@ -444,23 +444,22 @@ class TestBlockedUserToken:
 class TestAdminFunctionalityAfterSecurityFixes:
     """Verify admin can still manage users, buildings, vehicles after security updates"""
     
-    @pytest.fixture(autouse=True)
-    def get_admin_token(self):
-        """Get admin token"""
+    def test_admin_can_list_users(self):
+        """Admin should be able to list all users"""
+        # Login as admin (wait for rate limit to reset if needed)
+        time.sleep(2)  # Brief wait to avoid rate limiting from earlier tests
         response = requests.post(f"{BASE_URL}/api/auth/login", json={
             "email": ADMIN_EMAIL,
             "password": ADMIN_PASSWORD
         })
-        if response.status_code == 200:
-            self.admin_token = response.json()["access_token"]
-        else:
-            pytest.skip("Could not login as admin")
-    
-    def test_admin_can_list_users(self):
-        """Admin should be able to list all users"""
+        if response.status_code == 429:
+            pytest.skip("Rate limited - try again later")
+        assert response.status_code == 200, f"Admin login failed: {response.status_code}"
+        admin_token = response.json()["access_token"]
+        
         response = requests.get(
             f"{BASE_URL}/api/users",
-            headers={"Authorization": f"Bearer {self.admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"}
         )
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
         users = response.json()
@@ -469,9 +468,18 @@ class TestAdminFunctionalityAfterSecurityFixes:
     
     def test_admin_can_list_buildings(self):
         """Admin should be able to list all buildings"""
+        response = requests.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        if response.status_code == 429:
+            pytest.skip("Rate limited")
+        assert response.status_code == 200
+        admin_token = response.json()["access_token"]
+        
         response = requests.get(
             f"{BASE_URL}/api/buildings",
-            headers={"Authorization": f"Bearer {self.admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"}
         )
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
         buildings = response.json()
@@ -480,9 +488,18 @@ class TestAdminFunctionalityAfterSecurityFixes:
     
     def test_admin_can_list_vehicles(self):
         """Admin should be able to list all vehicles"""
+        response = requests.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        if response.status_code == 429:
+            pytest.skip("Rate limited")
+        assert response.status_code == 200
+        admin_token = response.json()["access_token"]
+        
         response = requests.get(
             f"{BASE_URL}/api/vehicles",
-            headers={"Authorization": f"Bearer {self.admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"}
         )
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
         vehicles = response.json()
