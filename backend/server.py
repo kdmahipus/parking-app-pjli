@@ -333,18 +333,17 @@ async def require_attendant(current_user: dict = Depends(get_current_user)) -> d
     return current_user
 
 # ====================== QR CODE HELPER ======================
-def generate_qr_code(reservation_data: dict) -> str:
-    qr_content = f"""CEBUANA LHUILLIER PARKING
-Reservation: {reservation_data['id'][:8].upper()}
-Date: {reservation_data['date']}
-Time: {reservation_data['start_time']} - {reservation_data['end_time']}
-Building: {reservation_data.get('building_name', 'N/A')}
-Floor: {reservation_data.get('floor_label', 'N/A')}
-Slot: {reservation_data.get('slot_label', 'N/A')}
-Vehicle: {reservation_data.get('vehicle_plate', 'N/A')}"""
+def generate_qr_token() -> str:
+    """Generate a short, unique token for QR code lookup."""
+    return secrets.token_urlsafe(16)
+
+def generate_qr_code_image(qr_token: str) -> str:
+    """Generate QR code containing only the lookup token. Returns base64 data URI."""
+    frontend_url = os.environ.get('CORS_ORIGINS', '').split(',')[0].strip()
+    qr_content = f"{frontend_url}/scan/{qr_token}"
     
     qr = qrcode.QRCode(version=1, box_size=10, border=4)
-    qr.add_data(qr_content.strip())
+    qr.add_data(qr_content)
     qr.make(fit=True)
     
     img = qr.make_image(fill_color="#1a2b4a", back_color="white")
