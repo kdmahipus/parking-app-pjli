@@ -30,12 +30,15 @@ const LoginPage = () => {
     setLoading(true);
     try {
       const user = await login(loginEmail, loginPassword);
+      // VULN 2 fix: Clear password from DOM immediately
+      setLoginPassword('');
       toast.success(`Welcome back, ${user.first_name}!`);
       if (user.role === 'admin') navigate('/admin');
       else if (user.role === 'attendant') navigate('/attendant');
       else navigate('/dashboard');
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Login failed');
+      setLoginPassword('');
     } finally { setLoading(false); }
   };
 
