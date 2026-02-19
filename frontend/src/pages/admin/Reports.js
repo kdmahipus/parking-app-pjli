@@ -174,7 +174,7 @@ const Reports = () => {
             <div className="flex-1">
               <Select 
                 value={filters.building_id} 
-                onValueChange={(value) => setFilters({ ...filters, building_id: value })}
+                onValueChange={(value) => setFilters({ ...filters, building_id: value === 'all' ? '' : value })}
               >
                 <SelectTrigger data-testid="building-filter">
                   <Building2 className="w-4 h-4 mr-2" />
