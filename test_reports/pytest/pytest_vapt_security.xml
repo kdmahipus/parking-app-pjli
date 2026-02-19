@@ -1,31 +1,13 @@
-<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="8" skipped="0" tests="9" time="5.396" timestamp="2026-02-19T14:00:27.308975+00:00" hostname="agent-env-87c7d324-40c2-48ed-9a98-f3206f1825c3"><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix1_SessionHijackingPrevention" name="test_01_login_creates_session_and_returns_email" time="0.253" /><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix1_SessionHijackingPrevention" name="test_02_auth_me_with_same_user_agent_works" time="0.769"><failure message="AssertionError: GET /auth/me failed: {&quot;detail&quot;:&quot;Not authenticated&quot;}&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_vapt_security_fixes.py:70: in test_02_auth_me_with_same_user_agent_works
-    assert me_response.status_code == 200, f"GET /auth/me failed: {me_response.text}"
-E   AssertionError: GET /auth/me failed: {"detail":"Not authenticated"}
-E   assert 401 == 200
-E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix1_SessionHijackingPrevention" name="test_03_auth_me_with_different_user_agent_returns_401" time="0.728"><failure message="AssertionError: Expected 'device mismatch' in error, got: Not authenticated&#10;assert 'device mismatch' in 'not authenticated'&#10; +  where 'not authenticated' = &lt;built-in method lower of str object at 0xfb404da58800&gt;()&#10; +    where &lt;built-in method lower of str object at 0xfb404da58800&gt; = 'Not authenticated'.lower">tests/test_vapt_security_fixes.py:99: in test_03_auth_me_with_different_user_agent_returns_401
-    assert "device mismatch" in error_detail.lower(), f"Expected 'device mismatch' in error, got: {error_detail}"
-E   AssertionError: Expected 'device mismatch' in error, got: Not authenticated
-E   assert 'device mismatch' in 'not authenticated'
-E    +  where 'not authenticated' = &lt;built-in method lower of str object at 0xfb404da58800&gt;()
-E    +    where &lt;built-in method lower of str object at 0xfb404da58800&gt; = 'Not authenticated'.lower</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix1_SessionHijackingPrevention" name="test_04_logout_and_session_revocation" time="0.768"><failure message="AssertionError: Should access /auth/me before logout&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_vapt_security_fixes.py:113: in test_04_logout_and_session_revocation
-    assert me_before.status_code == 200, "Should access /auth/me before logout"
-E   AssertionError: Should access /auth/me before logout
-E   assert 401 == 200
-E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix3_PIIDisclosure" name="test_05_auth_me_does_not_return_email" time="0.768"><failure message="AssertionError: GET /auth/me failed: {&quot;detail&quot;:&quot;Not authenticated&quot;}&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_vapt_security_fixes.py:147: in test_05_auth_me_does_not_return_email
-    assert me_response.status_code == 200, f"GET /auth/me failed: {me_response.text}"
-E   AssertionError: GET /auth/me failed: {"detail":"Not authenticated"}
-E   assert 401 == 200
-E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix3_PIIDisclosure" name="test_06_auth_me_response_structure" time="0.503"><failure message="assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code">tests/test_vapt_security_fixes.py:165: in test_06_auth_me_response_structure
-    assert login_resp.status_code == 200
-E   assert 429 == 200
-E    +  where 429 = &lt;Response [429]&gt;.status_code</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix3_PIIDisclosure" name="test_07_login_response_includes_full_user_data" time="0.504"><failure message="AssertionError: Login failed: {&quot;error&quot;:&quot;Rate limit exceeded: 5 per 1 minute&quot;}&#10;assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code">tests/test_vapt_security_fixes.py:197: in test_07_login_response_includes_full_user_data
-    assert response.status_code == 200, f"Login failed: {response.text}"
-E   AssertionError: Login failed: {"error":"Rate limit exceeded: 5 per 1 minute"}
-E   assert 429 == 200
-E    +  where 429 = &lt;Response [429]&gt;.status_code</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestExistingFlowsWork" name="test_08_admin_endpoints_still_work" time="0.503"><failure message="assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code">tests/test_vapt_security_fixes.py:220: in test_08_admin_endpoints_still_work
-    assert login_resp.status_code == 200
-E   assert 429 == 200
-E    +  where 429 = &lt;Response [429]&gt;.status_code</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestExistingFlowsWork" name="test_09_user_endpoints_still_work" time="0.503"><failure message="assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code">tests/test_vapt_security_fixes.py:236: in test_09_user_endpoints_still_work
-    assert login_resp.status_code == 200
-E   assert 429 == 200
-E    +  where 429 = &lt;Response [429]&gt;.status_code</failure></testcase></testsuite></testsuites>
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="9" time="5.272" timestamp="2026-02-19T14:04:37.843589+00:00" hostname="agent-env-87c7d324-40c2-48ed-9a98-f3206f1825c3"><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix1_SessionHijackingPrevention" name="test_01_login_creates_session_and_returns_email" time="0.253" /><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix1_SessionHijackingPrevention" name="test_02_auth_me_with_same_user_agent_works" time="0.730" /><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix1_SessionHijackingPrevention" name="test_03_auth_me_with_different_user_agent_returns_401" time="0.729" /><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix1_SessionHijackingPrevention" name="test_04_logout_revokes_session" time="0.733" /><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix3_PIIDisclosure" name="test_05_auth_me_does_not_return_email" time="0.729" /><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix3_PIIDisclosure" name="test_06_auth_me_response_structure" time="0.504"><failure message="AssertionError: Login failed: &lt;Response [429]&gt;&#10;assert None">tests/test_vapt_security_fixes.py:159: in test_06_auth_me_response_structure
+    assert token, f"Login failed: {data}"
+E   AssertionError: Login failed: &lt;Response [429]&gt;
+E   assert None</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestVAPTFix3_PIIDisclosure" name="test_07_login_response_includes_full_user_data" time="0.503"><failure message="AssertionError: Login failed: &lt;Response [429]&gt;&#10;assert None">tests/test_vapt_security_fixes.py:191: in test_07_login_response_includes_full_user_data
+    assert token, f"Login failed: {data}"
+E   AssertionError: Login failed: &lt;Response [429]&gt;
+E   assert None</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestExistingFlowsWork" name="test_08_admin_endpoints_still_work" time="0.503"><failure message="AssertionError: Login failed: &lt;Response [429]&gt;&#10;assert None">tests/test_vapt_security_fixes.py:213: in test_08_admin_endpoints_still_work
+    assert token, f"Login failed: {data}"
+E   AssertionError: Login failed: &lt;Response [429]&gt;
+E   assert None</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestExistingFlowsWork" name="test_09_user_endpoints_still_work" time="0.503"><failure message="AssertionError: Login failed: &lt;Response [429]&gt;&#10;assert None">tests/test_vapt_security_fixes.py:229: in test_09_user_endpoints_still_work
+    assert token, f"Login failed: {data}"
+E   AssertionError: Login failed: &lt;Response [429]&gt;
+E   assert None</failure></testcase></testsuite></testsuites>
