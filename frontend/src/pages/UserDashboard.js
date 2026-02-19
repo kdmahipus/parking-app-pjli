@@ -408,18 +408,32 @@ const UserDashboard = () => {
                                   </span>
                                 </div>
                               </div>
-                              {(reservation.status === 'pending' || reservation.status === 'confirmed') && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 text-red-500 hover:bg-red-50 opacity-60 group-hover:opacity-100"
-                                  onClick={() => handleCancelReservation(reservation.id)}
-                                  data-testid={`cancel-reservation-${reservation.id}`}
-                                  title="Cancel"
-                                >
-                                  <X className="w-4 h-4" />
-                                </Button>
-                              )}
+                              <div className="flex items-center gap-1 shrink-0">
+                                {(reservation.status === 'pending' || reservation.status === 'confirmed') && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 text-[#08263e] hover:bg-[#08263e]/10 opacity-60 group-hover:opacity-100"
+                                    onClick={() => handleViewQR(reservation)}
+                                    data-testid={`dashboard-qr-btn-${reservation.id}`}
+                                    title="View QR Code"
+                                  >
+                                    <QrCode className="w-4 h-4" />
+                                  </Button>
+                                )}
+                                {(reservation.status === 'pending' || reservation.status === 'confirmed') && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 text-red-500 hover:bg-red-50 opacity-60 group-hover:opacity-100"
+                                    onClick={() => handleCancelReservation(reservation.id)}
+                                    data-testid={`cancel-reservation-${reservation.id}`}
+                                    title="Cancel"
+                                  >
+                                    <X className="w-4 h-4" />
+                                  </Button>
+                                )}
+                              </div>
                             </div>
                           ))}
                         </div>
