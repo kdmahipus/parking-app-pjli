@@ -57,7 +57,6 @@ const ReservationsPage = () => {
   const handleViewQR = async (reservation) => {
     setSelectedRes(reservation);
     setQrDialogOpen(true);
-    if (reservation.qr_code) { setQrData(reservation.qr_code); return; }
     setQrLoading(true);
     try {
       const response = await reservationsAPI.getQRCode(reservation.id);
