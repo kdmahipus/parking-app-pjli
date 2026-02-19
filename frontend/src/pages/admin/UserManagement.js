@@ -309,8 +309,9 @@ const UserManagement = () => {
                 </div>
                 {!editingUser && (
                   <div className="space-y-2">
-                    <Label>Password *</Label>
-                    <Input type="password" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} required data-testid="user-password-input" />
+                    <Label>Temporary Password *</Label>
+                    <Input type="text" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} required data-testid="user-password-input" />
+                    <p className="text-xs text-gray-400">User will be required to change this on first login</p>
                   </div>
                 )}
                 <div className="space-y-2">
