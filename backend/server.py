@@ -1563,7 +1563,9 @@ async def save_parking_config(config: ParkingConfigCreate, current_user: dict = 
         "release_time": config.release_time,
         "default_start_time": config.default_start_time,
         "default_end_time": config.default_end_time,
-        "booking_window_days": config.booking_window_days
+        "booking_window_days": config.booking_window_days,
+        "no_show_release_enabled": config.no_show_release_enabled,
+        "no_show_release_minutes": config.no_show_release_minutes
     }
     
     if existing:
