@@ -25,8 +25,13 @@ export default function ForcePasswordChange() {
     setSubmitting(true);
     try {
       await completePasswordChange(newPassword);
+      // VULN 2 fix: Clear passwords from DOM
+      setNewPassword('');
+      setConfirmPassword('');
       toast.success('Password changed successfully!');
     } catch (error) {
+      setNewPassword('');
+      setConfirmPassword('');
       toast.error(error.response?.data?.detail || 'Failed to change password');
     } finally {
       setSubmitting(false);
