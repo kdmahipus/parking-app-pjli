@@ -1833,7 +1833,7 @@ async def create_notification(user_id: str, title: str, message: str, notificati
 
 # ====================== AUTO NO-SHOW BACKGROUND TASK ======================
 async def auto_mark_no_shows():
-    """Background task: marks pending reservations as no-show after their end_time."""
+    """Background task: marks pending reservations as no-show after their end_time, creates notifications, and releases slots if configured."""
     while True:
         try:
             now = datetime.now(timezone.utc)
@@ -1851,18 +1851,63 @@ async def auto_mark_no_shows():
                 "end_time": {"$lte": current_time}
             }
 
-            result_past = await db.reservations.update_many(
-                past_date_query,
-                {"$set": {"status": ReservationStatus.NO_SHOW, "no_show_reported": True}}
-            )
-            result_today = await db.reservations.update_many(
-                same_day_query,
-                {"$set": {"status": ReservationStatus.NO_SHOW, "no_show_reported": True}}
-            )
+            # Get reservations before updating so we can create notifications
+            past_reservations = await db.reservations.find(past_date_query, {"_id": 0}).to_list(1000)
+            today_reservations = await db.reservations.find(same_day_query, {"_id": 0}).to_list(1000)
 
-            total = result_past.modified_count + result_today.modified_count
-            if total > 0:
-                logger.info(f"Auto no-show: marked {total} reservations (past:{result_past.modified_count}, today:{result_today.modified_count})")
+            all_no_shows = past_reservations + today_reservations
+
+            if all_no_shows:
+                # Batch update to no_show
+                ids = [r["id"] for r in all_no_shows]
+                await db.reservations.update_many(
+                    {"id": {"$in": ids}},
+                    {"$set": {"status": ReservationStatus.NO_SHOW, "no_show_reported": True}}
+                )
+
+                # Create notifications and increment no_show_count for each user
+                for res in all_no_shows:
+                    building = await db.buildings.find_one({"id": res.get("building_id")}, {"_id": 0, "name": 1})
+                    building_name = building["name"] if building else "Unknown"
+                    await create_notification(
+                        user_id=res["user_id"],
+                        title="Reservation Marked as No-Show",
+                        message=f"Your reservation at {building_name} on {res['date']} ({res.get('start_time', '')} - {res.get('end_time', '')}) was automatically marked as a no-show because it was not confirmed.",
+                        notification_type="no_show"
+                    )
+                    await db.users.update_one({"id": res["user_id"]}, {"$inc": {"no_show_count": 1}})
+
+                logger.info(f"Auto no-show: marked {len(all_no_shows)} reservations and sent notifications")
+
+            # --- Slot Release: release parking slots for no-show reservations based on config ---
+            no_show_reservations = await db.reservations.find(
+                {"status": ReservationStatus.NO_SHOW, "slot_released": {"$ne": True}, "date": {"$lte": today_str}},
+                {"_id": 0}
+            ).to_list(1000)
+
+            for res in no_show_reservations:
+                config = await db.parking_configs.find_one({"building_id": res.get("building_id")}, {"_id": 0})
+                if config and config.get("no_show_release_enabled"):
+                    release_minutes = config.get("no_show_release_minutes", 30)
+                    # Check if enough time has passed since the reservation's end_time
+                    res_date = res.get("date", today_str)
+                    res_end = res.get("end_time", "23:59")
+                    try:
+                        end_dt = datetime.strptime(f"{res_date} {res_end}", "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+                        if now >= end_dt + timedelta(minutes=release_minutes):
+                            # Release the slot
+                            if res.get("slot_id"):
+                                await db.parking_slots.update_one(
+                                    {"id": res["slot_id"]},
+                                    {"$set": {"status": "available"}}
+                                )
+                            await db.reservations.update_one(
+                                {"id": res["id"]},
+                                {"$set": {"slot_released": True}}
+                            )
+                            logger.info(f"Auto-released slot {res.get('slot_id')} from no-show reservation {res['id']}")
+                    except Exception:
+                        pass
 
         except Exception as e:
             logger.error(f"Auto no-show task error: {e}")
