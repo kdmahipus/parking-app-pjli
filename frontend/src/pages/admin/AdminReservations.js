@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { toast } from 'sonner';
 import { 
   Calendar, Search, Filter, Building2, X, Clock, 
-  Car, User, MapPin, CheckCircle2, XCircle, AlertCircle
+  User, CheckCircle2, XCircle, AlertCircle, AlertOctagon
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -24,20 +24,15 @@ const AdminReservations = () => {
   });
   const [searchTerm, setSearchTerm] = useState('');
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  useEffect(() => {
-    fetchReservations();
-  }, [filters]);
+  useEffect(() => { fetchData(); }, []);
+  useEffect(() => { fetchReservations(); }, [filters]);
 
   const fetchData = async () => {
     try {
       const buildingsRes = await buildingsAPI.getAll();
       setBuildings(buildingsRes.data);
       await fetchReservations();
-    } catch (error) {
+    } catch {
       toast.error('Failed to load data');
     }
   };
@@ -49,10 +44,9 @@ const AdminReservations = () => {
       if (filters.building_id !== 'all') params.building_id = filters.building_id;
       if (filters.status !== 'all') params.status = filters.status;
       if (filters.date) params.date = filters.date;
-      
       const response = await reservationsAPI.adminGetAll(params);
       setReservations(response.data);
-    } catch (error) {
+    } catch {
       toast.error('Failed to load reservations');
     } finally {
       setLoading(false);
@@ -74,8 +68,9 @@ const AdminReservations = () => {
     switch (status) {
       case 'confirmed': return { color: 'bg-green-100 text-green-800', icon: CheckCircle2 };
       case 'pending': return { color: 'bg-yellow-100 text-yellow-800', icon: Clock };
-      case 'cancelled': return { color: 'bg-red-100 text-red-800', icon: XCircle };
+      case 'cancelled': return { color: 'bg-gray-100 text-gray-600', icon: XCircle };
       case 'completed': return { color: 'bg-blue-100 text-blue-800', icon: CheckCircle2 };
+      case 'no_show': return { color: 'bg-red-100 text-red-800', icon: AlertOctagon };
       default: return { color: 'bg-gray-100 text-gray-800', icon: AlertCircle };
     }
   };
@@ -95,7 +90,9 @@ const AdminReservations = () => {
     total: reservations.length,
     pending: reservations.filter(r => r.status === 'pending').length,
     confirmed: reservations.filter(r => r.status === 'confirmed').length,
-    cancelled: reservations.filter(r => r.status === 'cancelled').length
+    cancelled: reservations.filter(r => r.status === 'cancelled').length,
+    completed: reservations.filter(r => r.status === 'completed').length,
+    no_show: reservations.filter(r => r.status === 'no_show').length
   };
 
   if (loading && reservations.length === 0) {
@@ -108,29 +105,36 @@ const AdminReservations = () => {
 
   return (
     <div className="space-y-6" data-testid="admin-reservations-page">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-800">Reservation Management</h1>
         <p className="text-gray-500">View and manage all parking reservations</p>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {/* Stats - 6 cards */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <Card><CardContent className="p-4 text-center">
-          <p className="text-sm text-gray-500">Total</p>
+          <p className="text-xs text-gray-500">Total</p>
           <p className="text-2xl font-bold text-[#08263e]" data-testid="stat-total">{stats.total}</p>
         </CardContent></Card>
         <Card><CardContent className="p-4 text-center">
-          <p className="text-sm text-yellow-600">Pending</p>
+          <p className="text-xs text-yellow-600">Pending</p>
           <p className="text-2xl font-bold text-yellow-600" data-testid="stat-pending">{stats.pending}</p>
         </CardContent></Card>
         <Card><CardContent className="p-4 text-center">
-          <p className="text-sm text-green-600">Confirmed</p>
+          <p className="text-xs text-green-600">Confirmed</p>
           <p className="text-2xl font-bold text-green-600" data-testid="stat-confirmed">{stats.confirmed}</p>
         </CardContent></Card>
         <Card><CardContent className="p-4 text-center">
-          <p className="text-sm text-red-600">Cancelled</p>
-          <p className="text-2xl font-bold text-red-600" data-testid="stat-cancelled">{stats.cancelled}</p>
+          <p className="text-xs text-blue-600">Completed</p>
+          <p className="text-2xl font-bold text-blue-600" data-testid="stat-completed">{stats.completed}</p>
+        </CardContent></Card>
+        <Card><CardContent className="p-4 text-center">
+          <p className="text-xs text-red-600">No Show</p>
+          <p className="text-2xl font-bold text-red-600" data-testid="stat-no-show">{stats.no_show}</p>
+        </CardContent></Card>
+        <Card><CardContent className="p-4 text-center">
+          <p className="text-xs text-gray-500">Cancelled</p>
+          <p className="text-2xl font-bold text-gray-500" data-testid="stat-cancelled">{stats.cancelled}</p>
         </CardContent></Card>
       </div>
 
@@ -150,7 +154,7 @@ const AdminReservations = () => {
             </div>
             <Select value={filters.building_id} onValueChange={(val) => setFilters(f => ({ ...f, building_id: val }))}>
               <SelectTrigger className="w-full md:w-56" data-testid="filter-building">
-                <Building2 className="w-4 h-4 mr-2" />
+                <Building2 className="w-4 h-4 mr-2 text-gray-500" />
                 <SelectValue placeholder="All Buildings" />
               </SelectTrigger>
               <SelectContent>
@@ -162,15 +166,16 @@ const AdminReservations = () => {
             </Select>
             <Select value={filters.status} onValueChange={(val) => setFilters(f => ({ ...f, status: val }))}>
               <SelectTrigger className="w-full md:w-44" data-testid="filter-status">
-                <Filter className="w-4 h-4 mr-2" />
+                <Filter className="w-4 h-4 mr-2 text-gray-500" />
                 <SelectValue placeholder="All Status" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
                 <SelectItem value="confirmed">Confirmed</SelectItem>
-                <SelectItem value="cancelled">Cancelled</SelectItem>
                 <SelectItem value="completed">Completed</SelectItem>
+                <SelectItem value="no_show">No Show</SelectItem>
+                <SelectItem value="cancelled">Cancelled</SelectItem>
               </SelectContent>
             </Select>
             <Input
@@ -241,7 +246,7 @@ const AdminReservations = () => {
                         <TableCell>
                           <Badge className={statusConfig.color}>
                             <StatusIcon className="w-3 h-3 mr-1" />
-                            {res.status}
+                            {res.status === 'no_show' ? 'No Show' : res.status}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">

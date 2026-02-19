@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { usersAPI, buildingsAPI, templatesAPI } from '../../services/api';
 import { Button } from '../../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { Card, CardContent } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
@@ -13,13 +13,13 @@ import { toast } from 'sonner';
 import { 
   Plus, Upload, Search, Trash2, Edit, FileSpreadsheet,
   Download, Filter, MoreHorizontal, ShieldOff, ShieldCheck,
-  Building2, Star, Tag, KeyRound
+  Building2, Star, Tag, KeyRound, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { HelpTip } from '../../components/ui/help-tip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
-import { format } from 'date-fns';
 
 const AVAILABLE_TAGS = ['vip', 'group_head'];
+const PAGE_SIZE = 15;
 
 const UserManagement = () => {
   const [users, setUsers] = useState([]);
@@ -27,6 +27,7 @@ const UserManagement = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [mainBuildingDialogOpen, setMainBuildingDialogOpen] = useState(false);
@@ -37,17 +38,10 @@ const UserManagement = () => {
   const fileInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
-    email: '',
-    password: 'Changeme1',
-    first_name: '',
-    last_name: '',
-    company: 'Cebuana Lhuillier',
-    role: 'user',
-    assigned_buildings: [],
-    main_building: null,
-    tags: []
+    email: '', password: 'Changeme1', first_name: '', last_name: '',
+    company: 'Cebuana Lhuillier', role: 'user',
+    assigned_buildings: [], main_building: null, tags: []
   });
-
   const [uploadFile, setUploadFile] = useState(null);
   const [defaultPassword, setDefaultPassword] = useState('changeme123');
   const [selectedMainBuilding, setSelectedMainBuilding] = useState('');
@@ -56,20 +50,15 @@ const UserManagement = () => {
   const [resetPassword, setResetPassword] = useState('Changeme1');
 
   useEffect(() => { fetchData(); }, []);
+  useEffect(() => { setCurrentPage(1); }, [searchTerm, roleFilter]);
 
   const fetchData = async () => {
     try {
-      const [usersRes, buildingsRes] = await Promise.all([
-        usersAPI.getAll(),
-        buildingsAPI.getAll()
-      ]);
+      const [usersRes, buildingsRes] = await Promise.all([usersAPI.getAll(), buildingsAPI.getAll()]);
       setUsers(usersRes.data);
       setBuildings(buildingsRes.data);
-    } catch (error) {
-      toast.error('Failed to load data');
-    } finally {
-      setLoading(false);
-    }
+    } catch { toast.error('Failed to load data'); }
+    finally { setLoading(false); }
   };
 
   const handleSubmit = async (e) => {
@@ -78,14 +67,9 @@ const UserManagement = () => {
     try {
       if (editingUser) {
         await usersAPI.update(editingUser.id, {
-          email: formData.email,
-          first_name: formData.first_name,
-          last_name: formData.last_name,
-          company: formData.company,
-          role: formData.role,
-          assigned_buildings: formData.assigned_buildings,
-          main_building: formData.main_building,
-          tags: formData.tags
+          email: formData.email, first_name: formData.first_name, last_name: formData.last_name,
+          company: formData.company, role: formData.role,
+          assigned_buildings: formData.assigned_buildings, main_building: formData.main_building, tags: formData.tags
         });
         toast.success('User updated successfully');
       } else {
@@ -95,11 +79,8 @@ const UserManagement = () => {
       setDialogOpen(false);
       resetForm();
       fetchData();
-    } catch (error) {
-      toast.error(error.response?.data?.detail || 'Operation failed');
-    } finally {
-      setSubmitting(false);
-    }
+    } catch (error) { toast.error(error.response?.data?.detail || 'Operation failed'); }
+    finally { setSubmitting(false); }
   };
 
   const handleBulkUpload = async () => {
@@ -111,61 +92,34 @@ const UserManagement = () => {
       setUploadDialogOpen(false);
       setUploadFile(null);
       fetchData();
-    } catch (error) {
-      toast.error(error.response?.data?.detail || 'Upload failed');
-    } finally {
-      setSubmitting(false);
-    }
+    } catch (error) { toast.error(error.response?.data?.detail || 'Upload failed'); }
+    finally { setSubmitting(false); }
   };
 
   const handleDelete = async (userId) => {
     if (!window.confirm('Are you sure you want to delete this user?')) return;
-    try {
-      await usersAPI.delete(userId);
-      toast.success('User deleted');
-      fetchData();
-    } catch (error) {
-      toast.error('Failed to delete user');
-    }
+    try { await usersAPI.delete(userId); toast.success('User deleted'); fetchData(); }
+    catch { toast.error('Failed to delete user'); }
   };
 
   const handleToggleBlock = async (user) => {
     const action = user.is_blocked ? 'unblock' : 'block';
     if (!window.confirm(`Are you sure you want to ${action} ${user.first_name} ${user.last_name}?`)) return;
     try {
-      if (user.is_blocked) {
-        await usersAPI.unblock(user.id);
-        toast.success(`${user.first_name} has been unblocked`);
-      } else {
-        await usersAPI.block(user.id);
-        toast.success(`${user.first_name} has been blocked`);
-      }
+      if (user.is_blocked) { await usersAPI.unblock(user.id); toast.success(`${user.first_name} has been unblocked`); }
+      else { await usersAPI.block(user.id); toast.success(`${user.first_name} has been blocked`); }
       fetchData();
-    } catch (error) {
-      toast.error(error.response?.data?.detail || `Failed to ${action} user`);
-    }
+    } catch (error) { toast.error(error.response?.data?.detail || `Failed to ${action} user`); }
   };
 
   const handleEdit = (user) => {
     setEditingUser(user);
     setFormData({
-      email: user.email,
-      password: '',
-      first_name: user.first_name,
-      last_name: user.last_name,
-      company: user.company || '',
-      role: user.role,
-      assigned_buildings: user.assigned_buildings || [],
-      main_building: user.main_building || null,
-      tags: user.tags || []
+      email: user.email, password: '', first_name: user.first_name, last_name: user.last_name,
+      company: user.company || '', role: user.role,
+      assigned_buildings: user.assigned_buildings || [], main_building: user.main_building || null, tags: user.tags || []
     });
     setDialogOpen(true);
-  };
-
-  const openResetPasswordDialog = (user) => {
-    setSelectedUser(user);
-    setResetPassword('Changeme1');
-    setResetPasswordDialogOpen(true);
   };
 
   const handleResetPassword = async () => {
@@ -175,17 +129,8 @@ const UserManagement = () => {
       await usersAPI.resetPassword(selectedUser.id, resetPassword);
       toast.success(`Password reset for ${selectedUser.first_name}. They will be prompted to change it on next login.`);
       setResetPasswordDialogOpen(false);
-    } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to reset password');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const openMainBuildingDialog = (user) => {
-    setSelectedUser(user);
-    setSelectedMainBuilding(user.main_building || '');
-    setMainBuildingDialogOpen(true);
+    } catch (error) { toast.error(error.response?.data?.detail || 'Failed to reset password'); }
+    finally { setSubmitting(false); }
   };
 
   const handleAssignMainBuilding = async () => {
@@ -196,17 +141,8 @@ const UserManagement = () => {
       toast.success('Main building assigned');
       setMainBuildingDialogOpen(false);
       fetchData();
-    } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to assign building');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const openTagsDialog = (user) => {
-    setSelectedUser(user);
-    setSelectedTags(user.tags || []);
-    setTagsDialogOpen(true);
+    } catch (error) { toast.error(error.response?.data?.detail || 'Failed to assign building'); }
+    finally { setSubmitting(false); }
   };
 
   const handleUpdateTags = async () => {
@@ -217,30 +153,39 @@ const UserManagement = () => {
       toast.success('Tags updated');
       setTagsDialogOpen(false);
       fetchData();
-    } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to update tags');
-    } finally {
-      setSubmitting(false);
-    }
+    } catch (error) { toast.error(error.response?.data?.detail || 'Failed to update tags'); }
+    finally { setSubmitting(false); }
   };
 
   const resetForm = () => {
     setEditingUser(null);
     setFormData({
-      email: '', password: '', first_name: '', last_name: '',
+      email: '', password: 'Changeme1', first_name: '', last_name: '',
       company: 'Cebuana Lhuillier', role: 'user',
       assigned_buildings: [], main_building: null, tags: []
     });
   };
 
+  const downloadTemplate = async () => {
+    try {
+      const response = await templatesAPI.downloadUsers();
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const a = document.createElement('a'); a.href = url; a.download = 'users_template.csv'; a.click();
+      window.URL.revokeObjectURL(url);
+    } catch { toast.error('Failed to download template'); }
+  };
+
   const filteredUsers = users.filter(user => {
-    const matchesSearch = 
-      user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch = user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.last_name.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesRole = roleFilter === 'all' || user.role === roleFilter;
     return matchesSearch && matchesRole;
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedUsers = filteredUsers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const getRoleBadgeColor = (role) => {
     switch (role) {
@@ -251,18 +196,6 @@ const UserManagement = () => {
   };
 
   const getBuildingName = (id) => buildings.find(b => b.id === id)?.name || '-';
-
-  const downloadTemplate = async () => {
-    try {
-      const response = await templatesAPI.downloadUsers();
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const a = document.createElement('a');
-      a.href = url; a.download = 'users_template.csv'; a.click();
-      window.URL.revokeObjectURL(url);
-    } catch {
-      toast.error('Failed to download template');
-    }
-  };
 
   if (loading) {
     return (
@@ -283,14 +216,12 @@ const UserManagement = () => {
         <div className="flex gap-2">
           <Dialog open={uploadDialogOpen} onOpenChange={setUploadDialogOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline" data-testid="bulk-upload-btn">
-                <Upload className="w-4 h-4 mr-2" /> Bulk Upload
-              </Button>
+              <Button variant="outline" data-testid="bulk-upload-btn"><Upload className="w-4 h-4 mr-2" /> Bulk Upload</Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Bulk Upload Users</DialogTitle></DialogHeader>
               <div className="space-y-4 mt-4">
-                <p className="text-xs text-gray-500">Upload a CSV or Excel file with columns: email, first_name, last_name, company, role. Download the template for the correct format.</p>
+                <p className="text-xs text-gray-500">Upload a CSV or Excel file with columns: email, first_name, last_name, company, role.</p>
                 <div className="border-2 border-dashed border-gray-200 rounded-lg p-6 text-center">
                   <FileSpreadsheet className="w-12 h-12 mx-auto text-gray-400 mb-3" />
                   <p className="text-sm text-gray-500 mb-2">Upload CSV or Excel file</p>
@@ -311,40 +242,25 @@ const UserManagement = () => {
               </div>
             </DialogContent>
           </Dialog>
-          
           <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
             <DialogTrigger asChild>
-              <Button className="bg-[#08263e] hover:bg-[#051a2d] text-white" data-testid="add-user-btn">
-                <Plus className="w-4 h-4 mr-2" /> Add User
-              </Button>
+              <Button className="bg-[#08263e] hover:bg-[#051a2d] text-white" data-testid="add-user-btn"><Plus className="w-4 h-4 mr-2" /> Add User</Button>
             </DialogTrigger>
             <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
               <DialogHeader><DialogTitle>{editingUser ? 'Edit User' : 'Add New User'}</DialogTitle></DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4 mt-4">
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>First Name *</Label>
-                    <Input value={formData.first_name} onChange={(e) => setFormData({ ...formData, first_name: e.target.value })} required data-testid="user-firstname-input" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Last Name *</Label>
-                    <Input value={formData.last_name} onChange={(e) => setFormData({ ...formData, last_name: e.target.value })} required data-testid="user-lastname-input" />
-                  </div>
+                  <div className="space-y-2"><Label>First Name *</Label><Input value={formData.first_name} onChange={(e) => setFormData({ ...formData, first_name: e.target.value })} required data-testid="user-firstname-input" /></div>
+                  <div className="space-y-2"><Label>Last Name *</Label><Input value={formData.last_name} onChange={(e) => setFormData({ ...formData, last_name: e.target.value })} required data-testid="user-lastname-input" /></div>
                 </div>
-                <div className="space-y-2">
-                  <Label>Email *</Label>
-                  <Input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} required data-testid="user-email-input" />
-                </div>
+                <div className="space-y-2"><Label>Email *</Label><Input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} required data-testid="user-email-input" /></div>
                 {!editingUser && (
                   <div className="space-y-2">
                     <Label className="flex items-center gap-1.5">Temporary Password * <HelpTip text="This is a one-time password. The user will be prompted to create their own password on first login." /></Label>
                     <Input type="text" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} required data-testid="user-password-input" />
                   </div>
                 )}
-                <div className="space-y-2">
-                  <Label>Company</Label>
-                  <Input value={formData.company} onChange={(e) => setFormData({ ...formData, company: e.target.value })} data-testid="user-company-input" />
-                </div>
+                <div className="space-y-2"><Label>Company</Label><Input value={formData.company} onChange={(e) => setFormData({ ...formData, company: e.target.value })} data-testid="user-company-input" /></div>
                 <div className="space-y-2">
                   <Label>Role *</Label>
                   <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
@@ -371,15 +287,9 @@ const UserManagement = () => {
                   <div className="flex gap-3">
                     {AVAILABLE_TAGS.map(tag => (
                       <label key={tag} className="flex items-center gap-2 cursor-pointer">
-                        <Checkbox
-                          checked={formData.tags.includes(tag)}
-                          onCheckedChange={(checked) => {
-                            setFormData(prev => ({
-                              ...prev,
-                              tags: checked ? [...prev.tags, tag] : prev.tags.filter(t => t !== tag)
-                            }));
-                          }}
-                        />
+                        <Checkbox checked={formData.tags.includes(tag)} onCheckedChange={(checked) => {
+                          setFormData(prev => ({ ...prev, tags: checked ? [...prev.tags, tag] : prev.tags.filter(t => t !== tag) }));
+                        }} />
                         <span className="text-sm capitalize">{tag.replace('_', ' ')}</span>
                       </label>
                     ))}
@@ -390,9 +300,7 @@ const UserManagement = () => {
                     <Label>Assigned Buildings</Label>
                     <Select value={formData.assigned_buildings[0] || ''} onValueChange={(value) => setFormData({ ...formData, assigned_buildings: [value] })}>
                       <SelectTrigger><SelectValue placeholder="Select building" /></SelectTrigger>
-                      <SelectContent>
-                        {buildings.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-                      </SelectContent>
+                      <SelectContent>{buildings.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                 )}
@@ -418,7 +326,7 @@ const UserManagement = () => {
             </div>
             <Select value={roleFilter} onValueChange={setRoleFilter}>
               <SelectTrigger className="w-full md:w-48" data-testid="role-filter">
-                <Filter className="w-4 h-4 mr-2" /><SelectValue placeholder="Filter by role" />
+                <Filter className="w-4 h-4 mr-2 text-gray-500" /><SelectValue placeholder="Filter by role" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Roles</SelectItem>
@@ -447,82 +355,54 @@ const UserManagement = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredUsers.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8 text-gray-500">No users found</TableCell>
-                </TableRow>
+              {paginatedUsers.length === 0 ? (
+                <TableRow><TableCell colSpan={7} className="text-center py-8 text-gray-500">No users found</TableCell></TableRow>
               ) : (
-                filteredUsers.map((user) => (
+                paginatedUsers.map((user) => (
                   <TableRow key={user.id} data-testid={`user-row-${user.id}`} className={user.is_blocked ? 'bg-red-50/50' : ''}>
                     <TableCell className="font-medium">{user.first_name} {user.last_name}</TableCell>
                     <TableCell className="text-sm">{user.email}</TableCell>
-                    <TableCell>
-                      <Badge className={getRoleBadgeColor(user.role)}>{user.role}</Badge>
-                    </TableCell>
+                    <TableCell><Badge className={getRoleBadgeColor(user.role)}>{user.role}</Badge></TableCell>
                     <TableCell>
                       {user.main_building ? (
-                        <Badge variant="outline" className="text-xs">
-                          <Building2 className="w-3 h-3 mr-1" />
-                          {getBuildingName(user.main_building)}
-                        </Badge>
-                      ) : (
-                        <span className="text-xs text-gray-400">Not set</span>
-                      )}
+                        <Badge variant="outline" className="text-xs"><Building2 className="w-3 h-3 mr-1" />{getBuildingName(user.main_building)}</Badge>
+                      ) : (<span className="text-xs text-gray-400">Not set</span>)}
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-1">
                         {(user.tags || []).map(tag => (
-                          <Badge key={tag} className="bg-amber-100 text-amber-800 text-xs capitalize">
-                            <Star className="w-3 h-3 mr-0.5" />
-                            {tag.replace('_', ' ')}
-                          </Badge>
+                          <Badge key={tag} className="bg-amber-100 text-amber-800 text-xs capitalize"><Star className="w-3 h-3 mr-0.5" />{tag.replace('_', ' ')}</Badge>
                         ))}
                         {(!user.tags || user.tags.length === 0) && <span className="text-xs text-gray-400">-</span>}
                       </div>
                     </TableCell>
                     <TableCell>
                       {user.is_blocked ? (
-                        <Badge className="bg-red-100 text-red-800" data-testid={`blocked-badge-${user.id}`}>
-                          <ShieldOff className="w-3 h-3 mr-1" /> Blocked
-                        </Badge>
-                      ) : (
-                        <Badge className="bg-green-100 text-green-800">
-                          <ShieldCheck className="w-3 h-3 mr-1" /> Active
-                        </Badge>
-                      )}
+                        <Badge className="bg-red-100 text-red-800" data-testid={`blocked-badge-${user.id}`}><ShieldOff className="w-3 h-3 mr-1" /> Blocked</Badge>
+                      ) : (<Badge className="bg-green-100 text-green-800"><ShieldCheck className="w-3 h-3 mr-1" /> Active</Badge>)}
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm" data-testid={`user-actions-${user.id}`}>
-                            <MoreHorizontal className="w-4 h-4" />
-                          </Button>
+                          <Button variant="ghost" size="sm" data-testid={`user-actions-${user.id}`}><MoreHorizontal className="w-4 h-4" /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleEdit(user)}>
-                            <Edit className="w-4 h-4 mr-2" /> Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => openMainBuildingDialog(user)}>
+                          <DropdownMenuItem onClick={() => handleEdit(user)}><Edit className="w-4 h-4 mr-2" /> Edit</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => { setSelectedUser(user); setSelectedMainBuilding(user.main_building || ''); setMainBuildingDialogOpen(true); }}>
                             <Building2 className="w-4 h-4 mr-2" /> Set Main Building
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => openTagsDialog(user)}>
+                          <DropdownMenuItem onClick={() => { setSelectedUser(user); setSelectedTags(user.tags || []); setTagsDialogOpen(true); }}>
                             <Tag className="w-4 h-4 mr-2" /> Manage Tags
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => openResetPasswordDialog(user)} data-testid={`reset-password-${user.id}`}>
+                          <DropdownMenuItem onClick={() => { setSelectedUser(user); setResetPassword('Changeme1'); setResetPasswordDialogOpen(true); }} data-testid={`reset-password-${user.id}`}>
                             <KeyRound className="w-4 h-4 mr-2" /> Reset Password
                           </DropdownMenuItem>
                           {user.role !== 'admin' && (
                             <DropdownMenuItem onClick={() => handleToggleBlock(user)} data-testid={`toggle-block-${user.id}`}>
-                              {user.is_blocked ? (
-                                <><ShieldCheck className="w-4 h-4 mr-2 text-green-600" /><span className="text-green-600">Unblock</span></>
-                              ) : (
-                                <><ShieldOff className="w-4 h-4 mr-2 text-orange-600" /><span className="text-orange-600">Block</span></>
-                              )}
+                              {user.is_blocked ? (<><ShieldCheck className="w-4 h-4 mr-2 text-green-600" /><span className="text-green-600">Unblock</span></>) : (<><ShieldOff className="w-4 h-4 mr-2 text-orange-600" /><span className="text-orange-600">Block</span></>)}
                             </DropdownMenuItem>
                           )}
-                          <DropdownMenuItem onClick={() => handleDelete(user.id)} className="text-red-600">
-                            <Trash2 className="w-4 h-4 mr-2" /> Delete
-                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDelete(user.id)} className="text-red-600"><Trash2 className="w-4 h-4 mr-2" /> Delete</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -531,6 +411,39 @@ const UserManagement = () => {
               )}
             </TableBody>
           </Table>
+
+          {/* Pagination */}
+          {filteredUsers.length > PAGE_SIZE && (
+            <div className="flex items-center justify-between px-4 py-3 border-t" data-testid="user-pagination">
+              <p className="text-sm text-gray-500">
+                Showing {(safePage - 1) * PAGE_SIZE + 1}-{Math.min(safePage * PAGE_SIZE, filteredUsers.length)} of {filteredUsers.length} users
+              </p>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={safePage <= 1} data-testid="prev-page-btn">
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter(p => p === 1 || p === totalPages || Math.abs(p - safePage) <= 1)
+                  .reduce((acc, p, i, arr) => {
+                    if (i > 0 && p - arr[i - 1] > 1) acc.push('...');
+                    acc.push(p);
+                    return acc;
+                  }, [])
+                  .map((item, i) => item === '...' ? (
+                    <span key={`ellipsis-${i}`} className="px-1 text-gray-400">...</span>
+                  ) : (
+                    <Button key={item} variant={item === safePage ? 'default' : 'outline'} size="sm"
+                      className={item === safePage ? 'bg-[#08263e] text-white hover:bg-[#051a2d]' : ''}
+                      onClick={() => setCurrentPage(item)} data-testid={`page-${item}`}>
+                      {item}
+                    </Button>
+                  ))}
+                <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages} data-testid="next-page-btn">
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -540,9 +453,7 @@ const UserManagement = () => {
           <DialogHeader><DialogTitle>Set Main Building</DialogTitle></DialogHeader>
           {selectedUser && (
             <div className="space-y-4 mt-2">
-              <p className="text-sm text-gray-500">
-                Assign a main building for <strong>{selectedUser.first_name} {selectedUser.last_name}</strong>
-              </p>
+              <p className="text-sm text-gray-500">Assign a main building for <strong>{selectedUser.first_name} {selectedUser.last_name}</strong></p>
               <Select value={selectedMainBuilding || 'none'} onValueChange={setSelectedMainBuilding}>
                 <SelectTrigger data-testid="main-building-select"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -567,18 +478,13 @@ const UserManagement = () => {
           <DialogHeader><DialogTitle>Manage User Tags</DialogTitle></DialogHeader>
           {selectedUser && (
             <div className="space-y-4 mt-2">
-              <p className="text-sm text-gray-500">
-                Set tags for <strong>{selectedUser.first_name} {selectedUser.last_name}</strong>
-              </p>
+              <p className="text-sm text-gray-500">Set tags for <strong>{selectedUser.first_name} {selectedUser.last_name}</strong></p>
               <div className="space-y-3">
                 {AVAILABLE_TAGS.map(tag => (
                   <label key={tag} className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
-                    <Checkbox
-                      checked={selectedTags.includes(tag)}
-                      onCheckedChange={(checked) => {
-                        setSelectedTags(prev => checked ? [...prev, tag] : prev.filter(t => t !== tag));
-                      }}
-                    />
+                    <Checkbox checked={selectedTags.includes(tag)} onCheckedChange={(checked) => {
+                      setSelectedTags(prev => checked ? [...prev, tag] : prev.filter(t => t !== tag));
+                    }} />
                     <div>
                       <p className="text-sm font-medium capitalize">{tag.replace('_', ' ')}</p>
                       <p className="text-xs text-gray-500">
@@ -606,9 +512,7 @@ const UserManagement = () => {
           <DialogHeader><DialogTitle>Reset Password</DialogTitle></DialogHeader>
           {selectedUser && (
             <div className="space-y-4 mt-2">
-              <p className="text-sm text-gray-500">
-                Set a new temporary password for <strong>{selectedUser.first_name} {selectedUser.last_name}</strong>
-              </p>
+              <p className="text-sm text-gray-500">Set a new temporary password for <strong>{selectedUser.first_name} {selectedUser.last_name}</strong></p>
               <div className="space-y-2">
                 <Label>New Temporary Password</Label>
                 <Input type="text" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} data-testid="reset-password-input" />
