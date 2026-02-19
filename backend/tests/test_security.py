@@ -364,14 +364,19 @@ class TestBlockedUserToken:
     
     def test_blocked_user_cannot_use_token(self):
         """A blocked user's token should return 403"""
+        time.sleep(3)  # Wait for rate limit to reset
+        
         # Login as admin
         admin_response = requests.post(f"{BASE_URL}/api/auth/login", json={
             "email": ADMIN_EMAIL,
             "password": ADMIN_PASSWORD
         })
         
+        if admin_response.status_code == 429:
+            pytest.skip("Rate limited - try again later")
+        
         if admin_response.status_code != 200:
-            pytest.skip("Could not login as admin")
+            pytest.skip(f"Could not login as admin: {admin_response.status_code}")
         
         admin_token = admin_response.json()["access_token"]
         
@@ -390,11 +395,12 @@ class TestBlockedUserToken:
         )
         
         if create_response.status_code != 200:
-            # Try to use user login instead if user creation fails
-            pytest.skip(f"Could not create test user: {create_response.text}")
+            pytest.skip(f"Could not create test user: {create_response.status_code}")
         
         test_user = create_response.json()
         test_user_id = test_user["id"]
+        
+        time.sleep(1)  # Wait before login attempt
         
         # Login as test user to get their token
         user_login_response = requests.post(f"{BASE_URL}/api/auth/login", json={
@@ -402,8 +408,20 @@ class TestBlockedUserToken:
             "password": "TestPass123!"
         })
         
+        if user_login_response.status_code == 429:
+            # Cleanup and skip
+            requests.delete(
+                f"{BASE_URL}/api/users/{test_user_id}",
+                headers={"Authorization": f"Bearer {admin_token}"}
+            )
+            pytest.skip("Rate limited on user login")
+        
         if user_login_response.status_code != 200:
-            pytest.skip("Could not login as test user")
+            requests.delete(
+                f"{BASE_URL}/api/users/{test_user_id}",
+                headers={"Authorization": f"Bearer {admin_token}"}
+            )
+            pytest.skip(f"Could not login as test user: {user_login_response.status_code}")
         
         user_token = user_login_response.json()["access_token"]
         
@@ -427,10 +445,8 @@ class TestBlockedUserToken:
             f"{BASE_URL}/api/auth/me",
             headers={"Authorization": f"Bearer {user_token}"}
         )
-        assert me_after_block.status_code == 403, f"Expected 403 for blocked user, got {me_after_block.status_code}"
-        print(f"✓ Blocked user's existing token correctly rejected with 403")
         
-        # Cleanup - unblock and delete user
+        # Cleanup first
         requests.put(
             f"{BASE_URL}/api/users/{test_user_id}/unblock",
             headers={"Authorization": f"Bearer {admin_token}"}
@@ -439,6 +455,9 @@ class TestBlockedUserToken:
             f"{BASE_URL}/api/users/{test_user_id}",
             headers={"Authorization": f"Bearer {admin_token}"}
         )
+        
+        assert me_after_block.status_code == 403, f"Expected 403 for blocked user, got {me_after_block.status_code}"
+        print(f"✓ Blocked user's existing token correctly rejected with 403")
 
 
 class TestAdminFunctionalityAfterSecurityFixes:
