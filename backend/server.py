@@ -1351,6 +1351,34 @@ async def confirm_reservation_with_photo(
         raise HTTPException(status_code=404, detail="Reservation not found")
     return {"message": "Reservation confirmed"}
 
+# ====================== QR SCAN LOOKUP ======================
+@api_router.get("/scan/{qr_token}")
+async def scan_qr_lookup(qr_token: str):
+    """Public endpoint for QR code scan — returns reservation details by qr_token."""
+    reservation = await db.reservations.find_one({"qr_token": qr_token}, {"_id": 0})
+    if not reservation:
+        raise HTTPException(status_code=404, detail="Reservation not found")
+    
+    slot = await db.parking_slots.find_one({"id": reservation["slot_id"]}, {"_id": 0})
+    floor = await db.floors.find_one({"id": reservation.get("floor_id")}, {"_id": 0})
+    building = await db.buildings.find_one({"id": reservation["building_id"]}, {"_id": 0})
+    vehicle = await db.vehicles.find_one({"id": reservation["vehicle_id"]}, {"_id": 0})
+    user = await db.users.find_one({"id": reservation["user_id"]}, {"_id": 0, "password": 0})
+    
+    return {
+        "reservation_id": reservation["id"],
+        "date": reservation["date"],
+        "start_time": reservation["start_time"],
+        "end_time": reservation["end_time"],
+        "status": reservation["status"],
+        "slot_label": slot["label"] if slot else None,
+        "floor_label": floor["label"] if floor else None,
+        "building_name": building["name"] if building else None,
+        "vehicle_plate": vehicle["plate_number"] if vehicle else None,
+        "user_name": f"{user['first_name']} {user['last_name']}" if user else None,
+        "no_show_reported": reservation.get("no_show_reported", False),
+    }
+
 # ====================== NO-SHOW REPORTING ======================
 @api_router.post("/attendant/reservations/{reservation_id}/report-no-show")
 async def report_no_show(reservation_id: str, current_user: dict = Depends(require_attendant)):
