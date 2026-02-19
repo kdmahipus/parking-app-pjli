@@ -274,7 +274,7 @@ const UserDashboard = () => {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-white/70 text-sm">Active Bookings</p>
+                  <p className="text-white/70 text-sm flex items-center gap-1">Active Bookings <HelpTip text="Pending and confirmed reservations" side="bottom" /></p>
                   <p className="text-3xl font-bold">{activeReservations.length}</p>
                 </div>
                 <Calendar className="w-8 h-8 text-[#ec474e]" />
@@ -298,7 +298,7 @@ const UserDashboard = () => {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-gray-500 text-sm">Buildings</p>
+                  <p className="text-gray-500 text-sm flex items-center gap-1">Buildings <HelpTip text="Buildings available in your zone for parking" /></p>
                   <p className="text-3xl font-bold text-[#08263e]">{buildings.length}</p>
                 </div>
                 <Building2 className="w-8 h-8 text-[#08263e]" />
