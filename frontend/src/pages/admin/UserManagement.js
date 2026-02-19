@@ -503,6 +503,9 @@ const UserManagement = () => {
                           <DropdownMenuItem onClick={() => openTagsDialog(user)}>
                             <Tag className="w-4 h-4 mr-2" /> Manage Tags
                           </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openResetPasswordDialog(user)} data-testid={`reset-password-${user.id}`}>
+                            <KeyRound className="w-4 h-4 mr-2" /> Reset Password
+                          </DropdownMenuItem>
                           {user.role !== 'admin' && (
                             <DropdownMenuItem onClick={() => handleToggleBlock(user)} data-testid={`toggle-block-${user.id}`}>
                               {user.is_blocked ? (
