@@ -552,8 +552,15 @@ async def get_me(current_user: dict = Depends(get_current_user)):
 
 @api_router.post("/auth/logout")
 async def logout(request: Request):
-    # Revoke the current session
+    # Revoke the current session - check both cookie and Authorization header
     token = request.cookies.get(COOKIE_NAME)
+    
+    # Also check Authorization header for Bearer token
+    if not token:
+        auth_header = request.headers.get("authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:]
+    
     if token:
         try:
             payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
