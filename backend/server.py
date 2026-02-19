@@ -521,6 +521,7 @@ async def get_users(current_user: dict = Depends(require_admin)):
         main_building=u.get("main_building"),
         tags=u.get("tags", []),
         is_blocked=u.get("is_blocked", False),
+        must_change_password=u.get("must_change_password", False),
         created_at=u["created_at"]
     ) for u in users]
 
