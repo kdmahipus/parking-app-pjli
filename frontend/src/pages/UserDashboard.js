@@ -149,7 +149,7 @@ const UserDashboard = () => {
             <img 
               src="/cl-logo.png" 
               alt="Cebuana Lhuillier" 
-              className="h-8 w-auto"
+              className="h-8 w-auto brightness-0 invert"
             />
             <div className="hidden md:block">
               <p className="text-xs text-white/70">Welcome, {user?.first_name}</p>

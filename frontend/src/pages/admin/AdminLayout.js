@@ -71,7 +71,7 @@ const AdminLayout = ({ children }) => {
             <img 
               src="/cl-logo.png" 
               alt="Cebuana Lhuillier" 
-              className="h-10 w-auto"
+              className="h-10 w-auto brightness-0 invert"
             />
             <Button
               variant="ghost"
