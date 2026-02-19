@@ -597,6 +597,9 @@ class UpdateTagsRequest(BaseModel):
 
 @api_router.put("/users/{user_id}/tags")
 async def update_user_tags(user_id: str, data: UpdateTagsRequest, current_user: dict = Depends(require_admin)):
+    invalid = set(data.tags) - ALLOWED_TAGS
+    if invalid:
+        raise HTTPException(status_code=400, detail=f"Invalid tags: {invalid}. Allowed: {ALLOWED_TAGS}")
     user = await db.users.find_one({"id": user_id}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -689,7 +692,7 @@ async def bulk_upload_users(
                 await db.users.insert_one(user_doc)
                 created += 1
             except Exception as e:
-                errors.append(f"Row {idx}: {str(e)}")
+                errors.append(f"Row {idx}: processing error")
         
         return {
             "message": "Bulk upload complete",
@@ -697,8 +700,10 @@ async def bulk_upload_users(
             "skipped": skipped,
             "errors": errors[:10]
         }
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=400, detail="Failed to process upload file. Ensure it is a valid CSV or Excel file.")
 
 # ====================== VEHICLE MANAGEMENT ======================
 @api_router.get("/vehicles", response_model=List[VehicleResponse])
@@ -889,18 +894,21 @@ async def upload_floor_layout(floor_id: str, file: UploadFile = File(...), curre
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="File must be an image")
     
+    ext = file.filename.rsplit('.', 1)[-1].lower() if '.' in file.filename else ''
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise HTTPException(status_code=400, detail=f"Allowed formats: {', '.join(ALLOWED_IMAGE_EXTENSIONS)}")
+    
     content = await file.read()
     if len(content) > 10 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="File too large (max 10MB)")
     
-    ext = file.filename.split('.')[-1] if '.' in file.filename else 'png'
-    filename = f"floor_{floor_id}.{ext}"
-    filepath = UPLOAD_DIR / filename
+    safe_filename = f"floor_{re.sub(r'[^a-zA-Z0-9_-]', '', floor_id)}.{ext}"
+    filepath = UPLOAD_DIR / safe_filename
     
     with open(filepath, "wb") as f:
         f.write(content)
     
-    layout_url = f"/api/uploads/{filename}"
+    layout_url = f"/api/uploads/{safe_filename}"
     await db.floors.update_one({"id": floor_id}, {"$set": {"layout_image_url": layout_url}})
     
     return {"message": "Layout image uploaded", "layout_image_url": layout_url}
@@ -916,11 +924,19 @@ async def delete_floor_layout(floor_id: str, current_user: dict = Depends(requir
 
 @api_router.get("/uploads/{filename}")
 async def serve_upload(filename: str):
-    filepath = UPLOAD_DIR / filename
+    safe_name = re.sub(r'[^a-zA-Z0-9._-]', '', filename)
+    if not safe_name or '..' in safe_name:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    filepath = UPLOAD_DIR / safe_name
+    if not filepath.resolve().is_relative_to(UPLOAD_DIR.resolve()):
+        raise HTTPException(status_code=400, detail="Invalid filename")
     if not filepath.exists():
         raise HTTPException(status_code=404, detail="File not found")
     
-    ext = filename.split('.')[-1].lower()
+    ext = safe_name.rsplit('.', 1)[-1].lower() if '.' in safe_name else ''
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="File type not allowed")
+    
     content_types = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
     content_type = content_types.get(ext, "application/octet-stream")
     
@@ -1652,6 +1668,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
