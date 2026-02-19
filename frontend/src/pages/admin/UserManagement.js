@@ -594,6 +594,31 @@ const UserManagement = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Reset Password Dialog */}
+      <Dialog open={resetPasswordDialogOpen} onOpenChange={setResetPasswordDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Reset Password</DialogTitle></DialogHeader>
+          {selectedUser && (
+            <div className="space-y-4 mt-2">
+              <p className="text-sm text-gray-500">
+                Set a new temporary password for <strong>{selectedUser.first_name} {selectedUser.last_name}</strong>
+              </p>
+              <div className="space-y-2">
+                <Label>New Temporary Password</Label>
+                <Input type="text" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} data-testid="reset-password-input" />
+                <p className="text-xs text-gray-400">User will be required to change this on next login</p>
+              </div>
+              <div className="flex gap-3">
+                <Button variant="outline" className="flex-1" onClick={() => setResetPasswordDialogOpen(false)}>Cancel</Button>
+                <Button className="flex-1 bg-[#ec474e] hover:bg-[#d63a41] text-white" onClick={handleResetPassword} disabled={submitting || resetPassword.length < 8} data-testid="confirm-reset-password-btn">
+                  {submitting ? 'Resetting...' : 'Reset Password'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
