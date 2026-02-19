@@ -1829,7 +1829,8 @@ async def create_notification(user_id: str, title: str, message: str, notificati
         "read": False,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
-    await db.notifications.insert_one(notification)
+    result = await db.notifications.insert_one(notification)
+    logger.info(f"Created notification for user {user_id}: {title} (inserted_id: {result.inserted_id})")
 
 # ====================== AUTO NO-SHOW BACKGROUND TASK ======================
 async def auto_mark_no_shows():
