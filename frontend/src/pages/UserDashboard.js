@@ -310,8 +310,9 @@ const UserDashboard = () => {
             <CardContent className="p-4" onClick={() => hasVehicle ? navigate('/book') : setVehicleDialogOpen(true)}>
               <div className="flex items-center justify-between" data-testid="quick-book-link">
                 <div>
-                  <p className={`text-sm ${hasVehicle ? 'text-white/80' : 'text-gray-500'}`}>
+                  <p className={`text-sm ${hasVehicle ? 'text-white/80' : 'text-gray-500'} flex items-center gap-1`}>
                     {hasVehicle ? 'Quick Book' : 'Setup Required'}
+                    <HelpTip text={hasVehicle ? 'Book a new parking spot' : 'Register a vehicle to start booking'} side="bottom" />
                   </p>
                   <p className={`text-lg font-bold ${hasVehicle ? 'text-white' : 'text-gray-600'}`}>
                     {hasVehicle ? 'Reserve Now' : 'Add Vehicle'}
