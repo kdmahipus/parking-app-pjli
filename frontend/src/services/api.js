@@ -135,4 +135,12 @@ export const siteContentAPI = {
   update: (data) => api.put('/admin/site-content', data)
 };
 
+// Notifications API
+export const notificationsAPI = {
+  getAll: () => api.get('/notifications'),
+  getUnreadCount: () => api.get('/notifications/unread-count'),
+  markAllRead: () => api.put('/notifications/read-all'),
+  markRead: (id) => api.put(`/notifications/${id}/read`)
+};
+
 export default api;
