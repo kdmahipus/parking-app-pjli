@@ -12,8 +12,7 @@ import {
   Plus, MapPinned, Trash2, Users, Edit,
   Building2, Search, X, UserCheck, Shield
 } from 'lucide-react';
-
-const ZoneManagement = () => {
+import { HelpTip } from '../../components/ui/help-tip';
   const [zones, setZones] = useState([]);
   const [users, setUsers] = useState([]);
   const [buildings, setBuildings] = useState([]);
