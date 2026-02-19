@@ -492,7 +492,19 @@ async def login(request: Request, credentials: UserLogin):
     if not user or not verify_password(credentials.password, user["password"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    token = create_access_token({"sub": user["id"], "role": user["role"]})
+    # Generate device fingerprint and session
+    fingerprint = generate_device_fingerprint(request)
+    session_id = str(uuid.uuid4())
+    await db.sessions.insert_one({
+        "id": session_id,
+        "user_id": user["id"],
+        "fingerprint": fingerprint,
+        "user_agent": request.headers.get("user-agent", ""),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "revoked": False
+    })
+    
+    token = create_access_token({"sub": user["id"], "role": user["role"], "fp": fingerprint, "sid": session_id})
     user_response = UserResponse(
         id=user["id"],
         email=user["email"],
@@ -512,21 +524,30 @@ async def login(request: Request, credentials: UserLogin):
     set_auth_cookie(response, token)
     return response
 
-@api_router.get("/auth/me", response_model=UserResponse)
+# VULN 3 fix: Minimal response model for /auth/me — no email/PII
+class AuthMeResponse(BaseModel):
+    id: str
+    first_name: str
+    last_name: str
+    role: UserRole
+    assigned_buildings: List[str] = []
+    main_building: Optional[str] = None
+    tags: List[str] = []
+    is_blocked: bool = False
+    must_change_password: bool = False
+
+@api_router.get("/auth/me", response_model=AuthMeResponse)
 async def get_me(current_user: dict = Depends(get_current_user)):
-    return UserResponse(
+    return AuthMeResponse(
         id=current_user["id"],
-        email=current_user["email"],
         first_name=current_user["first_name"],
         last_name=current_user["last_name"],
-        company=current_user.get("company"),
         role=current_user["role"],
         assigned_buildings=current_user.get("assigned_buildings", []),
         main_building=current_user.get("main_building"),
         tags=current_user.get("tags", []),
         is_blocked=current_user.get("is_blocked", False),
         must_change_password=current_user.get("must_change_password", False),
-        created_at=current_user["created_at"]
     )
 
 @api_router.post("/auth/logout")
