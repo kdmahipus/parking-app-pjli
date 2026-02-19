@@ -1837,6 +1837,44 @@ async def download_zones_template(current_user: dict = Depends(require_admin)):
     csv_content = "zone_name,building_names\nMetro Manila Zone,\"CL Tower Makati,Main Office\"\nVisayas Zone,\"Cebu Branch,Iloilo Branch\"\n"
     return Response(content=csv_content, media_type="text/csv", headers={"Content-Disposition": "attachment; filename=zones_template.csv"})
 
+# ====================== SITE CONTENT MANAGEMENT ======================
+class SiteContentUpdate(BaseModel):
+    heading_line1: Optional[str] = None
+    heading_highlight: Optional[str] = None
+    heading_line3: Optional[str] = None
+    description: Optional[str] = None
+    badge1_text: Optional[str] = None
+    badge2_text: Optional[str] = None
+    announcement: Optional[str] = None
+
+@api_router.get("/site-content")
+async def get_site_content():
+    content = await db.site_content.find_one({"key": "login_page"}, {"_id": 0})
+    if not content:
+        return {
+            "heading_line1": "Reserve Your",
+            "heading_highlight": "Parking Spot",
+            "heading_line3": "with Ease",
+            "description": "Seamlessly book, manage, and track your parking reservations across all Cebuana Lhuillier buildings.",
+            "badge1_text": "Multiple Buildings",
+            "badge2_text": "Secure Access",
+            "announcement": ""
+        }
+    return {k: v for k, v in content.items() if k != "key"}
+
+@api_router.put("/admin/site-content")
+async def update_site_content(data: SiteContentUpdate, current_user: dict = Depends(require_admin)):
+    update_data = {k: v for k, v in data.dict().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    update_data["key"] = "login_page"
+    await db.site_content.update_one(
+        {"key": "login_page"},
+        {"$set": update_data},
+        upsert=True
+    )
+    return {"message": "Site content updated"}
+
 # ====================== ROOT ======================
 @api_router.get("/")
 async def root():
