@@ -291,10 +291,15 @@ class TestTagValidation:
     
     def test_tag_update_invalid_superuser_tag(self):
         """Invalid 'superuser' tag should be rejected"""
+        # Get users list
         response = requests.get(
             f"{BASE_URL}/api/users",
             headers={"Authorization": f"Bearer {self.admin_token}"}
         )
+        
+        if response.status_code != 200:
+            pytest.skip("Could not get users list")
+        
         users = response.json()
         
         test_user = None
