@@ -286,6 +286,11 @@ def create_access_token(data: dict) -> str:
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
+def generate_device_fingerprint(request: Request) -> str:
+    """Generate a fingerprint from the request's User-Agent to bind sessions to a device."""
+    ua = request.headers.get("user-agent", "unknown")
+    return hashlib.sha256(ua.encode()).hexdigest()[:16]
+
 COOKIE_NAME = "access_token"
 COOKIE_MAX_AGE = JWT_EXPIRATION_HOURS * 3600
 IS_SECURE = True  # Always true for production HTTPS
@@ -319,8 +324,22 @@ async def get_current_user(request: Request, credentials: HTTPAuthorizationCrede
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         user_id = payload.get("sub")
+        session_id = payload.get("sid")
         if not user_id:
             raise HTTPException(status_code=401, detail="Invalid token")
+        
+        # Validate device fingerprint
+        token_fp = payload.get("fp")
+        if token_fp:
+            current_fp = generate_device_fingerprint(request)
+            if token_fp != current_fp:
+                raise HTTPException(status_code=401, detail="Session invalid: device mismatch")
+        
+        # Validate session is still active (allows server-side revocation)
+        if session_id:
+            session = await db.sessions.find_one({"id": session_id, "user_id": user_id, "revoked": {"$ne": True}})
+            if not session:
+                raise HTTPException(status_code=401, detail="Session has been revoked")
         
         user = await db.users.find_one({"id": user_id}, {"_id": 0, "password": 0})
         if not user:
