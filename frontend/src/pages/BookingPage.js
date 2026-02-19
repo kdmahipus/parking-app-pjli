@@ -292,7 +292,7 @@ const BookingPage = () => {
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <img src="/cl-logo.png" alt="Cebuana Lhuillier" className="h-8 w-auto" />
+          <img src="/cl-logo.png" alt="Cebuana Lhuillier" className="h-8 w-auto brightness-0 invert" />
           <div className="hidden md:block">
             <p className="text-xs text-white/70">Book Parking</p>
           </div>
