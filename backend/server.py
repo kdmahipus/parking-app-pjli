@@ -1549,9 +1549,20 @@ async def get_parking_config(building_id: str, current_user: dict = Depends(get_
             release_time="06:00",
             default_start_time="08:00",
             default_end_time="18:00",
-            booking_window_days=7
+            booking_window_days=7,
+            no_show_release_enabled=False,
+            no_show_release_minutes=30
         )
-    return ParkingConfigResponse(**config)
+    return ParkingConfigResponse(**{
+        "id": config.get("id", "default"),
+        "building_id": config.get("building_id", building_id),
+        "release_time": config.get("release_time", "06:00"),
+        "default_start_time": config.get("default_start_time", "08:00"),
+        "default_end_time": config.get("default_end_time", "18:00"),
+        "booking_window_days": config.get("booking_window_days", 7),
+        "no_show_release_enabled": config.get("no_show_release_enabled", False),
+        "no_show_release_minutes": config.get("no_show_release_minutes", 30)
+    })
 
 @api_router.post("/parking-config", response_model=ParkingConfigResponse)
 async def save_parking_config(config: ParkingConfigCreate, current_user: dict = Depends(require_admin)):
