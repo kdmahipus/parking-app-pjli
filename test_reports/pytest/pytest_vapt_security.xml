@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="7" skipped="0" tests="9" time="1.439" timestamp="2026-02-19T13:59:43.860666+00:00" hostname="agent-env-87c7d324-40c2-48ed-9a98-f3206f1825c3"><testcase classname="tests.test_vapt_security_fixes.TestSessionSecurity" name="test_login_creates_session_with_fingerprint" time="0.253" /><testcase classname="tests.test_vapt_security_fixes.TestSessionSecurity" name="test_auth_me_returns_data_without_email" time="0.268"><failure message="AssertionError: GET /auth/me failed: {&quot;detail&quot;:&quot;Not authenticated&quot;}&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_vapt_security_fixes.py:63: in test_auth_me_returns_data_without_email
+    assert me_response.status_code == 200, f"GET /auth/me failed: {me_response.text}"
+E   AssertionError: GET /auth/me failed: {"detail":"Not authenticated"}
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestSessionSecurity" name="test_auth_me_with_different_user_agent_returns_401" time="0.228" /><testcase classname="tests.test_vapt_security_fixes.TestSessionSecurity" name="test_logout_revokes_session" time="0.268"><failure message="AssertionError: Should be able to access /auth/me before logout&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_vapt_security_fixes.py:134: in test_logout_revokes_session
+    assert me_before.status_code == 200, "Should be able to access /auth/me before logout"
+E   AssertionError: Should be able to access /auth/me before logout
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestSessionSecurity" name="test_auth_me_after_logout_returns_401_revoked" time="0.270"><failure message="AssertionError: Expected 401 for revoked session, got 200&#10;assert 200 == 401&#10; +  where 200 = &lt;Response [200]&gt;.status_code">tests/test_vapt_security_fixes.py:173: in test_auth_me_after_logout_returns_401_revoked
+    assert me_response.status_code == 401, f"Expected 401 for revoked session, got {me_response.status_code}"
+E   AssertionError: Expected 401 for revoked session, got 200
+E   assert 200 == 401
+E    +  where 200 = &lt;Response [200]&gt;.status_code</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestSessionSecurity" name="test_login_response_includes_email_for_frontend" time="0.002"><failure message="AssertionError: Login failed: {&quot;error&quot;:&quot;Rate limit exceeded: 5 per 1 minute&quot;}&#10;assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code">tests/test_vapt_security_fixes.py:190: in test_login_response_includes_email_for_frontend
+    assert response.status_code == 200, f"Login failed: {response.text}"
+E   AssertionError: Login failed: {"error":"Rate limit exceeded: 5 per 1 minute"}
+E   assert 429 == 200
+E    +  where 429 = &lt;Response [429]&gt;.status_code</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestAuthMeMinimalResponse" name="test_auth_me_response_structure" time="0.002"><failure message="assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code">tests/test_vapt_security_fixes.py:218: in test_auth_me_response_structure
+    assert login_response.status_code == 200
+E   assert 429 == 200
+E    +  where 429 = &lt;Response [429]&gt;.status_code</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestExistingFlowsStillWork" name="test_admin_can_access_dashboard" time="0.002"><failure message="assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code">tests/test_vapt_security_fixes.py:261: in test_admin_can_access_dashboard
+    assert login_response.status_code == 200
+E   assert 429 == 200
+E    +  where 429 = &lt;Response [429]&gt;.status_code</failure></testcase><testcase classname="tests.test_vapt_security_fixes.TestExistingFlowsStillWork" name="test_user_can_access_reservations" time="0.002"><failure message="assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code">tests/test_vapt_security_fixes.py:282: in test_user_can_access_reservations
+    assert login_response.status_code == 200
+E   assert 429 == 200
+E    +  where 429 = &lt;Response [429]&gt;.status_code</failure></testcase></testsuite></testsuites>
