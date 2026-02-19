@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { HelpTip } from '../../components/ui/help-tip';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
+const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
 const BuildingManagement = () => {
   const [buildings, setBuildings] = useState([]);

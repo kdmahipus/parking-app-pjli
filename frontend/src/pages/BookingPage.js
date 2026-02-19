@@ -20,7 +20,7 @@ import { format, addDays } from 'date-fns';
 import { cn } from '../lib/utils';
 import { HelpTip } from '../components/ui/help-tip';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
+const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
 const BookingPage = () => {
   const { user } = useAuth();
