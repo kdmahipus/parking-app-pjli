@@ -769,6 +769,7 @@ async def bulk_upload_users(
                     "main_building": None,
                     "tags": [],
                     "is_blocked": False,
+                    "must_change_password": True,
                     "created_at": datetime.now(timezone.utc).isoformat()
                 }
                 await db.users.insert_one(user_doc)
