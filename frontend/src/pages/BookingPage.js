@@ -520,7 +520,7 @@ const BookingPage = () => {
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2 text-amber-800">
                     <AlertTriangle className="w-5 h-5" />
-                    Reason for External Booking
+                    Reason for External Booking <HelpTip text="Required when booking in a building outside your main assignment." />
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
