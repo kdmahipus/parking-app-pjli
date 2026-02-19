@@ -23,6 +23,7 @@ import ParkingConfig from "./pages/admin/ParkingConfig";
 import Reports from "./pages/admin/Reports";
 import AttendantManagement from "./pages/admin/AttendantManagement";
 import AdminReservations from "./pages/admin/AdminReservations";
+import AdminSettings from "./pages/admin/AdminSettings";
 
 // Attendant Pages
 import AttendantDashboard from "./pages/attendant/AttendantDashboard";
@@ -187,6 +188,14 @@ function AppRoutes() {
         <ProtectedRoute allowedRoles={['admin']}>
           <AdminLayout>
             <AttendantManagement />
+          </AdminLayout>
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/admin/settings" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminLayout>
+            <AdminSettings />
           </AdminLayout>
         </ProtectedRoute>
       } />
