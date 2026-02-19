@@ -86,6 +86,20 @@ const UserDashboard = () => {
     }
   };
 
+  const handleViewQR = async (reservation) => {
+    setQrDialogOpen(true);
+    setQrData(null);
+    setQrLoading(true);
+    try {
+      const response = await reservationsAPI.getQRCode(reservation.id);
+      setQrData(response.data.qr_code);
+    } catch {
+      toast.error('Failed to load QR code');
+    } finally {
+      setQrLoading(false);
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate('/login');
