@@ -1729,18 +1729,34 @@ async def get_available_slots(
 @api_router.get("/attendant/daily-reservations")
 async def get_attendant_daily_reservations(
     date: Optional[str] = None,
+    building_id: Optional[str] = None,
     current_user: dict = Depends(require_attendant)
 ):
     if not date:
         date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     
     query = {"date": date}
-    if current_user["role"] == UserRole.ATTENDANT and current_user.get("assigned_buildings"):
-        query["building_id"] = {"$in": current_user["assigned_buildings"]}
+    assigned = current_user.get("assigned_buildings", [])
+    if current_user["role"] == UserRole.ATTENDANT and assigned:
+        if building_id and building_id in assigned:
+            query["building_id"] = building_id
+        else:
+            query["building_id"] = {"$in": assigned}
+    elif building_id:
+        query["building_id"] = building_id
     
     reservations = await db.reservations.find(query, {"_id": 0}).to_list(1000)
     
     return await batch_enrich_reservations(reservations)
+
+@api_router.get("/attendant/buildings")
+async def get_attendant_buildings(current_user: dict = Depends(require_attendant)):
+    assigned = current_user.get("assigned_buildings", [])
+    if assigned:
+        buildings = await db.buildings.find({"id": {"$in": assigned}}, {"_id": 0}).to_list(100)
+    else:
+        buildings = await db.buildings.find({}, {"_id": 0}).to_list(100)
+    return [{"id": b["id"], "name": b["name"]} for b in buildings]
 
 # ====================== AUTO NO-SHOW BACKGROUND TASK ======================
 async def auto_mark_no_shows():
