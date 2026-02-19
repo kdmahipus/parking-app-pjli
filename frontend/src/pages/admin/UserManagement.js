@@ -37,7 +37,7 @@ const UserManagement = () => {
 
   const [formData, setFormData] = useState({
     email: '',
-    password: '',
+    password: 'Changeme1',
     first_name: '',
     last_name: '',
     company: 'Cebuana Lhuillier',
