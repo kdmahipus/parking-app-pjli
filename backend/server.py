@@ -2031,17 +2031,10 @@ async def root():
 # Include the router in the main app
 app.include_router(api_router)
 
-cors_env = os.environ.get('CORS_ORIGINS', '*')
-cors_origins = [o.strip() for o in cors_env.split(',') if o.strip()]
-# Also include REACT_APP_BACKEND_URL if available
-react_url = os.environ.get('REACT_APP_BACKEND_URL', '')
-if react_url and react_url not in cors_origins:
-    cors_origins.append(react_url)
-
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=cors_origins,
+    allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
