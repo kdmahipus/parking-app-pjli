@@ -35,7 +35,7 @@ The application has a solid foundation with JWT authentication, bcrypt password 
 **Detail:** `allow_origins=["*"]` combined with `allow_credentials=True` allows any website to make authenticated cross-origin requests to the API, enabling CSRF-like attacks from malicious sites.
 
 **Recommendation:**
-- Restrict to the actual frontend domain: `CORS_ORIGINS="https://park-booking-2.preview.emergentagent.com"`
+- Restrict to the actual frontend domain: `CORS_ORIGINS="https://slot-booking-3.preview.emergentagent.com"`
 - In production, list only trusted origins
 
 ---
