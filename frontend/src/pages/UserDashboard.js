@@ -445,6 +445,32 @@ const UserDashboard = () => {
             </TabsContent>
 
             <TabsContent value="history">
+              {/* History Stats */}
+              {stats && (
+                <div className="grid grid-cols-5 gap-2 mb-4" data-testid="dashboard-history-stats">
+                  <div className="bg-[#08263e] text-white rounded-lg p-2 text-center">
+                    <p className="text-lg font-bold">{stats.total}</p>
+                    <p className="text-[9px] text-white/60 uppercase">Total</p>
+                  </div>
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-center">
+                    <p className="text-lg font-bold text-emerald-700">{stats.confirmed}</p>
+                    <p className="text-[9px] text-emerald-600 uppercase">Confirmed</p>
+                  </div>
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-2 text-center">
+                    <p className="text-lg font-bold text-blue-700">{stats.completed}</p>
+                    <p className="text-[9px] text-blue-600 uppercase">Completed</p>
+                  </div>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2 text-center">
+                    <p className="text-lg font-bold text-gray-600">{stats.cancelled}</p>
+                    <p className="text-[9px] text-gray-500 uppercase">Cancelled</p>
+                  </div>
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-2 text-center">
+                    <p className="text-lg font-bold text-red-600">{stats.no_show}</p>
+                    <p className="text-[9px] text-red-500 uppercase">No-Show</p>
+                  </div>
+                </div>
+              )}
+
               {pastReservations.length === 0 ? (
                 <Card className="border-dashed border-2 border-gray-200">
                   <CardContent className="p-8 text-center">
