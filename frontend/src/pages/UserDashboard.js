@@ -49,6 +49,8 @@ const UserDashboard = () => {
       setReservations(reservationsRes.data);
       setBuildings(buildingsRes.data);
 
+      reservationsAPI.getStats().then(res => setStats(res.data)).catch(() => {});
+
       const zoneData = zoneBuildingsRes.data;
       const hasZones = (zoneData.zones || []).length > 0;
       if (hasZones && (zoneData.building_ids || []).length > 0) {
