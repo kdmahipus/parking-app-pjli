@@ -10,11 +10,12 @@ const api = axios.create({
   withCredentials: true
 });
 
-// Handle auth errors
+// Handle auth errors - skip redirect for auth check endpoints
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const url = error.config?.url || '';
+    if (error.response?.status === 401 && !url.includes('/auth/me') && !url.includes('/auth/login') && !url.includes('/auth/register') && !url.includes('/auth/logout')) {
       window.location.href = '/login';
     }
     return Promise.reject(error);
