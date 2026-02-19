@@ -1445,6 +1445,20 @@ async def report_no_show(reservation_id: str, current_user: dict = Depends(requi
             "status": ReservationStatus.NO_SHOW
         }}
     )
+    
+    # Increment user no_show_count
+    await db.users.update_one({"id": reservation["user_id"]}, {"$inc": {"no_show_count": 1}})
+    
+    # Create notification for the user
+    building = await db.buildings.find_one({"id": reservation.get("building_id")}, {"_id": 0, "name": 1})
+    building_name = building["name"] if building else "Unknown"
+    await create_notification(
+        user_id=reservation["user_id"],
+        title="No-Show Reported",
+        message=f"Your reservation at {building_name} on {reservation['date']} ({reservation['start_time']} - {reservation['end_time']}) was marked as a no-show by the parking attendant.",
+        notification_type="no_show"
+    )
+    
     return {"message": "No-show reported", "reservation_id": reservation_id}
 
 # ====================== ZONE MANAGEMENT (REWORKED) ======================
