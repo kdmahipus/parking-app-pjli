@@ -46,7 +46,7 @@ const AdminDashboard = () => {
     }
   };
 
-  const COLORS = ['#08263e', '#ec474e', '#10B981', '#EF4444'];
+  const COLORS = ['#08263e', '#ec474e', '#518dca', '#10B981'];
 
   const pieData = stats ? [
     { name: 'Confirmed', value: stats.summary.confirmed },

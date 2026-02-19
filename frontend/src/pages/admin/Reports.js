@@ -113,7 +113,7 @@ const Reports = () => {
     a.click();
   };
 
-  const COLORS = ['#08263e', '#ec474e', '#EF4444'];
+  const COLORS = ['#08263e', '#ec474e', '#518dca'];
 
   const pieData = stats ? [
     { name: 'Confirmed', value: stats.summary.confirmed },
