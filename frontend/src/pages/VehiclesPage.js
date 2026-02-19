@@ -50,11 +50,11 @@ const VehiclesPage = () => {
     catch (error) { toast.error('Failed to delete vehicle'); }
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div></div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#08263e]"></div></div>;
 
   return (
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="vehicles-page">
-      <header className="bg-[#1a2b4a] text-white px-4 py-3 md:px-8">
+      <header className="bg-[#08263e] text-white px-4 py-3 md:px-8">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button variant="ghost" className="text-white hover:bg-white/20 p-2" onClick={() => navigate('/dashboard')}><ArrowLeft className="w-5 h-5" /></Button>
@@ -62,7 +62,7 @@ const VehiclesPage = () => {
             <div className="hidden md:block"><p className="text-xs text-white/70">My Vehicles</p></div>
           </div>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild><Button className="bg-[#d63031] text-white hover:bg-[#c0392b] rounded-full" data-testid="add-vehicle-btn"><Plus className="w-4 h-4 mr-2" />Add Vehicle</Button></DialogTrigger>
+            <DialogTrigger asChild><Button className="bg-[#ec474e] text-white hover:bg-[#d63a41] rounded-full" data-testid="add-vehicle-btn"><Plus className="w-4 h-4 mr-2" />Add Vehicle</Button></DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Add New Vehicle</DialogTitle></DialogHeader>
               <form onSubmit={handleAddVehicle} className="space-y-4 mt-4">
@@ -74,7 +74,7 @@ const VehiclesPage = () => {
                 <div className="space-y-2"><Label htmlFor="color">Color</Label><Input id="color" placeholder="White" value={newVehicle.color} onChange={(e) => setNewVehicle({ ...newVehicle, color: e.target.value })} data-testid="vehicle-color-input" /></div>
                 <div className="flex gap-3 pt-4">
                   <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>Cancel</Button>
-                  <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-vehicle-btn">{submitting ? 'Saving...' : 'Save Vehicle'}</Button>
+                  <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={submitting} data-testid="save-vehicle-btn">{submitting ? 'Saving...' : 'Save Vehicle'}</Button>
                 </div>
               </form>
             </DialogContent>
@@ -83,13 +83,13 @@ const VehiclesPage = () => {
       </header>
       <main className="max-w-6xl mx-auto px-4 py-6 md:px-8">
         {vehicles.length === 0 ? (
-          <Card className="border-dashed border-2 border-gray-200"><CardContent className="p-12 text-center"><Car className="w-16 h-16 mx-auto text-gray-300 mb-4" /><h3 className="text-lg font-semibold text-gray-600 mb-2">No Vehicles Registered</h3><p className="text-gray-500 mb-4">Add your first vehicle to start booking</p><Button className="bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full" onClick={() => setDialogOpen(true)}><Plus className="w-4 h-4 mr-2" />Add Vehicle</Button></CardContent></Card>
+          <Card className="border-dashed border-2 border-gray-200"><CardContent className="p-12 text-center"><Car className="w-16 h-16 mx-auto text-gray-300 mb-4" /><h3 className="text-lg font-semibold text-gray-600 mb-2">No Vehicles Registered</h3><p className="text-gray-500 mb-4">Add your first vehicle to start booking</p><Button className="bg-[#ec474e] hover:bg-[#d63a41] text-white rounded-full" onClick={() => setDialogOpen(true)}><Plus className="w-4 h-4 mr-2" />Add Vehicle</Button></CardContent></Card>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {vehicles.map((vehicle) => (
               <Card key={vehicle.id} className="overflow-hidden" data-testid={`vehicle-card-${vehicle.id}`}>
                 <CardContent className="p-0">
-                  <div className="bg-gradient-to-br from-[#1a2b4a] to-[#0f1c33] p-4 text-white">
+                  <div className="bg-gradient-to-br from-[#08263e] to-[#051a2d] p-4 text-white">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center"><Car className="w-7 h-7" /></div>

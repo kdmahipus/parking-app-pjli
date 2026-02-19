@@ -240,7 +240,7 @@ const UserManagement = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#08263e]"></div>
       </div>
     );
   }
@@ -268,7 +268,7 @@ const UserManagement = () => {
                   <p className="text-sm text-gray-500 mb-2">Upload CSV or Excel file</p>
                   <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" onChange={(e) => setUploadFile(e.target.files[0])} className="hidden" />
                   <Button variant="outline" onClick={() => fileInputRef.current?.click()} data-testid="select-file-btn">Select File</Button>
-                  {uploadFile && <p className="mt-2 text-sm text-[#1a2b4a] font-medium">{uploadFile.name}</p>}
+                  {uploadFile && <p className="mt-2 text-sm text-[#08263e] font-medium">{uploadFile.name}</p>}
                 </div>
                 <div className="space-y-2">
                   <Label>Default Password</Label>
@@ -276,7 +276,7 @@ const UserManagement = () => {
                 </div>
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={downloadTemplate} className="flex-1"><Download className="w-4 h-4 mr-2" /> Template</Button>
-                  <Button onClick={handleBulkUpload} className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={!uploadFile || submitting} data-testid="upload-btn">
+                  <Button onClick={handleBulkUpload} className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={!uploadFile || submitting} data-testid="upload-btn">
                     {submitting ? 'Uploading...' : 'Upload'}
                   </Button>
                 </div>
@@ -286,7 +286,7 @@ const UserManagement = () => {
           
           <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
             <DialogTrigger asChild>
-              <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" data-testid="add-user-btn">
+              <Button className="bg-[#08263e] hover:bg-[#051a2d] text-white" data-testid="add-user-btn">
                 <Plus className="w-4 h-4 mr-2" /> Add User
               </Button>
             </DialogTrigger>
@@ -370,7 +370,7 @@ const UserManagement = () => {
                 )}
                 <div className="flex gap-3 pt-4">
                   <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>Cancel</Button>
-                  <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-user-btn">
+                  <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={submitting} data-testid="save-user-btn">
                     {submitting ? 'Saving...' : editingUser ? 'Update' : 'Create'}
                   </Button>
                 </div>
@@ -521,7 +521,7 @@ const UserManagement = () => {
               </Select>
               <div className="flex gap-3">
                 <Button variant="outline" className="flex-1" onClick={() => setMainBuildingDialogOpen(false)}>Cancel</Button>
-                <Button className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" onClick={handleAssignMainBuilding} disabled={submitting} data-testid="save-main-building-btn">
+                <Button className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" onClick={handleAssignMainBuilding} disabled={submitting} data-testid="save-main-building-btn">
                   {submitting ? 'Saving...' : 'Save'}
                 </Button>
               </div>
@@ -560,7 +560,7 @@ const UserManagement = () => {
               </div>
               <div className="flex gap-3">
                 <Button variant="outline" className="flex-1" onClick={() => setTagsDialogOpen(false)}>Cancel</Button>
-                <Button className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" onClick={handleUpdateTags} disabled={submitting} data-testid="save-tags-btn">
+                <Button className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" onClick={handleUpdateTags} disabled={submitting} data-testid="save-tags-btn">
                   {submitting ? 'Saving...' : 'Save Tags'}
                 </Button>
               </div>

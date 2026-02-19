@@ -80,7 +80,7 @@ const ParkingConfig = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#08263e]"></div>
       </div>
     );
   }
@@ -97,7 +97,7 @@ const ParkingConfig = () => {
       <Card>
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-[#1a2b4a]" />
+            <Building2 className="w-5 h-5 text-[#08263e]" />
             Select Building
           </CardTitle>
           <CardDescription>Choose a building to configure its parking settings</CardDescription>
@@ -124,7 +124,7 @@ const ParkingConfig = () => {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
-                <Clock className="w-5 h-5 text-[#1a2b4a]" />
+                <Clock className="w-5 h-5 text-[#08263e]" />
                 Parking Release Time
               </CardTitle>
               <CardDescription>
@@ -151,7 +151,7 @@ const ParkingConfig = () => {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
-                <Settings className="w-5 h-5 text-[#1a2b4a]" />
+                <Settings className="w-5 h-5 text-[#08263e]" />
                 Default Parking Hours
               </CardTitle>
               <CardDescription>
@@ -179,8 +179,8 @@ const ParkingConfig = () => {
                   />
                 </div>
               </div>
-              <div className="bg-[#d63031]/20 rounded-lg p-3 text-sm">
-                <p className="text-[#1a2b4a] font-medium">
+              <div className="bg-[#ec474e]/20 rounded-lg p-3 text-sm">
+                <p className="text-[#08263e] font-medium">
                   Duration: {calculateHours(formData.default_start_time, formData.default_end_time)} hours
                 </p>
               </div>
@@ -191,7 +191,7 @@ const ParkingConfig = () => {
           <Card className="md:col-span-2">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-[#1a2b4a]" />
+                <Calendar className="w-5 h-5 text-[#08263e]" />
                 Booking Window
               </CardTitle>
               <CardDescription>
@@ -224,7 +224,7 @@ const ParkingConfig = () => {
           <Button 
             onClick={handleSave}
             disabled={saving}
-            className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white"
+            className="bg-[#08263e] hover:bg-[#051a2d] text-white"
             data-testid="save-config-btn"
           >
             <Save className="w-4 h-4 mr-2" />

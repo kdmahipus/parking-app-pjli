@@ -37,7 +37,7 @@ export default function ScanPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50" data-testid="scan-loading">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#08263e]"></div>
       </div>
     );
   }
@@ -62,7 +62,7 @@ export default function ScanPage() {
   return (
     <div className="min-h-screen bg-gray-50 p-4 flex items-center justify-center" data-testid="scan-result-page">
       <Card className="max-w-md w-full shadow-lg">
-        <CardHeader className="bg-[#1a2b4a] text-white rounded-t-lg">
+        <CardHeader className="bg-[#08263e] text-white rounded-t-lg">
           <CardTitle className="text-lg" data-testid="scan-result-title">Parking Reservation</CardTitle>
         </CardHeader>
         <CardContent className="pt-6 space-y-4">

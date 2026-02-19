@@ -40,7 +40,7 @@ const AdminLayout = ({ children }) => {
   return (
     <div className="min-h-screen bg-gray-50" data-testid="admin-layout">
       {/* Mobile Header */}
-      <header className="lg:hidden bg-[#1a2b4a] text-white px-4 py-3 flex items-center justify-between">
+      <header className="lg:hidden bg-[#08263e] text-white px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -52,8 +52,8 @@ const AdminLayout = ({ children }) => {
             <Menu className="w-6 h-6" />
           </Button>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-[#d63031] rounded-lg flex items-center justify-center">
-              <Car className="w-5 h-5 text-[#1a2b4a]" />
+            <div className="w-8 h-8 bg-[#ec474e] rounded-lg flex items-center justify-center">
+              <Car className="w-5 h-5 text-[#08263e]" />
             </div>
             <span className="font-bold">Admin Panel</span>
           </div>

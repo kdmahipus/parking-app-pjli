@@ -346,7 +346,7 @@ def generate_qr_code_image(qr_token: str) -> str:
     qr.add_data(qr_content)
     qr.make(fit=True)
     
-    img = qr.make_image(fill_color="#1a2b4a", back_color="white")
+    img = qr.make_image(fill_color="#08263e", back_color="white")
     buffer = BytesIO()
     img.save(buffer, format='PNG')
     buffer.seek(0)

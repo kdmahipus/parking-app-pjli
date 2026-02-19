@@ -46,7 +46,7 @@ const AdminDashboard = () => {
     }
   };
 
-  const COLORS = ['#1a2b4a', '#d63031', '#10B981', '#EF4444'];
+  const COLORS = ['#08263e', '#ec474e', '#10B981', '#EF4444'];
 
   const pieData = stats ? [
     { name: 'Confirmed', value: stats.summary.confirmed },
@@ -57,7 +57,7 @@ const AdminDashboard = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#08263e]"></div>
       </div>
     );
   }
@@ -71,7 +71,7 @@ const AdminDashboard = () => {
           <p className="text-gray-500">Overview of your parking system</p>
         </div>
         <Button 
-          className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white rounded-full"
+          className="bg-[#08263e] hover:bg-[#051a2d] text-white rounded-full"
           onClick={fetchAIInsights}
           disabled={loadingInsights}
           data-testid="ai-insights-btn"
@@ -83,14 +83,14 @@ const AdminDashboard = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-gradient-to-br from-[#1a2b4a] to-[#0f1c33] text-white">
+        <Card className="bg-gradient-to-br from-[#08263e] to-[#051a2d] text-white">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-white/70 text-sm">Total Users</p>
                 <p className="text-3xl font-bold">{stats?.summary.total_users || 0}</p>
               </div>
-              <Users className="w-8 h-8 text-[#d63031]" />
+              <Users className="w-8 h-8 text-[#ec474e]" />
             </div>
           </CardContent>
         </Card>
@@ -100,9 +100,9 @@ const AdminDashboard = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-gray-500 text-sm">Buildings</p>
-                <p className="text-3xl font-bold text-[#1a2b4a]">{stats?.summary.buildings_count || 0}</p>
+                <p className="text-3xl font-bold text-[#08263e]">{stats?.summary.buildings_count || 0}</p>
               </div>
-              <Building2 className="w-8 h-8 text-[#1a2b4a]" />
+              <Building2 className="w-8 h-8 text-[#08263e]" />
             </div>
           </CardContent>
         </Card>
@@ -112,21 +112,21 @@ const AdminDashboard = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-gray-500 text-sm">Parking Slots</p>
-                <p className="text-3xl font-bold text-[#1a2b4a]">{stats?.summary.total_slots || 0}</p>
+                <p className="text-3xl font-bold text-[#08263e]">{stats?.summary.total_slots || 0}</p>
               </div>
-              <Car className="w-8 h-8 text-[#1a2b4a]" />
+              <Car className="w-8 h-8 text-[#08263e]" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-[#d63031]">
+        <Card className="bg-[#ec474e]">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[#1a2b4a]/70 text-sm">Occupancy Rate</p>
-                <p className="text-3xl font-bold text-[#1a2b4a]">{stats?.summary.occupancy_rate || 0}%</p>
+                <p className="text-[#08263e]/70 text-sm">Occupancy Rate</p>
+                <p className="text-3xl font-bold text-[#08263e]">{stats?.summary.occupancy_rate || 0}%</p>
               </div>
-              <TrendingUp className="w-8 h-8 text-[#1a2b4a]" />
+              <TrendingUp className="w-8 h-8 text-[#08263e]" />
             </div>
           </CardContent>
         </Card>
@@ -138,7 +138,7 @@ const AdminDashboard = () => {
         <Card>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-[#1a2b4a]" />
+              <BarChart3 className="w-5 h-5 text-[#08263e]" />
               Reservation Status Distribution
             </CardTitle>
           </CardHeader>
@@ -171,7 +171,7 @@ const AdminDashboard = () => {
         <Card>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-[#1a2b4a]" />
+              <Calendar className="w-5 h-5 text-[#08263e]" />
               Daily Reservations
             </CardTitle>
           </CardHeader>
@@ -184,7 +184,7 @@ const AdminDashboard = () => {
                     <XAxis dataKey="date" tickFormatter={(val) => val.slice(5)} />
                     <YAxis />
                     <Tooltip />
-                    <Bar dataKey="confirmed" fill="#1a2b4a" name="Confirmed" />
+                    <Bar dataKey="confirmed" fill="#08263e" name="Confirmed" />
                     <Bar dataKey="cancelled" fill="#EF4444" name="Cancelled" />
                   </BarChart>
                 </ResponsiveContainer>
@@ -203,7 +203,7 @@ const AdminDashboard = () => {
         <Card>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-[#1a2b4a]" />
+              <Building2 className="w-5 h-5 text-[#08263e]" />
               Reservations by Building
             </CardTitle>
           </CardHeader>
@@ -216,8 +216,8 @@ const AdminDashboard = () => {
                   <YAxis type="category" dataKey="building_name" width={150} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="total" fill="#1a2b4a" name="Total" />
-                  <Bar dataKey="confirmed" fill="#d63031" name="Confirmed" />
+                  <Bar dataKey="total" fill="#08263e" name="Total" />
+                  <Bar dataKey="confirmed" fill="#ec474e" name="Confirmed" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -227,10 +227,10 @@ const AdminDashboard = () => {
 
       {/* AI Insights */}
       {aiInsights && (
-        <Card className="bg-gradient-to-br from-[#1a2b4a]/5 to-[#d63031]/5 border-[#1a2b4a]/20">
+        <Card className="bg-gradient-to-br from-[#08263e]/5 to-[#ec474e]/5 border-[#08263e]/20">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-[#d63031]" />
+              <Sparkles className="w-5 h-5 text-[#ec474e]" />
               AI-Powered Insights
             </CardTitle>
           </CardHeader>
@@ -248,12 +248,12 @@ const AdminDashboard = () => {
           <Card className="hover:shadow-lg transition-shadow cursor-pointer group">
             <CardContent className="p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-[#1a2b4a]/10 rounded-lg flex items-center justify-center">
-                  <Users className="w-5 h-5 text-[#1a2b4a]" />
+                <div className="w-10 h-10 bg-[#08263e]/10 rounded-lg flex items-center justify-center">
+                  <Users className="w-5 h-5 text-[#08263e]" />
                 </div>
                 <span className="font-medium">Manage Users</span>
               </div>
-              <ArrowUpRight className="w-5 h-5 text-gray-400 group-hover:text-[#1a2b4a] transition-colors" />
+              <ArrowUpRight className="w-5 h-5 text-gray-400 group-hover:text-[#08263e] transition-colors" />
             </CardContent>
           </Card>
         </Link>
@@ -262,12 +262,12 @@ const AdminDashboard = () => {
           <Card className="hover:shadow-lg transition-shadow cursor-pointer group">
             <CardContent className="p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-[#1a2b4a]/10 rounded-lg flex items-center justify-center">
-                  <Building2 className="w-5 h-5 text-[#1a2b4a]" />
+                <div className="w-10 h-10 bg-[#08263e]/10 rounded-lg flex items-center justify-center">
+                  <Building2 className="w-5 h-5 text-[#08263e]" />
                 </div>
                 <span className="font-medium">Manage Buildings</span>
               </div>
-              <ArrowUpRight className="w-5 h-5 text-gray-400 group-hover:text-[#1a2b4a] transition-colors" />
+              <ArrowUpRight className="w-5 h-5 text-gray-400 group-hover:text-[#08263e] transition-colors" />
             </CardContent>
           </Card>
         </Link>
@@ -276,12 +276,12 @@ const AdminDashboard = () => {
           <Card className="hover:shadow-lg transition-shadow cursor-pointer group">
             <CardContent className="p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-[#1a2b4a]/10 rounded-lg flex items-center justify-center">
-                  <BarChart3 className="w-5 h-5 text-[#1a2b4a]" />
+                <div className="w-10 h-10 bg-[#08263e]/10 rounded-lg flex items-center justify-center">
+                  <BarChart3 className="w-5 h-5 text-[#08263e]" />
                 </div>
                 <span className="font-medium">View Reports</span>
               </div>
-              <ArrowUpRight className="w-5 h-5 text-gray-400 group-hover:text-[#1a2b4a] transition-colors" />
+              <ArrowUpRight className="w-5 h-5 text-gray-400 group-hover:text-[#08263e] transition-colors" />
             </CardContent>
           </Card>
         </Link>

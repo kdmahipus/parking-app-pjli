@@ -207,7 +207,7 @@ const BuildingManagement = () => {
               <Label className="text-xs text-gray-500">Preview</Label>
               <div className="flex flex-wrap gap-1.5">
                 {getPreviewLabels(data.slot_prefix, data.slot_count, existingCount + 1).map((l, i) => (
-                  <span key={i} className="px-2 py-0.5 bg-white border rounded text-xs font-mono text-[#1a2b4a]">{l}</span>
+                  <span key={i} className="px-2 py-0.5 bg-white border rounded text-xs font-mono text-[#08263e]">{l}</span>
                 ))}
               </div>
             </div>
@@ -216,14 +216,14 @@ const BuildingManagement = () => {
         <TabsContent value="custom" className="space-y-3 mt-3">
           <div className="space-y-1">
             <Label className="text-xs text-gray-500">Enter slot labels (comma or newline separated)</Label>
-            <textarea className="w-full border rounded-md p-2 text-sm font-mono min-h-[80px] focus:outline-none focus:ring-2 focus:ring-[#1a2b4a]" value={data.slot_labels_raw} onChange={(e) => setData({ ...data, slot_labels_raw: e.target.value })} placeholder={"VIP-01, VIP-02\nEV-01, EV-02"} data-testid="custom-labels-input" />
+            <textarea className="w-full border rounded-md p-2 text-sm font-mono min-h-[80px] focus:outline-none focus:ring-2 focus:ring-[#08263e]" value={data.slot_labels_raw} onChange={(e) => setData({ ...data, slot_labels_raw: e.target.value })} placeholder={"VIP-01, VIP-02\nEV-01, EV-02"} data-testid="custom-labels-input" />
           </div>
           {data.slot_labels_raw && (
             <div className="space-y-1">
               <Label className="text-xs text-gray-500">Preview ({parseCustomLabels(data.slot_labels_raw).length} slots)</Label>
               <div className="flex flex-wrap gap-1.5">
                 {parseCustomLabels(data.slot_labels_raw).map((l, i) => (
-                  <span key={i} className="px-2 py-0.5 bg-white border rounded text-xs font-mono text-[#1a2b4a]">{l}</span>
+                  <span key={i} className="px-2 py-0.5 bg-white border rounded text-xs font-mono text-[#08263e]">{l}</span>
                 ))}
               </div>
             </div>
@@ -236,7 +236,7 @@ const BuildingManagement = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#08263e]"></div>
       </div>
     );
   }
@@ -250,7 +250,7 @@ const BuildingManagement = () => {
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" data-testid="add-building-btn">
+            <Button className="bg-[#08263e] hover:bg-[#051a2d] text-white" data-testid="add-building-btn">
               <Plus className="w-4 h-4 mr-2" /> Add Building
             </Button>
           </DialogTrigger>
@@ -281,7 +281,7 @@ const BuildingManagement = () => {
               </div>
               <div className="flex gap-3 pt-4">
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>Cancel</Button>
-                <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-building-btn">
+                <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={submitting} data-testid="save-building-btn">
                   {submitting ? 'Creating...' : 'Create Building'}
                 </Button>
               </div>
@@ -302,7 +302,7 @@ const BuildingManagement = () => {
             <SlotNamingUI data={newFloor} setData={setNewFloor} />
             <div className="flex gap-3 pt-4">
               <Button type="button" variant="outline" className="flex-1" onClick={() => setAddFloorDialogOpen(false)}>Cancel</Button>
-              <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-floor-btn">
+              <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={submitting} data-testid="save-floor-btn">
                 {submitting ? 'Adding...' : 'Add Floor'}
               </Button>
             </div>
@@ -317,7 +317,7 @@ const BuildingManagement = () => {
             <SlotNamingUI data={bulkSlots} setData={setBulkSlots} />
             <div className="flex gap-3 pt-4">
               <Button type="button" variant="outline" className="flex-1" onClick={() => setAddSlotsDialogOpen(false)}>Cancel</Button>
-              <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-bulk-slots-btn">
+              <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={submitting} data-testid="save-bulk-slots-btn">
                 {submitting ? 'Adding...' : 'Add Slots'}
               </Button>
             </div>
@@ -332,7 +332,7 @@ const BuildingManagement = () => {
             <Building2 className="w-16 h-16 mx-auto text-gray-300 mb-4" />
             <h3 className="text-lg font-semibold text-gray-600 mb-2">No Buildings</h3>
             <p className="text-gray-500 mb-4">Add your first building to start</p>
-            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" onClick={() => setDialogOpen(true)}>
+            <Button className="bg-[#08263e] hover:bg-[#051a2d] text-white" onClick={() => setDialogOpen(true)}>
               <Plus className="w-4 h-4 mr-2" /> Add Building
             </Button>
           </CardContent>
@@ -341,7 +341,7 @@ const BuildingManagement = () => {
         <div className="grid gap-6">
           {buildings.map((building) => (
             <Card key={building.id} className="overflow-hidden" data-testid={`building-card-${building.id}`}>
-              <CardHeader className="bg-gradient-to-r from-[#1a2b4a] to-[#0f1c33] text-white">
+              <CardHeader className="bg-gradient-to-r from-[#08263e] to-[#051a2d] text-white">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
@@ -379,8 +379,8 @@ const BuildingManagement = () => {
                           <AccordionTrigger className="px-4 hover:no-underline">
                             <div className="flex items-center justify-between w-full pr-4">
                               <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 bg-[#1a2b4a]/10 rounded-lg flex items-center justify-center">
-                                  <Layers className="w-4 h-4 text-[#1a2b4a]" />
+                                <div className="w-8 h-8 bg-[#08263e]/10 rounded-lg flex items-center justify-center">
+                                  <Layers className="w-4 h-4 text-[#08263e]" />
                                 </div>
                                 <span className="font-medium">{floor.label}</span>
                                 {floor.layout_image_url && (
@@ -407,7 +407,7 @@ const BuildingManagement = () => {
                                 {floor.layout_image_url ? (
                                   <div className="flex gap-2">
                                     <a href={`${API_URL}${floor.layout_image_url}`} target="_blank" rel="noreferrer"
-                                      className="text-xs text-[#1a2b4a] hover:underline">View</a>
+                                      className="text-xs text-[#08263e] hover:underline">View</a>
                                     <Button variant="ghost" size="sm" className="h-7 text-xs text-red-600"
                                       onClick={() => handleDeleteLayout(floor.id)}>Remove</Button>
                                   </div>
@@ -453,13 +453,13 @@ const BuildingManagement = () => {
                                         <div
                                           className={`aspect-square rounded-lg flex items-center justify-center text-xs font-mono cursor-pointer transition-all
                                             ${slot.status === 'available'
-                                              ? 'bg-green-100 border-2 border-green-300 text-green-700 hover:border-[#1a2b4a] hover:ring-1 hover:ring-[#1a2b4a]'
+                                              ? 'bg-green-100 border-2 border-green-300 text-green-700 hover:border-[#08263e] hover:ring-1 hover:ring-[#08263e]'
                                               : 'bg-gray-200 border-2 border-gray-300 text-gray-500'}`}
                                           onClick={() => startEditSlot(slot)}
                                           data-testid={`slot-${slot.id}`}
                                         >
                                           {slot.label}
-                                          <Pencil className="w-2.5 h-2.5 absolute top-0.5 right-0.5 opacity-0 group-hover:opacity-60 text-[#1a2b4a]" />
+                                          <Pencil className="w-2.5 h-2.5 absolute top-0.5 right-0.5 opacity-0 group-hover:opacity-60 text-[#08263e]" />
                                         </div>
                                       )}
                                     </div>
@@ -477,7 +477,7 @@ const BuildingManagement = () => {
                                     </div>
                                   </div>
                                   <Button variant="outline" size="sm"
-                                    className="text-[#1a2b4a] border-[#1a2b4a]/30 hover:bg-[#1a2b4a]/5"
+                                    className="text-[#08263e] border-[#08263e]/30 hover:bg-[#08263e]/5"
                                     onClick={() => { setSelectedFloorId(floor.id); setAddSlotsDialogOpen(true); }}
                                     data-testid={`add-slots-btn-${floor.id}`}>
                                     <Grid3x3 className="w-3 h-3 mr-1" /> Add Slots

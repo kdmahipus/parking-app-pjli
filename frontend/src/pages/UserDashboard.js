@@ -113,7 +113,7 @@ const UserDashboard = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#08263e]"></div>
       </div>
     );
   }
@@ -121,7 +121,7 @@ const UserDashboard = () => {
   return (
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="user-dashboard">
       {/* Header */}
-      <header className="bg-[#1a2b4a] text-white px-4 py-3 md:px-8">
+      <header className="bg-[#08263e] text-white px-4 py-3 md:px-8">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img 
@@ -150,7 +150,7 @@ const UserDashboard = () => {
         {/* Onboarding Banner - shown when user has no vehicles */}
         {isNewUser && (
           <Card className="overflow-hidden border-0 shadow-lg animate-fadeIn" data-testid="onboarding-banner">
-            <div className="bg-gradient-to-r from-[#1a2b4a] to-[#2d4a7a] p-6 md:p-8 text-white">
+            <div className="bg-gradient-to-r from-[#08263e] to-[#518dca] p-6 md:p-8 text-white">
               <h2 className="text-2xl md:text-3xl font-bold mb-2">
                 Welcome, {user?.first_name}!
               </h2>
@@ -162,12 +162,12 @@ const UserDashboard = () => {
                 {/* Step 1 */}
                 <div className="flex-1 bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20">
                   <div className="flex items-center gap-3 mb-2">
-                    <div className="w-8 h-8 rounded-full bg-[#d63031] flex items-center justify-center text-sm font-bold shrink-0">1</div>
+                    <div className="w-8 h-8 rounded-full bg-[#ec474e] flex items-center justify-center text-sm font-bold shrink-0">1</div>
                     <span className="font-semibold">Register Your Vehicle</span>
                   </div>
                   <p className="text-white/70 text-sm mb-3">Add your vehicle details to start booking parking spots.</p>
                   <Button 
-                    className="w-full bg-white text-[#1a2b4a] hover:bg-white/90 font-semibold rounded-full"
+                    className="w-full bg-white text-[#08263e] hover:bg-white/90 font-semibold rounded-full"
                     onClick={() => setVehicleDialogOpen(true)}
                     data-testid="onboarding-add-vehicle-btn"
                   >
@@ -198,9 +198,9 @@ const UserDashboard = () => {
 
         {/* Vehicle prompt - shown when user has no vehicles but has been around */}
         {!hasVehicle && !isNewUser && (
-          <Card className="border-[#d63031]/30 bg-red-50/50 animate-fadeIn" data-testid="vehicle-prompt">
+          <Card className="border-[#ec474e]/30 bg-red-50/50 animate-fadeIn" data-testid="vehicle-prompt">
             <CardContent className="p-4 flex items-center gap-4">
-              <div className="w-10 h-10 bg-[#d63031] rounded-full flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 bg-[#ec474e] rounded-full flex items-center justify-center shrink-0">
                 <Car className="w-5 h-5 text-white" />
               </div>
               <div className="flex-1">
@@ -208,7 +208,7 @@ const UserDashboard = () => {
                 <p className="text-sm text-gray-500">You need at least one vehicle to make a reservation.</p>
               </div>
               <Button 
-                className="bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full shrink-0"
+                className="bg-[#ec474e] hover:bg-[#d63a41] text-white rounded-full shrink-0"
                 onClick={() => setVehicleDialogOpen(true)}
                 data-testid="prompt-add-vehicle-btn"
               >
@@ -231,7 +231,7 @@ const UserDashboard = () => {
                 <p className="text-sm text-gray-500">Your vehicle is registered. Book your first parking spot now.</p>
               </div>
               <Button 
-                className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white rounded-full shrink-0"
+                className="bg-[#08263e] hover:bg-[#051a2d] text-white rounded-full shrink-0"
                 onClick={() => navigate('/book')}
                 data-testid="ready-book-now-btn"
               >
@@ -244,14 +244,14 @@ const UserDashboard = () => {
 
         {/* Quick Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card className="bg-gradient-to-br from-[#1a2b4a] to-[#0f1c33] text-white">
+          <Card className="bg-gradient-to-br from-[#08263e] to-[#051a2d] text-white">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-white/70 text-sm">Active Bookings</p>
                   <p className="text-3xl font-bold">{activeReservations.length}</p>
                 </div>
-                <Calendar className="w-8 h-8 text-[#d63031]" />
+                <Calendar className="w-8 h-8 text-[#ec474e]" />
               </div>
             </CardContent>
           </Card>
@@ -261,9 +261,9 @@ const UserDashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-gray-500 text-sm">My Vehicles</p>
-                  <p className="text-3xl font-bold text-[#1a2b4a]">{vehicles.length}</p>
+                  <p className="text-3xl font-bold text-[#08263e]">{vehicles.length}</p>
                 </div>
-                <Car className="w-8 h-8 text-[#1a2b4a]" />
+                <Car className="w-8 h-8 text-[#08263e]" />
               </div>
             </CardContent>
           </Card>
@@ -273,14 +273,14 @@ const UserDashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-gray-500 text-sm">Buildings</p>
-                  <p className="text-3xl font-bold text-[#1a2b4a]">{buildings.length}</p>
+                  <p className="text-3xl font-bold text-[#08263e]">{buildings.length}</p>
                 </div>
-                <Building2 className="w-8 h-8 text-[#1a2b4a]" />
+                <Building2 className="w-8 h-8 text-[#08263e]" />
               </div>
             </CardContent>
           </Card>
           
-          <Card className={hasVehicle ? "bg-[#d63031] cursor-pointer hover:bg-[#c0392b] transition-colors" : "bg-gray-200"}>
+          <Card className={hasVehicle ? "bg-[#ec474e] cursor-pointer hover:bg-[#d63a41] transition-colors" : "bg-gray-200"}>
             <CardContent className="p-4" onClick={() => hasVehicle ? navigate('/book') : setVehicleDialogOpen(true)}>
               <div className="flex items-center justify-between" data-testid="quick-book-link">
                 <div>
@@ -305,7 +305,7 @@ const UserDashboard = () => {
         <section>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold text-gray-800">Active Reservations</h2>
-            <Link to="/reservations" className="text-[#1a2b4a] text-sm font-medium flex items-center gap-1">
+            <Link to="/reservations" className="text-[#08263e] text-sm font-medium flex items-center gap-1">
               View All <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
@@ -317,7 +317,7 @@ const UserDashboard = () => {
                 <p className="text-gray-500 mb-1">No active reservations</p>
                 {hasVehicle ? (
                   <Button 
-                    className="mt-3 bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full"
+                    className="mt-3 bg-[#ec474e] hover:bg-[#d63a41] text-white rounded-full"
                     onClick={() => navigate('/book')}
                     data-testid="book-now-btn"
                   >
@@ -351,12 +351,12 @@ const UserDashboard = () => {
                     <div key={group.date} data-testid={`dashboard-date-group-${group.date}`}>
                       <div className="flex items-center gap-2.5 mb-2">
                         <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold shrink-0 ${
-                          isToday(dateObj) ? 'bg-[#1a2b4a] text-white' : 'bg-gray-100 text-gray-600'
+                          isToday(dateObj) ? 'bg-[#08263e] text-white' : 'bg-gray-100 text-gray-600'
                         }`}>
                           {format(dateObj, 'dd')}
                         </div>
                         <div>
-                          <p className={`text-sm font-semibold ${isToday(dateObj) ? 'text-[#1a2b4a]' : 'text-gray-700'}`}>{dayLabel}</p>
+                          <p className={`text-sm font-semibold ${isToday(dateObj) ? 'text-[#08263e]' : 'text-gray-700'}`}>{dayLabel}</p>
                           <p className="text-[11px] text-gray-400">{format(dateObj, 'MMMM dd, yyyy')}</p>
                         </div>
                       </div>
@@ -365,7 +365,7 @@ const UserDashboard = () => {
                           {group.items.map(reservation => (
                             <div key={reservation.id} className="flex items-center gap-3 py-3 px-4 hover:bg-gray-50/80 transition-colors group" data-testid={`reservation-card-${reservation.id}`}>
                               <div className="w-16 shrink-0 text-center">
-                                <p className="text-sm font-semibold text-[#1a2b4a] font-mono">{reservation.start_time}</p>
+                                <p className="text-sm font-semibold text-[#08263e] font-mono">{reservation.start_time}</p>
                                 <p className="text-[10px] text-gray-400">{reservation.end_time}</p>
                               </div>
                               <div className={`w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-white shadow-sm ${
@@ -419,7 +419,7 @@ const UserDashboard = () => {
         <section>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold text-gray-800">My Vehicles</h2>
-            <Link to="/vehicles" className="text-[#1a2b4a] text-sm font-medium flex items-center gap-1">
+            <Link to="/vehicles" className="text-[#08263e] text-sm font-medium flex items-center gap-1">
               Manage <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
@@ -430,7 +430,7 @@ const UserDashboard = () => {
                 <Car className="w-12 h-12 mx-auto text-gray-300 mb-3" />
                 <p className="text-gray-500">No vehicles registered</p>
                 <Button 
-                  className="mt-4 bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full"
+                  className="mt-4 bg-[#ec474e] hover:bg-[#d63a41] text-white rounded-full"
                   onClick={() => setVehicleDialogOpen(true)}
                   data-testid="vehicles-section-add-btn"
                 >
@@ -447,11 +447,11 @@ const UserDashboard = () => {
                   data-testid={`vehicle-card-${vehicle.id}`}>
                   <CardContent className="p-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 bg-[#1a2b4a]/10 rounded-lg flex items-center justify-center">
-                        <Car className="w-6 h-6 text-[#1a2b4a]" />
+                      <div className="w-12 h-12 bg-[#08263e]/10 rounded-lg flex items-center justify-center">
+                        <Car className="w-6 h-6 text-[#08263e]" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-mono font-bold text-lg text-[#1a2b4a]">{vehicle.plate_number}</p>
+                        <p className="font-mono font-bold text-lg text-[#08263e]">{vehicle.plate_number}</p>
                         <p className="text-sm text-gray-500">
                           {[vehicle.color, vehicle.make, vehicle.model].filter(Boolean).join(' ') || 'Vehicle'}
                         </p>
@@ -490,7 +490,7 @@ const UserDashboard = () => {
                   >
                     <CardContent className="p-4">
                       <div className="flex items-start gap-3">
-                        <div className="w-12 h-12 bg-[#d63031] rounded-lg flex items-center justify-center shrink-0">
+                        <div className="w-12 h-12 bg-[#ec474e] rounded-lg flex items-center justify-center shrink-0">
                           <Building2 className="w-6 h-6 text-white" />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -504,7 +504,7 @@ const UserDashboard = () => {
                             <span>{building.floors?.reduce((acc, f) => acc + f.slots.length, 0) || 0} slots</span>
                           </div>
                           {!hasVehicle && (
-                            <p className="text-xs text-[#d63031] mt-2 font-medium">Add a vehicle to book here</p>
+                            <p className="text-xs text-[#ec474e] mt-2 font-medium">Add a vehicle to book here</p>
                           )}
                         </div>
                       </div>
@@ -553,7 +553,7 @@ const UserDashboard = () => {
             </div>
             <div className="flex gap-3 pt-2">
               <Button type="button" variant="outline" className="flex-1" onClick={() => setVehicleDialogOpen(false)}>Cancel</Button>
-              <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submittingVehicle} data-testid="dashboard-save-vehicle-btn">
+              <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={submittingVehicle} data-testid="dashboard-save-vehicle-btn">
                 {submittingVehicle ? 'Saving...' : 'Save Vehicle'}
               </Button>
             </div>

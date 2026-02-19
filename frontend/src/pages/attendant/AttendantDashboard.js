@@ -119,7 +119,7 @@ const AttendantDashboard = () => {
   return (
     <div className="min-h-screen bg-gray-50" data-testid="attendant-dashboard">
       {/* Header */}
-      <header className="bg-[#1a2b4a] text-white px-4 py-3 md:px-8">
+      <header className="bg-[#08263e] text-white px-4 py-3 md:px-8">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img src="/cl-logo.png" alt="Cebuana Lhuillier" className="h-8 w-auto" />
@@ -189,7 +189,7 @@ const AttendantDashboard = () => {
           
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#08263e]"></div>
             </div>
           ) : reservations.length === 0 ? (
             <Card className="border-dashed border-2 border-gray-200">
@@ -242,7 +242,7 @@ const AttendantDashboard = () => {
                         
                         <div className="flex flex-col gap-2 shrink-0">
                           {canConfirm && (
-                            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" onClick={() => openConfirmDialog(reservation)} data-testid={`confirm-btn-${reservation.id}`}>
+                            <Button className="bg-[#08263e] hover:bg-[#051a2d] text-white" onClick={() => openConfirmDialog(reservation)} data-testid={`confirm-btn-${reservation.id}`}>
                               <CheckCircle2 className="w-4 h-4 mr-2" /> Confirm
                             </Button>
                           )}
@@ -297,7 +297,7 @@ const AttendantDashboard = () => {
               </div>
               <div className="flex gap-3">
                 <Button variant="outline" className="flex-1" onClick={() => setConfirmDialogOpen(false)}>Cancel</Button>
-                <Button className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" onClick={handleConfirmReservation} disabled={submitting} data-testid="confirm-reservation-btn">
+                <Button className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" onClick={handleConfirmReservation} disabled={submitting} data-testid="confirm-reservation-btn">
                   {submitting ? 'Confirming...' : 'Confirm Arrival'}
                 </Button>
               </div>

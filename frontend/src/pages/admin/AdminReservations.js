@@ -101,7 +101,7 @@ const AdminReservations = () => {
   if (loading && reservations.length === 0) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#08263e]"></div>
       </div>
     );
   }
@@ -118,7 +118,7 @@ const AdminReservations = () => {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card><CardContent className="p-4 text-center">
           <p className="text-sm text-gray-500">Total</p>
-          <p className="text-2xl font-bold text-[#1a2b4a]" data-testid="stat-total">{stats.total}</p>
+          <p className="text-2xl font-bold text-[#08263e]" data-testid="stat-total">{stats.total}</p>
         </CardContent></Card>
         <Card><CardContent className="p-4 text-center">
           <p className="text-sm text-yellow-600">Pending</p>
@@ -217,8 +217,8 @@ const AdminReservations = () => {
                       <TableRow key={res.id} data-testid={`reservation-row-${res.id}`}>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 bg-[#1a2b4a]/10 rounded-full flex items-center justify-center">
-                              <User className="w-4 h-4 text-[#1a2b4a]" />
+                            <div className="w-8 h-8 bg-[#08263e]/10 rounded-full flex items-center justify-center">
+                              <User className="w-4 h-4 text-[#08263e]" />
                             </div>
                             <span className="font-medium text-sm">{res.user_name || 'Unknown'}</span>
                           </div>

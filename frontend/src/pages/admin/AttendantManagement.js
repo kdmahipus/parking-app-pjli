@@ -124,7 +124,7 @@ const AttendantManagement = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#08263e]"></div>
       </div>
     );
   }
@@ -140,7 +140,7 @@ const AttendantManagement = () => {
         
         <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
           <DialogTrigger asChild>
-            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" data-testid="add-attendant-btn">
+            <Button className="bg-[#08263e] hover:bg-[#051a2d] text-white" data-testid="add-attendant-btn">
               <Plus className="w-4 h-4 mr-2" />
               Add Attendant
             </Button>
@@ -218,7 +218,7 @@ const AttendantManagement = () => {
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting} data-testid="save-attendant-btn">
+                <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={submitting} data-testid="save-attendant-btn">
                   {submitting ? 'Saving...' : editingAttendant ? 'Update' : 'Create'}
                 </Button>
               </div>
@@ -235,7 +235,7 @@ const AttendantManagement = () => {
             <h3 className="text-lg font-semibold text-gray-600 mb-2">No Attendants Configured</h3>
             <p className="text-gray-500 mb-4">Add parking attendants to manage daily operations</p>
             <Button 
-              className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white"
+              className="bg-[#08263e] hover:bg-[#051a2d] text-white"
               onClick={() => setDialogOpen(true)}
             >
               <Plus className="w-4 h-4 mr-2" />
@@ -260,8 +260,8 @@ const AttendantManagement = () => {
                   <TableRow key={attendant.id} data-testid={`attendant-row-${attendant.id}`}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-[#1a2b4a]/10 rounded-full flex items-center justify-center">
-                          <UserCog className="w-5 h-5 text-[#1a2b4a]" />
+                        <div className="w-10 h-10 bg-[#08263e]/10 rounded-full flex items-center justify-center">
+                          <UserCog className="w-5 h-5 text-[#08263e]" />
                         </div>
                         <span>{attendant.first_name} {attendant.last_name}</span>
                       </div>

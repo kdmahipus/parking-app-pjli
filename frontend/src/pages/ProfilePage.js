@@ -29,7 +29,7 @@ const ProfilePage = () => {
   return (
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="profile-page">
       {/* Header */}
-      <header className="bg-[#1a2b4a] text-white px-4 py-3 md:px-8">
+      <header className="bg-[#08263e] text-white px-4 py-3 md:px-8">
         <div className="max-w-6xl mx-auto flex items-center gap-4">
           <img 
             src="/cl-logo.png" 
@@ -48,7 +48,7 @@ const ProfilePage = () => {
         <Card>
           <CardHeader className="pb-4">
             <div className="flex items-center gap-4">
-              <div className="w-20 h-20 bg-gradient-to-br from-[#1a2b4a] to-[#0f1c33] rounded-full flex items-center justify-center">
+              <div className="w-20 h-20 bg-gradient-to-br from-[#08263e] to-[#051a2d] rounded-full flex items-center justify-center">
                 <span className="text-3xl font-bold text-white">
                   {user?.first_name?.[0]}{user?.last_name?.[0]}
                 </span>

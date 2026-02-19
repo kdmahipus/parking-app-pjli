@@ -5,18 +5,18 @@
 @tailwind utilities;
 
 :root {
-  --primary: #1a2b4a;
-  --primary-hover: #0f1c33;
+  --primary: #08263e;
+  --primary-hover: #051a2d;
   --primary-foreground: #FFFFFF;
   --secondary: #FFFFFF;
   --secondary-hover: #f5f5f5;
-  --secondary-foreground: #1a2b4a;
-  --accent: #d63031;
-  --accent-hover: #c0392b;
+  --secondary-foreground: #08263e;
+  --accent: #ec474e;
+  --accent-hover: #d63a41;
   --background-light: #F8FAFC;
-  --background-dark: #1a2b4a;
+  --background-dark: #08263e;
   --card-light: #FFFFFF;
-  --card-dark: #0f1c33;
+  --card-dark: #051a2d;
   --success: #10B981;
   --warning: #F59E0B;
   --error: #EF4444;
@@ -91,12 +91,12 @@ code, .mono {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1a2b4a;
+  background: #08263e;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #0f1c33;
+  background: #051a2d;
 }
 
 /* Parking slot styles */
@@ -118,7 +118,7 @@ code, .mono {
 }
 
 .parking-slot.selected {
-  @apply border-[#1a2b4a] bg-[#1a2b4a]/10 ring-2 ring-[#1a2b4a] ring-offset-2;
+  @apply border-[#08263e] bg-[#08263e]/10 ring-2 ring-[#08263e] ring-offset-2;
 }
 
 /* Animation utilities */
@@ -151,15 +151,15 @@ code, .mono {
 
 /* Button styles */
 .btn-primary {
-  @apply bg-[#1a2b4a] text-white hover:bg-[#0f1c33] rounded-full px-6 py-2.5 font-semibold shadow-md active:scale-95 transition-transform;
+  @apply bg-[#08263e] text-white hover:bg-[#051a2d] rounded-full px-6 py-2.5 font-semibold shadow-md active:scale-95 transition-transform;
 }
 
 .btn-secondary {
-  @apply bg-[#d63031] text-white hover:bg-[#c0392b] rounded-full px-6 py-2.5 font-semibold shadow-sm active:scale-95 transition-transform;
+  @apply bg-[#ec474e] text-white hover:bg-[#d63a41] rounded-full px-6 py-2.5 font-semibold shadow-sm active:scale-95 transition-transform;
 }
 
 .btn-ghost {
-  @apply bg-transparent text-[#1a2b4a] hover:bg-[#1a2b4a]/10 rounded-full px-4 py-2 font-medium transition-colors;
+  @apply bg-transparent text-[#08263e] hover:bg-[#08263e]/10 rounded-full px-4 py-2 font-medium transition-colors;
 }
 
 /* Card styles */
@@ -195,16 +195,16 @@ code, .mono {
 }
 
 .mobile-nav-item {
-  @apply flex flex-col items-center gap-1 text-gray-500 hover:text-[#1a2b4a] transition-colors p-2;
+  @apply flex flex-col items-center gap-1 text-gray-500 hover:text-[#08263e] transition-colors p-2;
 }
 
 .mobile-nav-item.active {
-  @apply text-[#1a2b4a];
+  @apply text-[#08263e];
 }
 
 /* Sidebar styles */
 .sidebar {
-  @apply fixed left-0 top-0 h-full w-64 bg-[#1a2b4a] text-white transform transition-transform duration-300 z-40;
+  @apply fixed left-0 top-0 h-full w-64 bg-[#08263e] text-white transform transition-transform duration-300 z-40;
 }
 
 .sidebar-item {
@@ -217,7 +217,7 @@ code, .mono {
 
 /* Input focus styles */
 input:focus, select:focus, textarea:focus {
-  @apply ring-2 ring-[#1a2b4a] border-transparent outline-none;
+  @apply ring-2 ring-[#08263e] border-transparent outline-none;
 }
 
 /* Table styles */

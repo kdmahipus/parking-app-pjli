@@ -171,7 +171,7 @@ const ZoneManagement = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#08263e]"></div>
       </div>
     );
   }
@@ -183,7 +183,7 @@ const ZoneManagement = () => {
           <h1 className="text-2xl font-bold text-gray-800">Zone Management</h1>
           <p className="text-gray-500">A zone is a group of buildings. Assign users to zones for access control.</p>
         </div>
-        <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" onClick={openCreateDialog} data-testid="add-zone-btn">
+        <Button className="bg-[#08263e] hover:bg-[#051a2d] text-white" onClick={openCreateDialog} data-testid="add-zone-btn">
           <Plus className="w-4 h-4 mr-2" /> Create Zone
         </Button>
       </div>
@@ -192,11 +192,11 @@ const ZoneManagement = () => {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card><CardContent className="p-4 text-center">
           <p className="text-sm text-gray-500">Total Zones</p>
-          <p className="text-2xl font-bold text-[#1a2b4a]" data-testid="stat-zones">{zones.length}</p>
+          <p className="text-2xl font-bold text-[#08263e]" data-testid="stat-zones">{zones.length}</p>
         </CardContent></Card>
         <Card><CardContent className="p-4 text-center">
           <p className="text-sm text-gray-500">Buildings in Zones</p>
-          <p className="text-2xl font-bold text-[#1a2b4a]">{new Set(zones.flatMap(z => z.building_ids || [])).size}</p>
+          <p className="text-2xl font-bold text-[#08263e]">{new Set(zones.flatMap(z => z.building_ids || [])).size}</p>
         </CardContent></Card>
         <Card><CardContent className="p-4 text-center">
           <p className="text-sm text-green-600">Assigned Users</p>
@@ -245,7 +245,7 @@ const ZoneManagement = () => {
             <h3 className="text-lg font-semibold text-gray-600 mb-2">No Zones Configured</h3>
             <p className="text-gray-500 mb-1">Zones group buildings together and control user access.</p>
             <p className="text-sm text-gray-400 mb-4">Without zones, users can only book in their main building.</p>
-            <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" onClick={openCreateDialog}>
+            <Button className="bg-[#08263e] hover:bg-[#051a2d] text-white" onClick={openCreateDialog}>
               <Plus className="w-4 h-4 mr-2" /> Create First Zone
             </Button>
           </CardContent>
@@ -254,7 +254,7 @@ const ZoneManagement = () => {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {zones.map((zone) => (
             <Card key={zone.id} className="overflow-hidden" data-testid={`zone-card-${zone.id}`}>
-              <CardHeader className="pb-3 bg-gradient-to-r from-[#1a2b4a] to-[#2d4a7a] text-white">
+              <CardHeader className="pb-3 bg-gradient-to-r from-[#08263e] to-[#518dca] text-white">
                 <div className="flex items-start justify-between">
                   <div>
                     <CardTitle className="text-base">{zone.name}</CardTitle>
@@ -281,7 +281,7 @@ const ZoneManagement = () => {
                   <div className="flex flex-wrap gap-1">
                     {(zone.building_ids || []).map(bid => (
                       <Badge key={bid} variant="outline" className="text-xs">
-                        <Building2 className="w-3 h-3 mr-1 text-[#1a2b4a]" />
+                        <Building2 className="w-3 h-3 mr-1 text-[#08263e]" />
                         {getBuildingName(bid)}
                       </Badge>
                     ))}
@@ -357,7 +357,7 @@ const ZoneManagement = () => {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label>Assign Users ({form.user_ids.length} selected)</Label>
-                <Button type="button" variant="ghost" size="sm" className="text-xs text-[#1a2b4a] h-7"
+                <Button type="button" variant="ghost" size="sm" className="text-xs text-[#08263e] h-7"
                   onClick={selectAllFilteredUsers} data-testid="select-all-users-btn">
                   {filteredUsers.every(u => form.user_ids.includes(u.id)) ? 'Deselect All' : 'Select All'}
                 </Button>
@@ -374,7 +374,7 @@ const ZoneManagement = () => {
                   {form.user_ids.slice(0, 10).map(uid => {
                     const u = users.find(u => u.id === uid);
                     return u ? (
-                      <Badge key={uid} className="bg-[#1a2b4a] text-white text-xs cursor-pointer hover:bg-red-600 transition-colors"
+                      <Badge key={uid} className="bg-[#08263e] text-white text-xs cursor-pointer hover:bg-red-600 transition-colors"
                         onClick={() => toggleUser(uid)} data-testid={`selected-user-${uid}`}>
                         {u.first_name} {u.last_name}
                         <X className="w-3 h-3 ml-1" />
@@ -415,7 +415,7 @@ const ZoneManagement = () => {
 
             <div className="flex gap-3 pt-4">
               <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button type="submit" className="flex-1 bg-[#1a2b4a] hover:bg-[#0f1c33] text-white" disabled={submitting}
+              <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={submitting}
                 data-testid="save-zone-btn">
                 {submitting ? 'Saving...' : (editingZone ? 'Update Zone' : 'Create Zone')}
               </Button>

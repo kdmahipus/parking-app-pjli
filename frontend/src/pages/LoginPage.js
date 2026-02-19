@@ -68,7 +68,7 @@ const LoginPage = () => {
   return (
     <div className="min-h-screen relative overflow-hidden">
       {/* Background - Navy Blue with pattern */}
-      <div className="absolute inset-0 bg-[#1a2b4a]">
+      <div className="absolute inset-0 bg-[#08263e]">
         <div className="absolute inset-0 opacity-10">
           <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -97,7 +97,7 @@ const LoginPage = () => {
             
             <h2 className="text-4xl md:text-5xl font-extrabold leading-tight">
               Reserve Your<br/>
-              <span className="text-[#d63031]">Parking Spot</span><br/>
+              <span className="text-[#ec474e]">Parking Spot</span><br/>
               with Ease
             </h2>
             
@@ -107,11 +107,11 @@ const LoginPage = () => {
             
             <div className="flex gap-6 pt-4">
               <div className="flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-[#d63031]" />
+                <Building2 className="w-5 h-5 text-[#ec474e]" />
                 <span className="text-sm">Multiple Buildings</span>
               </div>
               <div className="flex items-center gap-2">
-                <Shield className="w-5 h-5 text-[#d63031]" />
+                <Shield className="w-5 h-5 text-[#ec474e]" />
                 <span className="text-sm">Secure Access</span>
               </div>
             </div>
@@ -120,7 +120,7 @@ const LoginPage = () => {
           {/* Right side - Auth Form */}
           <Card className="backdrop-blur-xl bg-white shadow-2xl border-0 animate-fadeIn" style={{ animationDelay: '0.2s' }}>
             <CardHeader className="text-center pb-2">
-              <CardTitle className="text-2xl text-[#1a2b4a]">Welcome</CardTitle>
+              <CardTitle className="text-2xl text-[#08263e]">Welcome</CardTitle>
               <CardDescription>Sign in to your account or create a new one</CardDescription>
             </CardHeader>
             <CardContent>
@@ -160,7 +160,7 @@ const LoginPage = () => {
                     </div>
                     <Button 
                       type="submit" 
-                      className="w-full h-11 bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full font-semibold"
+                      className="w-full h-11 bg-[#ec474e] hover:bg-[#d63a41] text-white rounded-full font-semibold"
                       disabled={loading}
                       data-testid="login-submit-btn"
                     >
@@ -247,7 +247,7 @@ const LoginPage = () => {
                     </div>
                     <Button 
                       type="submit" 
-                      className="w-full h-11 bg-[#d63031] hover:bg-[#c0392b] text-white rounded-full font-semibold"
+                      className="w-full h-11 bg-[#ec474e] hover:bg-[#d63a41] text-white rounded-full font-semibold"
                       disabled={loading}
                       data-testid="register-submit-btn"
                     >

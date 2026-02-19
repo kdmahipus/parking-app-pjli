@@ -142,7 +142,7 @@ const ReservationsPage = () => {
       >
         {/* Time column */}
         <div className="w-20 shrink-0 text-center">
-          <p className="text-sm font-semibold text-[#1a2b4a] font-mono">{reservation.start_time}</p>
+          <p className="text-sm font-semibold text-[#08263e] font-mono">{reservation.start_time}</p>
           <p className="text-[10px] text-gray-400">{reservation.end_time}</p>
         </div>
 
@@ -177,7 +177,7 @@ const ReservationsPage = () => {
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 w-8 p-0 text-[#1a2b4a] hover:bg-[#1a2b4a]/10"
+              className="h-8 w-8 p-0 text-[#08263e] hover:bg-[#08263e]/10"
               onClick={() => handleViewQR(reservation)}
               data-testid={`qr-btn-${reservation.id}`}
               title="View QR Code"
@@ -217,12 +217,12 @@ const ReservationsPage = () => {
         {/* Date header */}
         <div className={`flex items-center gap-3 mb-2 px-1 ${past && !today ? 'opacity-60' : ''}`}>
           <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-            today ? 'bg-[#1a2b4a] text-white' : 'bg-gray-100 text-gray-600'
+            today ? 'bg-[#08263e] text-white' : 'bg-gray-100 text-gray-600'
           }`}>
             <span className="text-sm font-bold">{format(parseISO(dateStr), 'dd')}</span>
           </div>
           <div>
-            <p className={`text-sm font-semibold ${today ? 'text-[#1a2b4a]' : 'text-gray-700'}`}>{label}</p>
+            <p className={`text-sm font-semibold ${today ? 'text-[#08263e]' : 'text-gray-700'}`}>{label}</p>
             <p className="text-xs text-gray-400">{sub}</p>
           </div>
           <Badge variant="outline" className="ml-auto text-xs text-gray-500">
@@ -245,7 +245,7 @@ const ReservationsPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#08263e]"></div>
       </div>
     );
   }
@@ -253,7 +253,7 @@ const ReservationsPage = () => {
   return (
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-8" data-testid="reservations-page">
       {/* Header */}
-      <header className="bg-[#1a2b4a] text-white px-4 py-3 md:px-8">
+      <header className="bg-[#08263e] text-white px-4 py-3 md:px-8">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button variant="ghost" className="text-white hover:bg-white/20 p-2" onClick={() => navigate('/dashboard')}>
@@ -264,7 +264,7 @@ const ReservationsPage = () => {
               <p className="text-xs text-white/70">My Reservations ({reservations.length})</p>
             </div>
           </div>
-          <Button className="bg-[#d63031] text-white hover:bg-[#c0392b] rounded-full" onClick={() => navigate('/book')} data-testid="new-booking-btn">
+          <Button className="bg-[#ec474e] text-white hover:bg-[#d63a41] rounded-full" onClick={() => navigate('/book')} data-testid="new-booking-btn">
             <Plus className="w-4 h-4 mr-2" /> New Booking
           </Button>
         </div>
@@ -274,7 +274,7 @@ const ReservationsPage = () => {
         {/* Quick summary */}
         {activeReservations.length > 0 && (
           <div className="grid grid-cols-3 gap-3 mb-6">
-            <Card className="bg-[#1a2b4a] text-white border-none">
+            <Card className="bg-[#08263e] text-white border-none">
               <CardContent className="p-3 text-center">
                 <p className="text-2xl font-bold">{todayCount}</p>
                 <p className="text-[10px] text-white/60 uppercase tracking-wider">Today</p>
@@ -312,7 +312,7 @@ const ReservationsPage = () => {
                   <Calendar className="w-16 h-16 mx-auto text-gray-300 mb-4" />
                   <h3 className="text-lg font-semibold text-gray-600 mb-2">No Active Reservations</h3>
                   <p className="text-gray-500 mb-4">Book a parking spot to get started</p>
-                  <Button className="bg-[#1a2b4a] hover:bg-[#0f1c33] text-white rounded-full" onClick={() => navigate('/book')}>
+                  <Button className="bg-[#08263e] hover:bg-[#051a2d] text-white rounded-full" onClick={() => navigate('/book')}>
                     <Plus className="w-4 h-4 mr-2" /> Book Now
                   </Button>
                 </CardContent>
@@ -357,7 +357,7 @@ const ReservationsPage = () => {
               <div className="bg-white rounded-xl p-4 flex items-center justify-center">
                 {qrLoading ? (
                   <div className="w-48 h-48 flex items-center justify-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#1a2b4a]"></div>
+                    <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#08263e]"></div>
                   </div>
                 ) : qrData ? (
                   <img src={qrData} alt="QR Code" className="w-48 h-48" data-testid="qr-code-image" />
@@ -368,11 +368,11 @@ const ReservationsPage = () => {
                 )}
               </div>
               <div className="bg-gray-50 rounded-lg p-3 space-y-1 text-sm text-center">
-                <p className="font-semibold text-[#1a2b4a]">{selectedRes.building_name}</p>
+                <p className="font-semibold text-[#08263e]">{selectedRes.building_name}</p>
                 <p className="text-gray-600">{selectedRes.floor_label} - Slot {selectedRes.slot_label}</p>
                 <p className="text-gray-600">{format(parseISO(selectedRes.date), 'MMM dd, yyyy')}</p>
                 <p className="text-gray-600">{selectedRes.start_time} - {selectedRes.end_time}</p>
-                <p className="font-mono font-bold text-[#1a2b4a]">{selectedRes.vehicle_plate}</p>
+                <p className="font-mono font-bold text-[#08263e]">{selectedRes.vehicle_plate}</p>
               </div>
               <p className="text-xs text-center text-gray-400">Show this QR code to the parking attendant</p>
             </div>
