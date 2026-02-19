@@ -27,7 +27,8 @@ export const authAPI = {
   login: (email, password) => api.post('/auth/login', { email, password }),
   register: (userData) => api.post('/auth/register', userData),
   getMe: () => api.get('/auth/me'),
-  logout: () => api.post('/auth/logout')
+  logout: () => api.post('/auth/logout'),
+  changePassword: (newPassword) => api.post('/auth/change-password', { new_password: newPassword })
 };
 
 // Users API
@@ -46,6 +47,7 @@ export const usersAPI = {
   },
   block: (userId) => api.put(`/users/${userId}/block`),
   unblock: (userId) => api.put(`/users/${userId}/unblock`),
+  resetPassword: (userId, password) => api.put(`/users/${userId}/reset-password`, { password }),
   assignMainBuilding: (userId, mainBuilding) => api.put(`/users/${userId}/main-building`, { main_building: mainBuilding }),
   updateTags: (userId, tags) => api.put(`/users/${userId}/tags`, { tags })
 };
