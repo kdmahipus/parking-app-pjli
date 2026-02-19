@@ -27,9 +27,11 @@ import AdminReservations from "./pages/admin/AdminReservations";
 // Attendant Pages
 import AttendantDashboard from "./pages/attendant/AttendantDashboard";
 
+import ForcePasswordChange from "./pages/ForcePasswordChange";
+
 // Protected Route Component
 const ProtectedRoute = ({ children, allowedRoles }) => {
-  const { user, loading, isAuthenticated } = useAuth();
+  const { user, loading, isAuthenticated, mustChangePassword } = useAuth();
   
   if (loading) {
     return (
@@ -42,9 +44,12 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
+
+  if (mustChangePassword) {
+    return <ForcePasswordChange />;
+  }
   
   if (allowedRoles && !allowedRoles.includes(user?.role)) {
-    // Redirect to appropriate dashboard based on role
     if (user?.role === 'admin') {
       return <Navigate to="/admin" replace />;
     } else if (user?.role === 'attendant') {
