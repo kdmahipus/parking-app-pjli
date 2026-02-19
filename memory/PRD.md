@@ -8,8 +8,9 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 
 ## Tech Stack
 - **Frontend**: React, React Router, TailwindCSS, shadcn/ui, date-fns, react-day-picker
-- **Backend**: FastAPI, Motor (async MongoDB), PyJWT, Pydantic, qrcode, passlib
+- **Backend**: FastAPI, Motor (async MongoDB), PyJWT, Pydantic, qrcode, passlib, slowapi
 - **Database**: MongoDB (DB: test_database)
+- **Auth**: HttpOnly cookies, JWT with device fingerprint + session tracking
 
 ## Architecture
 ```
@@ -40,6 +41,14 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 └── memory/PRD.md
 ```
 
+## DB Schema (Key Collections)
+- **users**: id, email, password, first_name, last_name, company, role, is_blocked, assigned_buildings[], main_building, tags[], must_change_password, no_show_count
+- **sessions**: id, user_id, fingerprint, user_agent, created_at, revoked (NEW - VAPT fix)
+- **notifications**: id, user_id, title, message, type, read, created_at
+- **site_content**: key, heading_line1, heading_highlight, heading_line3, description, badge1_text, badge2_text, announcement
+- **reservations**: id, user_id, slot_id, vehicle_id, building_id, floor_id, date, start_time, end_time, status, qr_token, no_show_reported
+- **parking_configs**: id, building_id, release_time, default_start_time, default_end_time, booking_window_days, no_show_release_enabled, no_show_release_minutes
+
 ## Test Credentials
 | Role      | Email                          | Password  |
 |-----------|--------------------------------|-----------|
@@ -52,40 +61,35 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 ### Phase 1-7 (Previous Sessions)
 - Full MVP: Auth, Vehicle CRUD, Building/Floor/Slot mgmt, Booking, QR codes, Admin dashboard
 - Multi-date booking, Floor layouts, No-show reporting, Zone rework, VIP/Group Head tags
-- Security hardening (CORS, rate limiting, CSRF, HttpOnly cookies, secure QR tokens)
+- Security hardening (CORS, rate limiting, HttpOnly cookies, secure QR tokens)
 - Temp password system, Auto no-show, Booking stats, CSV templates, HelpTips
 - Color scheme overhaul, Dashboard history tabs, Register removal
 
 ### Phase 8 - P0 Admin & Attendant UI/UX (Feb 19, 2026)
-- Attendant building filter dropdown + new endpoint GET /api/attendant/buildings
-- Admin Buildings: summary stats + search
-- Admin Reservations: 6 status counts + No Show filter
-- Admin Users: pagination (15/page)
-- Photo capture removed (P3)
+- Attendant building filter, Admin Buildings stats/search, Admin Reservations 6 status counts, Admin User pagination
 
 ### Phase 9 - P1 Settings & Content Mgmt (Feb 19, 2026)
-- Admin Settings page at /admin/settings with CSV templates
-- Login page content management with live preview
-- Dynamic login page from GET /api/site-content
+- Admin Settings page, CSV templates centralized, Login page content management
 
 ### Phase 10 - P2 Notifications & Release Config (Feb 19, 2026)
-- **In-App Notifications**: Bell icon in user dashboard header with unread count badge
-  - GET /api/notifications, GET /api/notifications/unread-count
-  - PUT /api/notifications/read-all, PUT /api/notifications/{id}/read
-  - Notifications auto-created on no-show (both manual and auto)
-- **No-Show Slot Release**: Parking Config page has toggle + minutes setting
-  - Enabled per-building via admin Parking Config
-  - Background task auto-releases slots after configured minutes
-  - ParkingConfig model: no_show_release_enabled, no_show_release_minutes
+- In-app notification bell, No-show slot auto-release
 
-### Phase 11 - P3 Dropdown Visibility Audit (Feb 19, 2026)
-- Verified all dropdowns use shadcn/ui (Select, DropdownMenu)
-- CSS variables confirmed: white bg + dark navy text = proper contrast
+### Phase 11 - P3 Dropdown Audit (Feb 19, 2026)
+- All dropdowns verified using shadcn/ui with proper contrast
+
+### Phase 12 - Deployment Fixes (Feb 19, 2026)
+- Health check at top of app, startup try/except, CORS wildcard, cookie SameSite=none
+- Admin auto-seed on startup, REACT_APP_BACKEND_URL fallback to relative URLs
+
+### Phase 13 - VAPT Security Fixes (Feb 19, 2026)
+- **VULN 1 (High) - Session Hijacking**: Device fingerprint (User-Agent hash) in JWT. Session tracking in `sessions` collection. Fingerprint validated on every request — different browser = rejected. Logout revokes session server-side.
+- **VULN 2 (Medium) - Password in DOM**: Password fields cleared from React state immediately after form submission (success or failure) on LoginPage and ForcePasswordChange.
+- **VULN 3 (Low) - PII in /auth/me**: Created minimal `AuthMeResponse` model (no email, company, created_at). Login response still returns full user data. Admin sidebar shows role instead of email.
 
 ## Prioritized Backlog
 
 ### P4 - Refactoring
-- Break down server.py monolith (~2800+ lines) into modular structure (/routes, /models, /services)
+- Break down server.py monolith into modular structure (/routes, /models, /services)
 
 ### P5 - Enhancements
 - Email notifications (SendGrid/Resend) for no-shows and booking confirmations
