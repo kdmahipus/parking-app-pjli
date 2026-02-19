@@ -551,7 +551,17 @@ async def get_me(current_user: dict = Depends(get_current_user)):
     )
 
 @api_router.post("/auth/logout")
-async def logout():
+async def logout(request: Request):
+    # Revoke the current session
+    token = request.cookies.get(COOKIE_NAME)
+    if token:
+        try:
+            payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+            session_id = payload.get("sid")
+            if session_id:
+                await db.sessions.update_one({"id": session_id}, {"$set": {"revoked": True}})
+        except Exception:
+            pass
     response = JSONResponse(content={"message": "Logged out"})
     clear_auth_cookie(response)
     return response
