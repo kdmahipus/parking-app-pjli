@@ -13,6 +13,8 @@ import {
   Building2, Search, X, UserCheck, Shield
 } from 'lucide-react';
 import { HelpTip } from '../../components/ui/help-tip';
+
+const ZoneManagement = () => {
   const [zones, setZones] = useState([]);
   const [users, setUsers] = useState([]);
   const [buildings, setBuildings] = useState([]);
