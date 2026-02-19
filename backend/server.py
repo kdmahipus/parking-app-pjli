@@ -45,8 +45,8 @@ JWT_EXPIRATION_HOURS = int(os.environ.get('JWT_EXPIRATION_HOURS', 24))
 # Password hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-# Security
-security = HTTPBearer()
+# Security - auto_error=False allows cookie-only auth
+security = HTTPBearer(auto_error=False)
 
 # Rate limiter
 limiter = Limiter(key_func=get_remote_address)
