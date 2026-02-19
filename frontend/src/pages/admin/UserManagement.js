@@ -337,9 +337,8 @@ const UserManagement = () => {
                 </div>
                 {!editingUser && (
                   <div className="space-y-2">
-                    <Label>Temporary Password *</Label>
+                    <Label className="flex items-center gap-1.5">Temporary Password * <HelpTip text="This is a one-time password. The user will be prompted to create their own password on first login." /></Label>
                     <Input type="text" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} required data-testid="user-password-input" />
-                    <p className="text-xs text-gray-400">User will be required to change this on first login</p>
                   </div>
                 )}
                 <div className="space-y-2">
