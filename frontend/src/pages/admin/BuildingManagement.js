@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { 
   Plus, Building2, MapPin, Layers, Trash2, Check, X, Pencil, Grid3x3, Upload, Image
 } from 'lucide-react';
+import { HelpTip } from '../../components/ui/help-tip';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
