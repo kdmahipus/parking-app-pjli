@@ -335,6 +335,42 @@ const ReservationsPage = () => {
           </TabsContent>
 
           <TabsContent value="past">
+            {/* Booking Stats Summary */}
+            {stats && (
+              <div className="grid grid-cols-5 gap-2 mb-6" data-testid="booking-stats">
+                <Card className="bg-[#08263e] text-white border-none">
+                  <CardContent className="p-2.5 text-center">
+                    <p className="text-xl font-bold">{stats.total}</p>
+                    <p className="text-[9px] text-white/60 uppercase tracking-wider">Total</p>
+                  </CardContent>
+                </Card>
+                <Card className="border-emerald-200 bg-emerald-50/50">
+                  <CardContent className="p-2.5 text-center">
+                    <p className="text-xl font-bold text-emerald-700">{stats.confirmed}</p>
+                    <p className="text-[9px] text-emerald-600 uppercase tracking-wider">Confirmed</p>
+                  </CardContent>
+                </Card>
+                <Card className="border-blue-200 bg-blue-50/50">
+                  <CardContent className="p-2.5 text-center">
+                    <p className="text-xl font-bold text-blue-700">{stats.completed}</p>
+                    <p className="text-[9px] text-blue-600 uppercase tracking-wider">Completed</p>
+                  </CardContent>
+                </Card>
+                <Card className="border-gray-200 bg-gray-50/50">
+                  <CardContent className="p-2.5 text-center">
+                    <p className="text-xl font-bold text-gray-600">{stats.cancelled}</p>
+                    <p className="text-[9px] text-gray-500 uppercase tracking-wider">Cancelled</p>
+                  </CardContent>
+                </Card>
+                <Card className="border-red-200 bg-red-50/50">
+                  <CardContent className="p-2.5 text-center">
+                    <p className="text-xl font-bold text-red-600">{stats.no_show}</p>
+                    <p className="text-[9px] text-red-500 uppercase tracking-wider">No-Show</p>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
             {pastGroups.length === 0 ? (
               <Card className="border-dashed border-2 border-gray-200">
                 <CardContent className="p-12 text-center">
