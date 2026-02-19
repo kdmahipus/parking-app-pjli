@@ -275,9 +275,37 @@ def create_access_token(data: dict) -> str:
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
-async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
-    try:
+COOKIE_NAME = "access_token"
+COOKIE_MAX_AGE = JWT_EXPIRATION_HOURS * 3600
+IS_SECURE = os.environ.get('CORS_ORIGINS', '').startswith('https')
+
+def set_auth_cookie(response: Response, token: str):
+    response.set_cookie(
+        key=COOKIE_NAME,
+        value=token,
+        httponly=True,
+        secure=IS_SECURE,
+        samesite="lax",
+        max_age=COOKIE_MAX_AGE,
+        path="/",
+    )
+
+def clear_auth_cookie(response: Response):
+    response.delete_cookie(key=COOKIE_NAME, path="/", httponly=True, secure=IS_SECURE, samesite="lax")
+
+async def get_current_user(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
+    token = None
+    # Prefer cookie token over header for security
+    cookie_token = request.cookies.get(COOKIE_NAME)
+    if cookie_token:
+        token = cookie_token
+    elif credentials:
         token = credentials.credentials
+
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         user_id = payload.get("sub")
         if not user_id:
