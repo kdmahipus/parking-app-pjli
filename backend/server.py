@@ -19,9 +19,14 @@ import base64
 from enum import Enum
 import qrcode
 from io import BytesIO
+import re
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
+
+# Security constants
+ALLOWED_IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+ALLOWED_TAGS = {'vip', 'group_head'}
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
