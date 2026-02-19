@@ -475,6 +475,7 @@ async def login(request: Request, credentials: UserLogin):
         main_building=user.get("main_building"),
         tags=user.get("tags", []),
         is_blocked=user.get("is_blocked", False),
+        must_change_password=user.get("must_change_password", False),
         created_at=user["created_at"]
     )
     
@@ -495,6 +496,7 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         main_building=current_user.get("main_building"),
         tags=current_user.get("tags", []),
         is_blocked=current_user.get("is_blocked", False),
+        must_change_password=current_user.get("must_change_password", False),
         created_at=current_user["created_at"]
     )
 
