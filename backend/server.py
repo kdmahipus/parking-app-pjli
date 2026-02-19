@@ -1918,6 +1918,27 @@ async def auto_mark_no_shows():
 @app.on_event("startup")
 async def start_background_tasks():
     asyncio.create_task(auto_mark_no_shows())
+    # Ensure default admin exists
+    admin = await db.users.find_one({"role": "admin"}, {"_id": 0})
+    if not admin:
+        admin_doc = {
+            "id": str(uuid.uuid4()),
+            "email": "admin.test@cebuana.com",
+            "password": hash_password("Test123!"),
+            "first_name": "Admin",
+            "last_name": "User",
+            "company": "Cebuana Lhuillier",
+            "role": "admin",
+            "is_blocked": False,
+            "assigned_buildings": [],
+            "main_building": None,
+            "tags": [],
+            "must_change_password": False,
+            "no_show_count": 0,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.users.insert_one(admin_doc)
+        logger.info("Default admin account created: admin.test@cebuana.com")
 
 # ====================== USER BOOKING STATS ======================
 @api_router.get("/reservations/stats")
