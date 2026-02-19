@@ -51,6 +51,8 @@ const UserManagement = () => {
   const [defaultPassword, setDefaultPassword] = useState('changeme123');
   const [selectedMainBuilding, setSelectedMainBuilding] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
+  const [resetPasswordDialogOpen, setResetPasswordDialogOpen] = useState(false);
+  const [resetPassword, setResetPassword] = useState('Changeme1');
 
   useEffect(() => { fetchData(); }, []);
 
