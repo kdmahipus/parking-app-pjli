@@ -255,6 +255,8 @@ class ParkingConfigCreate(BaseModel):
     default_start_time: str = "08:00"
     default_end_time: str = "18:00"
     booking_window_days: int = 7
+    no_show_release_enabled: bool = False
+    no_show_release_minutes: int = 30
 
 class ParkingConfigResponse(BaseModel):
     id: str
@@ -263,6 +265,8 @@ class ParkingConfigResponse(BaseModel):
     default_start_time: str
     default_end_time: str
     booking_window_days: int
+    no_show_release_enabled: bool = False
+    no_show_release_minutes: int = 30
 
 # ====================== AUTH HELPERS ======================
 def hash_password(password: str) -> str:
