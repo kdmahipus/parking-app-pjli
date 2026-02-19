@@ -541,6 +541,7 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(requir
         "main_building": user_data.main_building,
         "tags": user_data.tags,
         "is_blocked": False,
+        "must_change_password": True,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
@@ -555,6 +556,7 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(requir
         assigned_buildings=user_data.assigned_buildings,
         main_building=user_data.main_building,
         tags=user_data.tags,
+        must_change_password=True,
         created_at=user_doc["created_at"]
     )
 
