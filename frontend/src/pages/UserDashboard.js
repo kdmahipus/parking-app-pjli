@@ -11,9 +11,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/
 import { toast } from 'sonner';
 import { 
   Car, Calendar, MapPin, Plus, LogOut, User, 
-  Home, Clock, Building2, ChevronRight, X, ArrowRight, CheckCircle2, QrCode
+  Home, Clock, Building2, ChevronRight, X, ArrowRight, CheckCircle2, QrCode, History
 } from 'lucide-react';
 import { format, parseISO, isToday, isTomorrow } from 'date-fns';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 
 const UserDashboard = () => {
   const { user, logout } = useAuth();
