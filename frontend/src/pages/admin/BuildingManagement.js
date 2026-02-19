@@ -247,7 +247,7 @@ const BuildingManagement = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Building Management</h1>
-          <p className="text-gray-500">{buildings.length} buildings configured</p>
+          <p className="text-gray-500 flex items-center gap-1.5">{buildings.length} buildings configured <HelpTip text="Add buildings, configure floors with layout images, and manage parking slots per floor." /></p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
