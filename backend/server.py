@@ -231,7 +231,7 @@ class ReservationResponse(BaseModel):
     vehicle_plate: Optional[str] = None
     user_name: Optional[str] = None
     photo_url: Optional[str] = None
-    qr_code: Optional[str] = None
+    qr_token: Optional[str] = None
     no_show_reported: bool = False
     reason: Optional[str] = None
 
