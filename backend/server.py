@@ -1698,6 +1698,69 @@ async def get_attendant_daily_reservations(
     
     return await batch_enrich_reservations(reservations)
 
+# ====================== AUTO NO-SHOW BACKGROUND TASK ======================
+async def auto_mark_no_shows():
+    """Background task: marks pending reservations as no-show after their end_time."""
+    while True:
+        try:
+            now = datetime.now(timezone.utc)
+            today_str = now.strftime("%Y-%m-%d")
+            current_time = now.strftime("%H:%M")
+
+            # Find pending reservations where the date has passed, OR date is today and end_time has passed
+            past_date_query = {
+                "status": ReservationStatus.PENDING,
+                "date": {"$lt": today_str}
+            }
+            same_day_query = {
+                "status": ReservationStatus.PENDING,
+                "date": today_str,
+                "end_time": {"$lte": current_time}
+            }
+
+            result_past = await db.reservations.update_many(
+                past_date_query,
+                {"$set": {"status": ReservationStatus.NO_SHOW, "no_show_reported": True}}
+            )
+            result_today = await db.reservations.update_many(
+                same_day_query,
+                {"$set": {"status": ReservationStatus.NO_SHOW, "no_show_reported": True}}
+            )
+
+            total = result_past.modified_count + result_today.modified_count
+            if total > 0:
+                logger.info(f"Auto no-show: marked {total} reservations (past:{result_past.modified_count}, today:{result_today.modified_count})")
+
+        except Exception as e:
+            logger.error(f"Auto no-show task error: {e}")
+
+        await asyncio.sleep(300)  # Run every 5 minutes
+
+@app.on_event("startup")
+async def start_background_tasks():
+    asyncio.create_task(auto_mark_no_shows())
+
+# ====================== USER BOOKING STATS ======================
+@api_router.get("/reservations/stats")
+async def get_user_booking_stats(current_user: dict = Depends(get_current_user)):
+    user_id = current_user["id"]
+    reservations = await db.reservations.find({"user_id": user_id}, {"_id": 0, "status": 1, "no_show_reported": 1}).to_list(10000)
+
+    stats = {
+        "total": len(reservations),
+        "pending": 0,
+        "confirmed": 0,
+        "cancelled": 0,
+        "completed": 0,
+        "no_show": 0,
+    }
+    for r in reservations:
+        s = r.get("status", "pending")
+        if s in stats:
+            stats[s] += 1
+
+    return stats
+
 # ====================== ROOT ======================
 @api_router.get("/")
 async def root():
