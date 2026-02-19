@@ -323,132 +323,171 @@ const UserDashboard = () => {
           </Card>
         </div>
 
-        {/* Active Reservations */}
+        {/* Reservations with Active/History Tabs */}
         <section>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-gray-800">Active Reservations</h2>
-            <Link to="/reservations" className="text-[#08263e] text-sm font-medium flex items-center gap-1">
-              View All <ChevronRight className="w-4 h-4" />
-            </Link>
-          </div>
-          
-          {activeReservations.length === 0 ? (
-            <Card className="border-dashed border-2 border-gray-200">
-              <CardContent className="p-8 text-center">
-                <Calendar className="w-12 h-12 mx-auto text-gray-300 mb-3" />
-                <p className="text-gray-500 mb-1">No active reservations</p>
-                {hasVehicle ? (
-                  <Button 
-                    className="mt-3 bg-[#ec474e] hover:bg-[#d63a41] text-white rounded-full"
-                    onClick={() => navigate('/book')}
-                    data-testid="book-now-btn"
-                  >
-                    Book a Spot
-                  </Button>
-                ) : (
-                  <p className="text-sm text-gray-400">Add a vehicle first to start booking</p>
-                )}
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="space-y-4">
-              {(() => {
-                // Group by date
-                const groups = [];
-                let currentDate = null;
-                let currentGroup = null;
-                activeReservations.slice(0, 8).forEach(res => {
-                  if (res.date !== currentDate) {
-                    currentDate = res.date;
-                    currentGroup = { date: res.date, items: [] };
-                    groups.push(currentGroup);
-                  }
-                  currentGroup.items.push(res);
-                });
+          <Tabs defaultValue="active" className="w-full">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-gray-800">My Reservations</h2>
+              <TabsList className="bg-gray-100" data-testid="dashboard-reservation-tabs">
+                <TabsTrigger value="active" className="text-xs data-[state=active]:bg-[#08263e] data-[state=active]:text-white" data-testid="dashboard-active-tab">
+                  Active ({activeReservations.length})
+                </TabsTrigger>
+                <TabsTrigger value="history" className="text-xs data-[state=active]:bg-[#08263e] data-[state=active]:text-white" data-testid="dashboard-history-tab">
+                  <History className="w-3 h-3 mr-1" /> History ({pastReservations.length})
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
-                return groups.map(group => {
-                  const dateObj = parseISO(group.date);
-                  const dayLabel = isToday(dateObj) ? 'Today' : isTomorrow(dateObj) ? 'Tomorrow' : format(dateObj, 'EEEE');
-                  return (
-                    <div key={group.date} data-testid={`dashboard-date-group-${group.date}`}>
-                      <div className="flex items-center gap-2.5 mb-2">
-                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold shrink-0 ${
-                          isToday(dateObj) ? 'bg-[#08263e] text-white' : 'bg-gray-100 text-gray-600'
-                        }`}>
-                          {format(dateObj, 'dd')}
-                        </div>
-                        <div>
-                          <p className={`text-sm font-semibold ${isToday(dateObj) ? 'text-[#08263e]' : 'text-gray-700'}`}>{dayLabel}</p>
-                          <p className="text-[11px] text-gray-400">{format(dateObj, 'MMMM dd, yyyy')}</p>
-                        </div>
-                      </div>
-                      <Card className="overflow-hidden">
-                        <div className="divide-y divide-gray-100">
-                          {group.items.map(reservation => (
-                            <div key={reservation.id} className="flex items-center gap-3 py-3 px-4 hover:bg-gray-50/80 transition-colors group" data-testid={`reservation-card-${reservation.id}`}>
-                              <div className="w-16 shrink-0 text-center">
-                                <p className="text-sm font-semibold text-[#08263e] font-mono">{reservation.start_time}</p>
-                                <p className="text-[10px] text-gray-400">{reservation.end_time}</p>
-                              </div>
-                              <div className={`w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-white shadow-sm ${
-                                reservation.status === 'confirmed' ? 'bg-emerald-500' : 'bg-amber-400'
-                              }`} />
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-medium text-gray-800 text-sm truncate">{reservation.building_name || 'Building'}</span>
-                                  <Badge className={`text-[10px] px-1.5 py-0 border ${
-                                    reservation.status === 'confirmed'
-                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                      : 'bg-amber-50 text-amber-700 border-amber-200'
-                                  }`}>{reservation.status}</Badge>
-                                </div>
-                                <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-500">
-                                  <span className="flex items-center gap-1">
-                                    <MapPin className="w-3 h-3" />
-                                    {reservation.floor_label} - <span className="font-mono font-semibold text-gray-700">{reservation.slot_label}</span>
-                                  </span>
-                                  <span className="flex items-center gap-1">
-                                    <Car className="w-3 h-3" />
-                                    <span className="font-mono">{reservation.vehicle_plate}</span>
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-1 shrink-0">
-                                {(reservation.status === 'pending' || reservation.status === 'confirmed') && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 w-8 p-0 text-[#08263e] hover:bg-[#08263e]/10 opacity-60 group-hover:opacity-100"
-                                    onClick={() => handleViewQR(reservation)}
-                                    data-testid={`dashboard-qr-btn-${reservation.id}`}
-                                    title="View QR Code"
-                                  >
-                                    <QrCode className="w-4 h-4" />
-                                  </Button>
-                                )}
-                                {(reservation.status === 'pending' || reservation.status === 'confirmed') && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 w-8 p-0 text-red-500 hover:bg-red-50 opacity-60 group-hover:opacity-100"
-                                    onClick={() => handleCancelReservation(reservation.id)}
-                                    data-testid={`cancel-reservation-${reservation.id}`}
-                                    title="Cancel"
-                                  >
-                                    <X className="w-4 h-4" />
-                                  </Button>
-                                )}
-                              </div>
+            <TabsContent value="active">
+              {activeReservations.length === 0 ? (
+                <Card className="border-dashed border-2 border-gray-200">
+                  <CardContent className="p-8 text-center">
+                    <Calendar className="w-12 h-12 mx-auto text-gray-300 mb-3" />
+                    <p className="text-gray-500 mb-1">No active reservations</p>
+                    {hasVehicle ? (
+                      <Button 
+                        className="mt-3 bg-[#ec474e] hover:bg-[#d63a41] text-white rounded-full"
+                        onClick={() => navigate('/book')}
+                        data-testid="book-now-btn"
+                      >
+                        Book a Spot
+                      </Button>
+                    ) : (
+                      <p className="text-sm text-gray-400">Add a vehicle first to start booking</p>
+                    )}
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-4">
+                  {(() => {
+                    const groups = [];
+                    let currentDate = null;
+                    let currentGroup = null;
+                    activeReservations.slice(0, 8).forEach(res => {
+                      if (res.date !== currentDate) {
+                        currentDate = res.date;
+                        currentGroup = { date: res.date, items: [] };
+                        groups.push(currentGroup);
+                      }
+                      currentGroup.items.push(res);
+                    });
+
+                    return groups.map(group => {
+                      const dateObj = parseISO(group.date);
+                      const dayLabel = isToday(dateObj) ? 'Today' : isTomorrow(dateObj) ? 'Tomorrow' : format(dateObj, 'EEEE');
+                      return (
+                        <div key={group.date} data-testid={`dashboard-date-group-${group.date}`}>
+                          <div className="flex items-center gap-2.5 mb-2">
+                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold shrink-0 ${
+                              isToday(dateObj) ? 'bg-[#08263e] text-white' : 'bg-gray-100 text-gray-600'
+                            }`}>
+                              {format(dateObj, 'dd')}
                             </div>
-                          ))}
+                            <div>
+                              <p className={`text-sm font-semibold ${isToday(dateObj) ? 'text-[#08263e]' : 'text-gray-700'}`}>{dayLabel}</p>
+                              <p className="text-[11px] text-gray-400">{format(dateObj, 'MMMM dd, yyyy')}</p>
+                            </div>
+                          </div>
+                          <Card className="overflow-hidden">
+                            <div className="divide-y divide-gray-100">
+                              {group.items.map(reservation => (
+                                <div key={reservation.id} className="flex items-center gap-3 py-3 px-4 hover:bg-gray-50/80 transition-colors group" data-testid={`reservation-card-${reservation.id}`}>
+                                  <div className="w-16 shrink-0 text-center">
+                                    <p className="text-sm font-semibold text-[#08263e] font-mono">{reservation.start_time}</p>
+                                    <p className="text-[10px] text-gray-400">{reservation.end_time}</p>
+                                  </div>
+                                  <div className={`w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-white shadow-sm ${
+                                    reservation.status === 'confirmed' ? 'bg-emerald-500' : 'bg-amber-400'
+                                  }`} />
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-medium text-gray-800 text-sm truncate">{reservation.building_name || 'Building'}</span>
+                                      <Badge className={`text-[10px] px-1.5 py-0 border ${
+                                        reservation.status === 'confirmed'
+                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                          : 'bg-amber-50 text-amber-700 border-amber-200'
+                                      }`}>{reservation.status}</Badge>
+                                    </div>
+                                    <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-500">
+                                      <span className="flex items-center gap-1">
+                                        <MapPin className="w-3 h-3" />
+                                        {reservation.floor_label} - <span className="font-mono font-semibold text-gray-700">{reservation.slot_label}</span>
+                                      </span>
+                                      <span className="flex items-center gap-1">
+                                        <Car className="w-3 h-3" />
+                                        <span className="font-mono">{reservation.vehicle_plate}</span>
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-[#08263e] hover:bg-[#08263e]/10 opacity-60 group-hover:opacity-100"
+                                      onClick={() => handleViewQR(reservation)} data-testid={`dashboard-qr-btn-${reservation.id}`} title="View QR Code">
+                                      <QrCode className="w-4 h-4" />
+                                    </Button>
+                                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-red-500 hover:bg-red-50 opacity-60 group-hover:opacity-100"
+                                      onClick={() => handleCancelReservation(reservation.id)} data-testid={`cancel-reservation-${reservation.id}`} title="Cancel">
+                                      <X className="w-4 h-4" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </Card>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="history">
+              {pastReservations.length === 0 ? (
+                <Card className="border-dashed border-2 border-gray-200">
+                  <CardContent className="p-8 text-center">
+                    <History className="w-12 h-12 mx-auto text-gray-300 mb-3" />
+                    <p className="text-gray-500">No past reservations yet</p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-2">
+                  {pastReservations.slice(0, 10).map(reservation => {
+                    const dateObj = parseISO(reservation.date);
+                    const statusStyles = {
+                      cancelled: 'bg-gray-100 text-gray-600 border-gray-200',
+                      no_show: 'bg-red-50 text-red-600 border-red-200',
+                      completed: 'bg-emerald-50 text-emerald-600 border-emerald-200',
+                    };
+                    return (
+                      <Card key={reservation.id} className="overflow-hidden opacity-80 hover:opacity-100 transition-opacity" data-testid={`history-card-${reservation.id}`}>
+                        <div className="flex items-center gap-3 py-3 px-4">
+                          <div className="w-16 shrink-0 text-center">
+                            <p className="text-sm font-semibold text-gray-600 font-mono">{reservation.start_time}</p>
+                            <p className="text-[10px] text-gray-400">{format(dateObj, 'MMM dd')}</p>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium text-gray-700 text-sm truncate">{reservation.building_name || 'Building'}</span>
+                              <Badge className={`text-[10px] px-1.5 py-0 border ${statusStyles[reservation.status] || 'bg-gray-100 text-gray-500 border-gray-200'}`}>{reservation.status === 'no_show' ? 'No-Show' : reservation.status}</Badge>
+                            </div>
+                            <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-400">
+                              <span>{reservation.floor_label} - {reservation.slot_label}</span>
+                              <span>{reservation.vehicle_plate}</span>
+                            </div>
+                          </div>
                         </div>
                       </Card>
-                    </div>
-                  );
-                });
-              })()}
-            </div>
-          )}
+                    );
+                  })}
+                  {pastReservations.length > 10 && (
+                    <Link to="/reservations" className="block text-center text-sm text-[#08263e] font-medium py-2 hover:underline" data-testid="view-full-history-link">
+                      View full history ({pastReservations.length} total)
+                    </Link>
+                  )}
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
         </section>
 
         {/* My Vehicles */}
