@@ -16,6 +16,7 @@ import {
 import { format, parseISO, isToday, isTomorrow } from 'date-fns';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { HelpTip } from '../components/ui/help-tip';
+import NotificationBell from '../components/NotificationBell';
 
 const UserDashboard = () => {
   const { user, logout } = useAuth();
@@ -159,14 +160,17 @@ const UserDashboard = () => {
               <p className="text-xs text-white/70">Welcome, {user?.first_name}</p>
             </div>
           </div>
-          <Button 
-            variant="ghost" 
-            className="text-white hover:bg-white/20"
-            onClick={handleLogout}
-            data-testid="logout-btn"
-          >
-            <LogOut className="w-5 h-5" />
-          </Button>
+          <div className="flex items-center gap-1">
+            <NotificationBell />
+            <Button 
+              variant="ghost" 
+              className="text-white hover:bg-white/20"
+              onClick={handleLogout}
+              data-testid="logout-btn"
+            >
+              <LogOut className="w-5 h-5" />
+            </Button>
+          </div>
         </div>
       </header>
 
