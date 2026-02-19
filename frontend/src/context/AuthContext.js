@@ -14,12 +14,14 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
 
   useEffect(() => {
     const initAuth = async () => {
       try {
         const response = await authAPI.getMe();
         setUser(response.data);
+        setMustChangePassword(response.data.must_change_password || false);
       } catch {
         setUser(null);
       }
@@ -32,6 +34,7 @@ export const AuthProvider = ({ children }) => {
     const response = await authAPI.login(email, password);
     const { user: userData } = response.data;
     setUser(userData);
+    setMustChangePassword(userData.must_change_password || false);
     return userData;
   };
 
@@ -39,7 +42,14 @@ export const AuthProvider = ({ children }) => {
     const response = await authAPI.register(userData);
     const { user: newUser } = response.data;
     setUser(newUser);
+    setMustChangePassword(false);
     return newUser;
+  };
+
+  const completePasswordChange = async (newPassword) => {
+    await authAPI.changePassword(newPassword);
+    setMustChangePassword(false);
+    setUser(prev => prev ? { ...prev, must_change_password: false } : prev);
   };
 
   const logout = async () => {
@@ -49,6 +59,7 @@ export const AuthProvider = ({ children }) => {
       // Ignore logout errors
     }
     setUser(null);
+    setMustChangePassword(false);
   };
 
   const value = {
@@ -57,6 +68,8 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    mustChangePassword,
+    completePasswordChange,
     isAuthenticated: !!user,
     isAdmin: user?.role === 'admin',
     isAttendant: user?.role === 'attendant' || user?.role === 'admin',
