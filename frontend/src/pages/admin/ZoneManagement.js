@@ -182,7 +182,7 @@ const ZoneManagement = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Zone Management</h1>
-          <p className="text-gray-500">A zone is a group of buildings. Assign users to zones for access control.</p>
+          <p className="text-gray-500 flex items-center gap-1.5">Manage zones and building groups <HelpTip text="A zone groups multiple buildings together. Users assigned to a zone can book parking in any building within it. Booking outside your main building requires a reason." /></p>
         </div>
         <Button className="bg-[#08263e] hover:bg-[#051a2d] text-white" onClick={openCreateDialog} data-testid="add-zone-btn">
           <Plus className="w-4 h-4 mr-2" /> Create Zone
