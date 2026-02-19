@@ -11,6 +11,7 @@ import BookingPage from "./pages/BookingPage";
 import VehiclesPage from "./pages/VehiclesPage";
 import ReservationsPage from "./pages/ReservationsPage";
 import ProfilePage from "./pages/ProfilePage";
+import ScanPage from "./pages/ScanPage";
 
 // Admin Pages
 import AdminLayout from "./pages/admin/AdminLayout";
@@ -191,6 +192,9 @@ function AppRoutes() {
           <AttendantDashboard />
         </ProtectedRoute>
       } />
+      
+      {/* QR Scan Route (public) */}
+      <Route path="/scan/:qrToken" element={<ScanPage />} />
       
       {/* Default redirect */}
       <Route path="/" element={<Navigate to="/login" replace />} />
