@@ -129,4 +129,10 @@ export const templatesAPI = {
   downloadZones: () => api.get('/templates/zones', { responseType: 'blob' })
 };
 
+// Site Content API
+export const siteContentAPI = {
+  get: () => api.get('/site-content'),
+  update: (data) => api.put('/admin/site-content', data)
+};
+
 export default api;
