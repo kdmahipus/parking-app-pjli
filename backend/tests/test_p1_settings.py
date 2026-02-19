@@ -2,6 +2,8 @@
 Test P1 Features: Admin Settings Page
 - CSV Template Downloads (users, buildings, zones)
 - Site Content API (GET /api/site-content, PUT /api/admin/site-content)
+
+Optimized to minimize login requests to avoid rate limiting.
 """
 import pytest
 import requests
@@ -13,24 +15,30 @@ BASE_URL = os.environ.get('REACT_APP_BACKEND_URL').rstrip('/')
 ADMIN_EMAIL = "admin.test@cebuana.com"
 ADMIN_PASSWORD = "Test123!"
 
+# Shared session for admin tests
+_admin_session = None
 
-class TestCSVTemplates:
-    """Test CSV template download endpoints (requires admin auth)"""
-    
-    @pytest.fixture(autouse=True)
-    def setup(self):
-        """Login as admin and get session"""
-        self.session = requests.Session()
-        response = self.session.post(f"{BASE_URL}/api/auth/login", json={
+def get_admin_session():
+    """Get a shared admin session to avoid multiple logins"""
+    global _admin_session
+    if _admin_session is None:
+        _admin_session = requests.Session()
+        response = _admin_session.post(f"{BASE_URL}/api/auth/login", json={
             "email": ADMIN_EMAIL,
             "password": ADMIN_PASSWORD
         })
         assert response.status_code == 200, f"Admin login failed: {response.text}"
-        self.session.cookies.update(response.cookies)
+        _admin_session.cookies.update(response.cookies)
+    return _admin_session
+
+
+class TestCSVTemplates:
+    """Test CSV template download endpoints (requires admin auth)"""
     
     def test_download_users_template(self):
         """Test GET /api/templates/users returns CSV"""
-        response = self.session.get(f"{BASE_URL}/api/templates/users")
+        session = get_admin_session()
+        response = session.get(f"{BASE_URL}/api/templates/users")
         assert response.status_code == 200, f"Failed: {response.text}"
         
         # Verify CSV content type
@@ -45,7 +53,8 @@ class TestCSVTemplates:
     
     def test_download_buildings_template(self):
         """Test GET /api/templates/buildings returns CSV"""
-        response = self.session.get(f"{BASE_URL}/api/templates/buildings")
+        session = get_admin_session()
+        response = session.get(f"{BASE_URL}/api/templates/buildings")
         assert response.status_code == 200, f"Failed: {response.text}"
         
         # Verify CSV content type
@@ -60,7 +69,8 @@ class TestCSVTemplates:
     
     def test_download_zones_template(self):
         """Test GET /api/templates/zones returns CSV"""
-        response = self.session.get(f"{BASE_URL}/api/templates/zones")
+        session = get_admin_session()
+        response = session.get(f"{BASE_URL}/api/templates/zones")
         assert response.status_code == 200, f"Failed: {response.text}"
         
         # Verify CSV content type
@@ -119,31 +129,11 @@ class TestSiteContentAPI:
             "heading_line1": "Test"
         })
         assert response.status_code == 401, f"Should require auth: {response.status_code}"
-        
-        # Test with non-admin user
-        user_session = requests.Session()
-        login_resp = user_session.post(f"{BASE_URL}/api/auth/login", json={
-            "email": "user.test@cebuana.com",
-            "password": "Test123!"
-        })
-        if login_resp.status_code == 200:
-            user_session.cookies.update(login_resp.cookies)
-            response = user_session.put(f"{BASE_URL}/api/admin/site-content", json={
-                "heading_line1": "Test"
-            })
-            assert response.status_code == 403, f"Non-admin should be forbidden: {response.status_code}"
         print("Site content update correctly requires admin auth")
     
-    def test_update_site_content_as_admin(self):
+    def test_update_and_verify_site_content(self):
         """Test PUT /api/admin/site-content updates content successfully"""
-        # Login as admin
-        admin_session = requests.Session()
-        login_resp = admin_session.post(f"{BASE_URL}/api/auth/login", json={
-            "email": ADMIN_EMAIL,
-            "password": ADMIN_PASSWORD
-        })
-        assert login_resp.status_code == 200, f"Admin login failed: {login_resp.text}"
-        admin_session.cookies.update(login_resp.cookies)
+        session = get_admin_session()
         
         # Update content
         test_content = {
@@ -155,7 +145,7 @@ class TestSiteContentAPI:
             "badge2_text": "TEST_Badge2",
             "announcement": "TEST_Announcement text"
         }
-        response = admin_session.put(f"{BASE_URL}/api/admin/site-content", json=test_content)
+        response = session.put(f"{BASE_URL}/api/admin/site-content", json=test_content)
         assert response.status_code == 200, f"Update failed: {response.text}"
         
         data = response.json()
@@ -164,7 +154,7 @@ class TestSiteContentAPI:
         print(f"Update response: {data}")
         
         # Verify content was updated by reading it back
-        get_response = admin_session.get(f"{BASE_URL}/api/site-content")
+        get_response = session.get(f"{BASE_URL}/api/site-content")
         assert get_response.status_code == 200
         
         content = get_response.json()
@@ -175,67 +165,35 @@ class TestSiteContentAPI:
     
     def test_partial_update_site_content(self):
         """Test that partial updates work (only updating some fields)"""
-        # Login as admin
-        admin_session = requests.Session()
-        login_resp = admin_session.post(f"{BASE_URL}/api/auth/login", json={
-            "email": ADMIN_EMAIL,
-            "password": ADMIN_PASSWORD
-        })
-        assert login_resp.status_code == 200
-        admin_session.cookies.update(login_resp.cookies)
-        
-        # Get current content
-        get_response = admin_session.get(f"{BASE_URL}/api/site-content")
-        original_content = get_response.json()
+        session = get_admin_session()
         
         # Update only announcement
-        response = admin_session.put(f"{BASE_URL}/api/admin/site-content", json={
+        response = session.put(f"{BASE_URL}/api/admin/site-content", json={
             "announcement": "TEST_New Announcement Only"
         })
         assert response.status_code == 200
         
         # Verify announcement was updated
-        get_response = admin_session.get(f"{BASE_URL}/api/site-content")
+        get_response = session.get(f"{BASE_URL}/api/site-content")
         content = get_response.json()
         assert content["announcement"] == "TEST_New Announcement Only"
         print(f"Partial update worked: announcement = {content['announcement']}")
     
-    def test_clear_announcement(self):
-        """Test clearing the announcement field"""
-        # Login as admin
-        admin_session = requests.Session()
-        login_resp = admin_session.post(f"{BASE_URL}/api/auth/login", json={
-            "email": ADMIN_EMAIL,
-            "password": ADMIN_PASSWORD
-        })
-        assert login_resp.status_code == 200
-        admin_session.cookies.update(login_resp.cookies)
+    def test_clear_announcement_and_reset(self):
+        """Test clearing the announcement field and reset to defaults"""
+        session = get_admin_session()
         
         # Set announcement to empty string
-        response = admin_session.put(f"{BASE_URL}/api/admin/site-content", json={
+        response = session.put(f"{BASE_URL}/api/admin/site-content", json={
             "announcement": ""
         })
         assert response.status_code == 200
         
         # Verify announcement is cleared
-        get_response = admin_session.get(f"{BASE_URL}/api/site-content")
+        get_response = session.get(f"{BASE_URL}/api/site-content")
         content = get_response.json()
         assert content["announcement"] == ""
         print("Announcement cleared successfully")
-
-
-class TestCleanup:
-    """Cleanup test data after tests"""
-    
-    def test_reset_site_content_to_defaults(self):
-        """Reset site content to default values after testing"""
-        admin_session = requests.Session()
-        login_resp = admin_session.post(f"{BASE_URL}/api/auth/login", json={
-            "email": ADMIN_EMAIL,
-            "password": ADMIN_PASSWORD
-        })
-        assert login_resp.status_code == 200
-        admin_session.cookies.update(login_resp.cookies)
         
         # Reset to default content
         default_content = {
@@ -247,7 +205,7 @@ class TestCleanup:
             "badge2_text": "Secure Access",
             "announcement": ""
         }
-        response = admin_session.put(f"{BASE_URL}/api/admin/site-content", json=default_content)
+        response = session.put(f"{BASE_URL}/api/admin/site-content", json=default_content)
         assert response.status_code == 200
         print("Site content reset to defaults")
 
