@@ -5,8 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../..
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
+import { Switch } from '../../components/ui/switch';
 import { toast } from 'sonner';
-import { Settings, Clock, Calendar, Save, Building2 } from 'lucide-react';
+import { Settings, Clock, Calendar, Save, Building2, AlertOctagon } from 'lucide-react';
+import { HelpTip } from '../../components/ui/help-tip';
 
 const ParkingConfig = () => {
   const [buildings, setBuildings] = useState([]);
@@ -19,31 +21,21 @@ const ParkingConfig = () => {
     release_time: '06:00',
     default_start_time: '08:00',
     default_end_time: '18:00',
-    booking_window_days: 7
+    booking_window_days: 7,
+    no_show_release_enabled: false,
+    no_show_release_minutes: 30
   });
 
-  useEffect(() => {
-    fetchBuildings();
-  }, []);
-
-  useEffect(() => {
-    if (selectedBuilding) {
-      fetchConfig();
-    }
-  }, [selectedBuilding]);
+  useEffect(() => { fetchBuildings(); }, []);
+  useEffect(() => { if (selectedBuilding) fetchConfig(); }, [selectedBuilding]);
 
   const fetchBuildings = async () => {
     try {
       const response = await buildingsAPI.getAll();
       setBuildings(response.data);
-      if (response.data.length > 0) {
-        setSelectedBuilding(response.data[0].id);
-      }
-    } catch (error) {
-      toast.error('Failed to load buildings');
-    } finally {
-      setLoading(false);
-    }
+      if (response.data.length > 0) setSelectedBuilding(response.data[0].id);
+    } catch { toast.error('Failed to load buildings'); }
+    finally { setLoading(false); }
   };
 
   const fetchConfig = async () => {
@@ -54,27 +46,21 @@ const ParkingConfig = () => {
         release_time: response.data.release_time,
         default_start_time: response.data.default_start_time,
         default_end_time: response.data.default_end_time,
-        booking_window_days: response.data.booking_window_days
+        booking_window_days: response.data.booking_window_days,
+        no_show_release_enabled: response.data.no_show_release_enabled || false,
+        no_show_release_minutes: response.data.no_show_release_minutes || 30
       });
-    } catch (error) {
-      console.error('Failed to fetch config:', error);
-    }
+    } catch { console.error('Failed to fetch config'); }
   };
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      await configAPI.save({
-        building_id: selectedBuilding,
-        ...formData
-      });
+      await configAPI.save({ building_id: selectedBuilding, ...formData });
       toast.success('Configuration saved successfully');
       fetchConfig();
-    } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to save configuration');
-    } finally {
-      setSaving(false);
-    }
+    } catch (error) { toast.error(error.response?.data?.detail || 'Failed to save configuration'); }
+    finally { setSaving(false); }
   };
 
   if (loading) {
@@ -87,10 +73,9 @@ const ParkingConfig = () => {
 
   return (
     <div className="space-y-6" data-testid="parking-config-page">
-      {/* Page Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-800">Parking Configuration</h1>
-        <p className="text-gray-500">Configure parking release times and booking windows</p>
+        <p className="text-gray-500">Configure parking release times, booking windows, and no-show policies</p>
       </div>
 
       {/* Building Selector */}
@@ -109,9 +94,7 @@ const ParkingConfig = () => {
             </SelectTrigger>
             <SelectContent>
               {buildings.map((building) => (
-                <SelectItem key={building.id} value={building.id}>
-                  {building.name}
-                </SelectItem>
+                <SelectItem key={building.id} value={building.id}>{building.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -127,22 +110,15 @@ const ParkingConfig = () => {
                 <Clock className="w-5 h-5 text-[#08263e]" />
                 Parking Release Time
               </CardTitle>
-              <CardDescription>
-                Time when parking slots are released for booking each day
-              </CardDescription>
+              <CardDescription>Time when parking slots are released for booking each day</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label>Release Time</Label>
-                <Input
-                  type="time"
-                  value={formData.release_time}
+                <Input type="time" value={formData.release_time}
                   onChange={(e) => setFormData({ ...formData, release_time: e.target.value })}
-                  data-testid="release-time-input"
-                />
-                <p className="text-xs text-gray-500">
-                  Parking slots will be available for booking after this time
-                </p>
+                  data-testid="release-time-input" />
+                <p className="text-xs text-gray-500">Parking slots will be available for booking after this time</p>
               </div>
             </CardContent>
           </Card>
@@ -154,32 +130,24 @@ const ParkingConfig = () => {
                 <Settings className="w-5 h-5 text-[#08263e]" />
                 Default Parking Hours
               </CardTitle>
-              <CardDescription>
-                Default start and end times for reservations
-              </CardDescription>
+              <CardDescription>Default start and end times for reservations</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Start Time</Label>
-                  <Input
-                    type="time"
-                    value={formData.default_start_time}
+                  <Input type="time" value={formData.default_start_time}
                     onChange={(e) => setFormData({ ...formData, default_start_time: e.target.value })}
-                    data-testid="start-time-input"
-                  />
+                    data-testid="start-time-input" />
                 </div>
                 <div className="space-y-2">
                   <Label>End Time</Label>
-                  <Input
-                    type="time"
-                    value={formData.default_end_time}
+                  <Input type="time" value={formData.default_end_time}
                     onChange={(e) => setFormData({ ...formData, default_end_time: e.target.value })}
-                    data-testid="end-time-input"
-                  />
+                    data-testid="end-time-input" />
                 </div>
               </div>
-              <div className="bg-[#ec474e]/20 rounded-lg p-3 text-sm">
+              <div className="bg-[#08263e]/5 rounded-lg p-3 text-sm">
                 <p className="text-[#08263e] font-medium">
                   Duration: {calculateHours(formData.default_start_time, formData.default_end_time)} hours
                 </p>
@@ -187,32 +155,72 @@ const ParkingConfig = () => {
             </CardContent>
           </Card>
 
-          {/* Booking Window Configuration */}
-          <Card className="md:col-span-2">
+          {/* Booking Window */}
+          <Card>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Calendar className="w-5 h-5 text-[#08263e]" />
                 Booking Window
               </CardTitle>
-              <CardDescription>
-                How far in advance users can book parking
-              </CardDescription>
+              <CardDescription>How far in advance users can book parking</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2 max-w-xs">
+              <div className="space-y-2">
                 <Label>Advance Booking Days</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  max="30"
-                  value={formData.booking_window_days}
+                <Input type="number" min="1" max="30" value={formData.booking_window_days}
                   onChange={(e) => setFormData({ ...formData, booking_window_days: parseInt(e.target.value) || 7 })}
-                  data-testid="booking-window-input"
-                />
+                  data-testid="booking-window-input" />
                 <p className="text-xs text-gray-500">
                   Users can book parking up to {formData.booking_window_days} days in advance
                 </p>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* No-Show Auto-Release Configuration */}
+          <Card className="border-red-100">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <AlertOctagon className="w-5 h-5 text-[#ec474e]" />
+                No-Show Slot Release
+                <HelpTip text="When enabled, parking slots from no-show reservations will be automatically released and made available for other users to book." />
+              </CardTitle>
+              <CardDescription>Configure automatic release of parking slots after a no-show</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                <div>
+                  <p className="font-medium text-sm">Enable Auto-Release</p>
+                  <p className="text-xs text-gray-500">Automatically free up slots after a no-show</p>
+                </div>
+                <Switch
+                  checked={formData.no_show_release_enabled}
+                  onCheckedChange={(checked) => setFormData({ ...formData, no_show_release_enabled: checked })}
+                  data-testid="no-show-release-toggle"
+                />
+              </div>
+              {formData.no_show_release_enabled && (
+                <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
+                  <Label>Release After (minutes)</Label>
+                  <Input type="number" min="5" max="240" value={formData.no_show_release_minutes}
+                    onChange={(e) => setFormData({ ...formData, no_show_release_minutes: parseInt(e.target.value) || 30 })}
+                    data-testid="no-show-release-minutes-input" />
+                  <p className="text-xs text-gray-500">
+                    Slot will be released <strong>{formData.no_show_release_minutes} minutes</strong> after the reservation end time if marked as no-show
+                  </p>
+                  <div className="bg-red-50 border border-red-100 rounded-lg p-3 text-xs text-red-700">
+                    <p>Example: If a reservation ends at 18:00 and is marked as no-show, the slot will become available at {
+                      (() => {
+                        const [h, m] = formData.default_end_time.split(':').map(Number);
+                        const total = h * 60 + m + formData.no_show_release_minutes;
+                        const rh = Math.floor(total / 60) % 24;
+                        const rm = total % 60;
+                        return `${String(rh).padStart(2, '0')}:${String(rm).padStart(2, '0')}`;
+                      })()
+                    }.</p>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -221,12 +229,8 @@ const ParkingConfig = () => {
       {/* Save Button */}
       {selectedBuilding && (
         <div className="flex justify-end">
-          <Button 
-            onClick={handleSave}
-            disabled={saving}
-            className="bg-[#08263e] hover:bg-[#051a2d] text-white"
-            data-testid="save-config-btn"
-          >
+          <Button onClick={handleSave} disabled={saving}
+            className="bg-[#08263e] hover:bg-[#051a2d] text-white" data-testid="save-config-btn">
             <Save className="w-4 h-4 mr-2" />
             {saving ? 'Saving...' : 'Save Configuration'}
           </Button>
@@ -236,7 +240,6 @@ const ParkingConfig = () => {
   );
 };
 
-// Helper function to calculate hours between two times
 const calculateHours = (start, end) => {
   const [startH, startM] = start.split(':').map(Number);
   const [endH, endM] = end.split(':').map(Number);
