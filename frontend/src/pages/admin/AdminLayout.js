@@ -94,7 +94,7 @@ const AdminLayout = ({ children }) => {
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-medium truncate">{user?.first_name} {user?.last_name}</p>
-              <p className="text-xs text-white/70 truncate">{user?.first_name} {user?.last_name}</p>
+              <p className="text-xs text-white/70 truncate capitalize">{user?.role === 'admin' ? 'Administrator' : user?.role}</p>
             </div>
           </div>
         </div>
