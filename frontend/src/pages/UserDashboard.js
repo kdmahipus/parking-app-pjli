@@ -592,6 +592,27 @@ const UserDashboard = () => {
         </DialogContent>
       </Dialog>
 
+      {/* QR Code Dialog */}
+      <Dialog open={qrDialogOpen} onOpenChange={setQrDialogOpen}>
+        <DialogContent className="max-w-xs">
+          <DialogHeader>
+            <DialogTitle>Booking QR Code</DialogTitle>
+          </DialogHeader>
+          <div className="flex items-center justify-center py-4">
+            {qrLoading ? (
+              <div className="w-48 h-48 flex items-center justify-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#08263e]" />
+              </div>
+            ) : qrData ? (
+              <img src={qrData} alt="QR Code" className="w-48 h-48" data-testid="dashboard-qr-code-image" />
+            ) : (
+              <p className="text-gray-500 text-sm">Failed to load QR code</p>
+            )}
+          </div>
+          <p className="text-xs text-center text-gray-400">Present this QR code to the parking attendant</p>
+        </DialogContent>
+      </Dialog>
+
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-nav">
         <Link to="/dashboard" className={`mobile-nav-item ${location.pathname === '/dashboard' ? 'active' : ''}`}>
