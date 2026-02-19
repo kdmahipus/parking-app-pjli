@@ -278,7 +278,7 @@ const UserManagement = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">User Management</h1>
-          <p className="text-gray-500">{users.length} total users</p>
+          <p className="text-gray-500 flex items-center gap-1.5">{users.length} total users <HelpTip text="Manage employees, attendants, and admin accounts. Use bulk upload for importing multiple users at once." /></p>
         </div>
         <div className="flex gap-2">
           <Dialog open={uploadDialogOpen} onOpenChange={setUploadDialogOpen}>
