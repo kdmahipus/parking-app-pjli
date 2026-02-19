@@ -1606,39 +1606,7 @@ async def get_attendant_daily_reservations(
     
     reservations = await db.reservations.find(query, {"_id": 0}).to_list(1000)
     
-    result = []
-    for res in reservations:
-        slot = await db.parking_slots.find_one({"id": res["slot_id"]}, {"_id": 0})
-        building = await db.buildings.find_one({"id": res["building_id"]}, {"_id": 0})
-        vehicle = await db.vehicles.find_one({"id": res["vehicle_id"]}, {"_id": 0})
-        user = await db.users.find_one({"id": res["user_id"]}, {"_id": 0, "password": 0})
-        floor = await db.floors.find_one({"id": res.get("floor_id")}, {"_id": 0}) if res.get("floor_id") else None
-        
-        result.append(ReservationResponse(
-            id=res["id"],
-            user_id=res["user_id"],
-            slot_id=res["slot_id"],
-            vehicle_id=res["vehicle_id"],
-            building_id=res["building_id"],
-            floor_id=res.get("floor_id", ""),
-            date=res["date"],
-            start_time=res["start_time"],
-            end_time=res["end_time"],
-            status=res["status"],
-            booking_type=res.get("booking_type", "daily"),
-            created_at=res["created_at"],
-            slot_label=slot["label"] if slot else None,
-            floor_label=floor["label"] if floor else None,
-            building_name=building["name"] if building else None,
-            vehicle_plate=vehicle["plate_number"] if vehicle else None,
-            user_name=f"{user['first_name']} {user['last_name']}" if user else None,
-            photo_url=res.get("photo_url"),
-            qr_code=res.get("qr_code"),
-            no_show_reported=res.get("no_show_reported", False),
-            reason=res.get("reason")
-        ))
-    
-    return result
+    return await batch_enrich_reservations(reservations)
 
 # ====================== ROOT ======================
 @api_router.get("/")
