@@ -38,20 +38,6 @@ const LoginPage = () => {
     }
   };
 
-  const handleRegister = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      const user = await register(registerData);
-      toast.success(`Account created! Welcome, ${user.first_name}!`);
-      navigate('/dashboard');
-    } catch (error) {
-      toast.error(error.response?.data?.detail || 'Registration failed');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="min-h-screen relative overflow-hidden">
       {/* Background - Gradient with depth */}
