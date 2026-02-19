@@ -84,7 +84,8 @@ export const reservationsAPI = {
   adminGetAll: (params) => api.get('/admin/reservations', { params }),
   adminCancel: (reservationId) => api.put(`/admin/reservations/${reservationId}/cancel`),
   reportNoShow: (reservationId) => api.post(`/attendant/reservations/${reservationId}/report-no-show`),
-  scanQR: (qrToken) => api.get(`/scan/${qrToken}`)
+  scanQR: (qrToken) => api.get(`/scan/${qrToken}`),
+  getStats: () => api.get('/reservations/stats')
 };
 
 // Slots API
