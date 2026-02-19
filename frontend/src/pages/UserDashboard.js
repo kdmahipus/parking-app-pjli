@@ -31,6 +31,7 @@ const UserDashboard = () => {
   const [qrDialogOpen, setQrDialogOpen] = useState(false);
   const [qrData, setQrData] = useState(null);
   const [qrLoading, setQrLoading] = useState(false);
+  const [stats, setStats] = useState(null);
 
   useEffect(() => {
     fetchData();
