@@ -6,6 +6,12 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - **Admin Users**: Full control over users (bulk upload, block/unblock), buildings (create, manage floors with image layouts), parking slots (alphanumeric, bulk add), and zones (grouping buildings and assigning users). Includes dashboards and reporting.
 - **Parking Attendants**: View reservations and report "no-shows".
 
+## Design System
+**Color Scheme (updated Feb 19, 2026):**
+- Primary: `#08263e` (dark navy), `#ec474e` (red)
+- Secondary: `#518dca` (blue), `#f1f2f2` (light gray)
+- Hover shades: `#051a2d` (dark navy hover), `#d63a41` (red hover)
+
 ## Tech Stack
 - **Frontend**: React, React Router, TailwindCSS, shadcn/ui, date-fns, react-day-picker
 - **Backend**: FastAPI, Motor (async MongoDB), PyJWT, Pydantic, qrcode, passlib
