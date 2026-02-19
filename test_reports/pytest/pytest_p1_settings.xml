@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="3" failures="3" skipped="0" tests="10" time="1.996" timestamp="2026-02-19T07:13:55.226990+00:00" hostname="agent-env-87c7d324-40c2-48ed-9a98-f3206f1825c3"><testcase classname="backend.tests.test_p1_settings.TestCSVTemplates" name="test_download_users_template" time="0.120"><error message="failed on setup with &quot;AssertionError: Admin login failed: {&quot;error&quot;:&quot;Rate limit exceeded: 5 per 1 minute&quot;}&#10;assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code&quot;">backend/tests/test_p1_settings.py:28: in setup
+    assert response.status_code == 200, f"Admin login failed: {response.text}"
+E   AssertionError: Admin login failed: {"error":"Rate limit exceeded: 5 per 1 minute"}
+E   assert 429 == 200
+E    +  where 429 = &lt;Response [429]&gt;.status_code</error></testcase><testcase classname="backend.tests.test_p1_settings.TestCSVTemplates" name="test_download_buildings_template" time="0.377" /><testcase classname="backend.tests.test_p1_settings.TestCSVTemplates" name="test_download_zones_template" time="0.105"><error message="failed on setup with &quot;AssertionError: Admin login failed: {&quot;error&quot;:&quot;Rate limit exceeded: 5 per 1 minute&quot;}&#10;assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code&quot;">backend/tests/test_p1_settings.py:28: in setup
+    assert response.status_code == 200, f"Admin login failed: {response.text}"
+E   AssertionError: Admin login failed: {"error":"Rate limit exceeded: 5 per 1 minute"}
+E   assert 429 == 200
+E    +  where 429 = &lt;Response [429]&gt;.status_code</error></testcase><testcase classname="backend.tests.test_p1_settings.TestCSVTemplates" name="test_templates_require_admin_auth" time="0.108"><error message="failed on setup with &quot;AssertionError: Admin login failed: {&quot;error&quot;:&quot;Rate limit exceeded: 5 per 1 minute&quot;}&#10;assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code&quot;">backend/tests/test_p1_settings.py:28: in setup
+    assert response.status_code == 200, f"Admin login failed: {response.text}"
+E   AssertionError: Admin login failed: {"error":"Rate limit exceeded: 5 per 1 minute"}
+E   assert 429 == 200
+E    +  where 429 = &lt;Response [429]&gt;.status_code</error></testcase><testcase classname="backend.tests.test_p1_settings.TestSiteContentAPI" name="test_get_site_content_public_no_auth" time="0.101" /><testcase classname="backend.tests.test_p1_settings.TestSiteContentAPI" name="test_update_site_content_requires_admin" time="0.267" /><testcase classname="backend.tests.test_p1_settings.TestSiteContentAPI" name="test_update_site_content_as_admin" time="0.098"><failure message="AssertionError: Admin login failed: {&quot;error&quot;:&quot;Rate limit exceeded: 5 per 1 minute&quot;}&#10;assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code">backend/tests/test_p1_settings.py:145: in test_update_site_content_as_admin
+    assert login_resp.status_code == 200, f"Admin login failed: {login_resp.text}"
+E   AssertionError: Admin login failed: {"error":"Rate limit exceeded: 5 per 1 minute"}
+E   assert 429 == 200
+E    +  where 429 = &lt;Response [429]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_p1_settings.TestSiteContentAPI" name="test_partial_update_site_content" time="0.500" /><testcase classname="backend.tests.test_p1_settings.TestSiteContentAPI" name="test_clear_announcement" time="0.142"><failure message="assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code">backend/tests/test_p1_settings.py:211: in test_clear_announcement
+    assert login_resp.status_code == 200
+E   assert 429 == 200
+E    +  where 429 = &lt;Response [429]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_p1_settings.TestCleanup" name="test_reset_site_content_to_defaults" time="0.099"><failure message="assert 429 == 200&#10; +  where 429 = &lt;Response [429]&gt;.status_code">backend/tests/test_p1_settings.py:237: in test_reset_site_content_to_defaults
+    assert login_resp.status_code == 200
+E   assert 429 == 200
+E    +  where 429 = &lt;Response [429]&gt;.status_code</failure></testcase></testsuite></testsuites>
