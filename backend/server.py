@@ -288,7 +288,7 @@ def create_access_token(data: dict) -> str:
 
 COOKIE_NAME = "access_token"
 COOKIE_MAX_AGE = JWT_EXPIRATION_HOURS * 3600
-IS_SECURE = os.environ.get('CORS_ORIGINS', '').startswith('https')
+IS_SECURE = True  # Always true for production HTTPS
 
 def set_auth_cookie(response: Response, token: str):
     response.set_cookie(
@@ -296,13 +296,13 @@ def set_auth_cookie(response: Response, token: str):
         value=token,
         httponly=True,
         secure=IS_SECURE,
-        samesite="lax",
+        samesite="none",
         max_age=COOKIE_MAX_AGE,
         path="/",
     )
 
 def clear_auth_cookie(response: Response):
-    response.delete_cookie(key=COOKIE_NAME, path="/", httponly=True, secure=IS_SECURE, samesite="lax")
+    response.delete_cookie(key=COOKIE_NAME, path="/", httponly=True, secure=IS_SECURE, samesite="none")
 
 async def get_current_user(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
     token = None
