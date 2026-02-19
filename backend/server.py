@@ -506,6 +506,42 @@ async def logout():
     clear_auth_cookie(response)
     return response
 
+class ChangePasswordRequest(BaseModel):
+    new_password: str = Field(..., min_length=8)
+
+    @field_validator('new_password')
+    @classmethod
+    def validate_new_password(cls, v):
+        if not any(c.isupper() for c in v):
+            raise ValueError('Password must contain an uppercase letter')
+        if not any(c.islower() for c in v):
+            raise ValueError('Password must contain a lowercase letter')
+        if not any(c.isdigit() for c in v):
+            raise ValueError('Password must contain a digit')
+        return v
+
+@api_router.post("/auth/change-password")
+async def change_password(data: ChangePasswordRequest, current_user: dict = Depends(get_current_user)):
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": {"password": hash_password(data.new_password), "must_change_password": False}}
+    )
+    return {"message": "Password changed successfully"}
+
+class AdminResetPasswordRequest(BaseModel):
+    password: str = Field(..., min_length=8)
+
+@api_router.put("/users/{user_id}/reset-password")
+async def admin_reset_password(user_id: str, data: AdminResetPasswordRequest, current_user: dict = Depends(require_admin)):
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    await db.users.update_one(
+        {"id": user_id},
+        {"$set": {"password": hash_password(data.password), "must_change_password": True}}
+    )
+    return {"message": "Password reset. User will be prompted to change on next login."}
+
 # ====================== USER MANAGEMENT ======================
 @api_router.get("/users", response_model=List[UserResponse])
 async def get_users(current_user: dict = Depends(require_admin)):
