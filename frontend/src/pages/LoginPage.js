@@ -5,29 +5,16 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { toast } from 'sonner';
-import { Car, Building2, Shield } from 'lucide-react';
+import { Building2, Shield } from 'lucide-react';
 
 const LoginPage = () => {
   const navigate = useNavigate();
-  const { login, register } = useAuth();
+  const { login } = useAuth();
   const [loading, setLoading] = useState(false);
   
-  // Login form state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  
-  // Register form state
-  const [registerData, setRegisterData] = useState({
-    email: '',
-    password: '',
-    first_name: '',
-    last_name: '',
-    company: 'Cebuana Lhuillier',
-    role: 'user'
-  });
 
   const handleLogin = async (e) => {
     e.preventDefault();
