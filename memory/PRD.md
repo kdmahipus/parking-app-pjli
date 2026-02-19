@@ -123,6 +123,13 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - Password change clears the flag and redirects to normal dashboard
 - New endpoints: `POST /api/auth/change-password`, `PUT /api/users/{id}/reset-password`
 
+### Phase 7 - UX Improvements (Feb 19, 2026)
+- Dashboard History tab now shows booking stats cards (Total, Confirmed, Completed, Cancelled, No-Show)
+- Logo visibility fixed: white badge on login page, brightness-0 invert filter on all dark-background headers
+- Register function removed from login page — users are created by admin only. "Contact your administrator" guidance added
+- CSV template downloads for admin: GET /api/templates/{users,buildings,zones}
+- Help tooltips (HelpTip component) added across dashboard, booking, user management, building management, zone management pages
+
 ## Prioritized Backlog
 
 ### P1 - Upcoming
