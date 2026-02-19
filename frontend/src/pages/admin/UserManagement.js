@@ -15,6 +15,7 @@ import {
   Download, Filter, MoreHorizontal, ShieldOff, ShieldCheck,
   Building2, Star, Tag, KeyRound
 } from 'lucide-react';
+import { HelpTip } from '../../components/ui/help-tip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
 import { format } from 'date-fns';
 
