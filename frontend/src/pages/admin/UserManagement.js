@@ -161,6 +161,26 @@ const UserManagement = () => {
     setDialogOpen(true);
   };
 
+  const openResetPasswordDialog = (user) => {
+    setSelectedUser(user);
+    setResetPassword('Changeme1');
+    setResetPasswordDialogOpen(true);
+  };
+
+  const handleResetPassword = async () => {
+    if (!selectedUser) return;
+    setSubmitting(true);
+    try {
+      await usersAPI.resetPassword(selectedUser.id, resetPassword);
+      toast.success(`Password reset for ${selectedUser.first_name}. They will be prompted to change it on next login.`);
+      setResetPasswordDialogOpen(false);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to reset password');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const openMainBuildingDialog = (user) => {
     setSelectedUser(user);
     setSelectedMainBuilding(user.main_building || '');
