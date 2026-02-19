@@ -17,6 +17,7 @@ import pandas as pd
 import io
 import base64
 from enum import Enum
+import asyncio
 import qrcode
 from io import BytesIO
 
