@@ -384,7 +384,7 @@ const BookingPage = () => {
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <CalendarIcon className="w-5 h-5 text-[#08263e]" />
-                  Select Dates
+                  Select Dates <HelpTip text="Select one or more dates for your booking. Multi-date selection allowed within the same week." />
                   {selectedDates.length > 0 && (
                     <Badge variant="outline" className="ml-auto text-xs">{selectedDates.length} day{selectedDates.length > 1 ? 's' : ''}</Badge>
                   )}
