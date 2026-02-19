@@ -9,11 +9,11 @@
   --primary-hover: #051a2d;
   --primary-foreground: #FFFFFF;
   --secondary: #FFFFFF;
-  --secondary-hover: #f5f5f5;
+  --secondary-hover: #f1f2f2;
   --secondary-foreground: #08263e;
   --accent: #ec474e;
   --accent-hover: #d63a41;
-  --background-light: #F8FAFC;
+  --background-light: #f1f2f2;
   --background-dark: #08263e;
   --card-light: #FFFFFF;
   --card-dark: #051a2d;
@@ -86,7 +86,7 @@ code, .mono {
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: #f1f2f2;
   border-radius: 4px;
 }
 
@@ -133,8 +133,8 @@ code, .mono {
 }
 
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 5px rgba(214, 48, 49, 0.3); }
-  50% { box-shadow: 0 0 20px rgba(214, 48, 49, 0.5); }
+  0%, 100% { box-shadow: 0 0 5px rgba(236, 71, 78, 0.3); }
+  50% { box-shadow: 0 0 20px rgba(236, 71, 78, 0.5); }
 }
 
 .animate-fadeIn {
