@@ -26,8 +26,9 @@ const ReservationsPage = () => {
   const [qrLoading, setQrLoading] = useState(false);
   const [selectedRes, setSelectedRes] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
+  const [stats, setStats] = useState(null);
 
-  useEffect(() => { fetchReservations(); }, []);
+  useEffect(() => { fetchReservations(); fetchStats(); }, []);
 
   const fetchReservations = async () => {
     try {
@@ -38,6 +39,13 @@ const ReservationsPage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const response = await reservationsAPI.getStats();
+      setStats(response.data);
+    } catch { }
   };
 
   const handleCancelReservation = async (reservationId) => {
