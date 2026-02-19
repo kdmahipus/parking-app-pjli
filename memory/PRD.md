@@ -107,6 +107,12 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 
 **All 12 security findings from the audit are now resolved.**
 
+### Phase 5 - Auto No-Show & Stats (Feb 19, 2026)
+- Background task runs every 5 minutes: marks pending reservations as `no_show` when date has passed OR date=today and end_time has passed
+- New `GET /api/reservations/stats` endpoint returns per-user booking stats by status (total, pending, confirmed, cancelled, completed, no_show)
+- QR button added to reservation cards on UserDashboard (home page)
+- History tab in ReservationsPage shows booking stats cards (Total, Confirmed, Completed, Cancelled, No-Show)
+
 ## Prioritized Backlog
 
 ### P1 - Upcoming
