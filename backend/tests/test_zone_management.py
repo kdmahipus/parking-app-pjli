@@ -9,7 +9,7 @@ import os
 from datetime import datetime, timedelta
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://reserve-lot.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://spot-book.preview.emergentagent.com')
 
 # Test credentials
 ADMIN_EMAIL = "admin.test@cebuana.com"
