@@ -12,42 +12,79 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - **Database**: MongoDB (DB: test_database)
 - **Auth**: HttpOnly cookies, JWT with device fingerprint + session tracking
 
-## Architecture
+## Architecture (Post-Refactoring)
 ```
 /app/
 ├── backend/
-│   ├── server.py          # Monolithic FastAPI app
-│   ├── uploads/           # Floor layout images
-│   ├── tests/             # Pytest test files
+│   ├── server.py              # Slim orchestrator (118 lines) - app creation, middleware, startup
+│   ├── database.py            # MongoDB connection (client, db)
+│   ├── config.py              # JWT config, constants, limiter, logger
+│   ├── auth/
+│   │   ├── __init__.py
+│   │   └── security.py        # hash_password, verify_password, create_token, get_current_user, require_admin, require_attendant
+│   ├── models/
+│   │   ├── __init__.py        # Re-exports all models
+│   │   ├── enums.py           # UserRole, ReservationStatus, SlotStatus
+│   │   ├── user.py            # UserBase, UserCreate, UserLogin, UserResponse, AuthMeResponse, TokenResponse, etc.
+│   │   ├── vehicle.py         # VehicleCreate, VehicleResponse
+│   │   ├── building.py        # BuildingCreate, FloorCreate, ParkingSlotResponse, SlotUpdate, BulkSlotsCreate
+│   │   ├── reservation.py     # ReservationCreate, ReservationResponse, CreateReservationResult
+│   │   ├── zone.py            # ZoneCreate, ZoneResponse, ZoneUpdate
+│   │   ├── parking_config.py  # ParkingConfigCreate, ParkingConfigResponse
+│   │   └── site_content.py    # SiteContentUpdate
+│   ├── services/
+│   │   ├── __init__.py
+│   │   ├── qr.py              # QR token generation and image rendering
+│   │   ├── reservations.py    # batch_enrich_reservations
+│   │   ├── notifications.py   # create_notification helper
+│   │   └── background.py      # auto_mark_no_shows background task
+│   ├── routes/
+│   │   ├── __init__.py
+│   │   ├── auth.py            # /auth/register, /login, /me, /logout, /change-password
+│   │   ├── users.py           # /users CRUD, /block, /unblock, /tags, /bulk-upload, /admin/reservations
+│   │   ├── vehicles.py        # /vehicles CRUD
+│   │   ├── buildings.py       # /buildings, /floors, /slots, /uploads management
+│   │   ├── reservations.py    # /reservations CRUD, /qr, /scan, /confirm, /stats
+│   │   ├── zones.py           # /zones CRUD, /user-buildings
+│   │   ├── parking_config.py  # /parking-config
+│   │   ├── reports.py         # /reports/stats, /reports/ai-insights
+│   │   ├── attendant.py       # /attendant/daily-reservations, /buildings, /report-no-show
+│   │   ├── notifications.py   # /notifications CRUD
+│   │   ├── templates.py       # /templates/users, buildings, zones
+│   │   └── site_content.py    # /site-content, /admin/site-content
+│   ├── uploads/               # Floor layout images
+│   ├── tests/                 # Pytest test files
 │   └── .env
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── NotificationBell.js  # In-app notification bell
-│   │   │   └── ui/                  # shadcn/ui components
+│   │   │   ├── ui/                  # shadcn/ui components
+│   │   │   └── NotificationBell.jsx
 │   │   ├── context/AuthContext.js
 │   │   ├── pages/
 │   │   │   ├── admin/
-│   │   │   │   ├── AdminSettings.js       # Templates + Content mgmt
-│   │   │   │   ├── AdminReservations.js   # 6 status counts
-│   │   │   │   ├── BuildingManagement.js  # Stats + search
-│   │   │   │   ├── UserManagement.js      # Paginated
-│   │   │   │   └── ParkingConfig.js       # + No-show release
+│   │   │   │   ├── AdminSettings.jsx
+│   │   │   │   ├── AdminReservations.jsx
+│   │   │   │   ├── BuildingManagement.jsx
+│   │   │   │   ├── UserManagement.jsx
+│   │   │   │   └── ParkingConfig.jsx
 │   │   │   ├── attendant/
-│   │   │   │   └── AttendantDashboard.js  # Building filter
+│   │   │   │   └── AttendantDashboard.jsx
 │   │   │   └── ...
-│   │   └── services/api.js
+│   │   ├── api/apiService.js
+│   │   └── App.js
 │   └── package.json
 └── memory/PRD.md
 ```
 
 ## DB Schema (Key Collections)
 - **users**: id, email, password, first_name, last_name, company, role, is_blocked, assigned_buildings[], main_building, tags[], must_change_password, no_show_count
-- **sessions**: id, user_id, fingerprint, user_agent, created_at, revoked (NEW - VAPT fix)
+- **sessions**: id, user_id, fingerprint, user_agent, created_at, revoked
 - **notifications**: id, user_id, title, message, type, read, created_at
 - **site_content**: key, heading_line1, heading_highlight, heading_line3, description, badge1_text, badge2_text, announcement
 - **reservations**: id, user_id, slot_id, vehicle_id, building_id, floor_id, date, start_time, end_time, status, qr_token, no_show_reported
 - **parking_configs**: id, building_id, release_time, default_start_time, default_end_time, booking_window_days, no_show_release_enabled, no_show_release_minutes
+- **buildings**, **floors**, **parking_slots**, **vehicles**, **zones**
 
 ## Test Credentials
 | Role      | Email                          | Password  |
@@ -65,33 +102,36 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - Temp password system, Auto no-show, Booking stats, CSV templates, HelpTips
 - Color scheme overhaul, Dashboard history tabs, Register removal
 
-### Phase 8 - P0 Admin & Attendant UI/UX (Feb 19, 2026)
-- Attendant building filter, Admin Buildings stats/search, Admin Reservations 6 status counts, Admin User pagination
-
-### Phase 9 - P1 Settings & Content Mgmt (Feb 19, 2026)
-- Admin Settings page, CSV templates centralized, Login page content management
-
-### Phase 10 - P2 Notifications & Release Config (Feb 19, 2026)
-- In-app notification bell, No-show slot auto-release
-
-### Phase 11 - P3 Dropdown Audit (Feb 19, 2026)
-- All dropdowns verified using shadcn/ui with proper contrast
+### Phase 8-11 (Feb 19, 2026)
+- P0: Admin & Attendant UI/UX overhaul (filters, stats, pagination)
+- P1: Admin Settings page + Login page CMS
+- P2: In-app notification bell + No-show auto-release config
+- P3: Dropdown audit with shadcn/ui
 
 ### Phase 12 - Deployment Fixes (Feb 19, 2026)
-- Health check at top of app, startup try/except, CORS wildcard, cookie SameSite=none
-- Admin auto-seed on startup, REACT_APP_BACKEND_URL fallback to relative URLs
+- Health check, CORS wildcard, cookie SameSite=none, admin auto-seed
 
 ### Phase 13 - VAPT Security Fixes (Feb 19, 2026)
-- **VULN 1 (High) - Session Hijacking**: Device fingerprint (User-Agent hash) in JWT. Session tracking in `sessions` collection. Fingerprint validated on every request — different browser = rejected. Logout revokes session server-side.
-- **VULN 2 (Medium) - Password in DOM**: Password fields cleared from React state immediately after form submission (success or failure) on LoginPage and ForcePasswordChange.
-- **VULN 3 (Low) - PII in /auth/me**: Created minimal `AuthMeResponse` model (no email, company, created_at). Login response still returns full user data. Admin sidebar shows role instead of email.
+- Session hijacking fix (device fingerprint + DB session store)
+- Password clearing from DOM after submission
+- PII removal from /auth/me
+
+### Phase 14 - Backend Refactoring (Feb 20, 2026)
+- Broke down monolithic server.py (2112 lines) into modular structure (118 lines)
+- Created /models, /auth, /services, /routes directories
+- 34/34 API tests passed, 100% frontend/backend verification
+- Zero regressions confirmed by testing agent
 
 ## Prioritized Backlog
 
-### P4 - Refactoring
-- Break down server.py monolith into modular structure (/routes, /models, /services)
+### P0 - Done
+- All core features, security, deployment, and refactoring complete
 
-### P5 - Enhancements
+### P1 - Enhancements
 - Email notifications (SendGrid/Resend) for no-shows and booking confirmations
 - Export reports to CSV/Excel
 - Mobile push notifications
+
+### P2 - Nice-to-have
+- Advanced analytics dashboards
+- Floor layout interactive editor
