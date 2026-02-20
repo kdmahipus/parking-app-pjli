@@ -1,0 +1,57 @@
+import uuid
+from fastapi import APIRouter, Depends
+
+from database import db
+from auth.security import get_current_user, require_admin
+from models import ParkingConfigCreate, ParkingConfigResponse
+
+router = APIRouter()
+
+
+@router.get("/parking-config/{building_id}", response_model=ParkingConfigResponse)
+async def get_parking_config(building_id: str, current_user: dict = Depends(get_current_user)):
+    config = await db.parking_configs.find_one({"building_id": building_id}, {"_id": 0})
+    if not config:
+        return ParkingConfigResponse(
+            id="default",
+            building_id=building_id,
+            release_time="06:00",
+            default_start_time="08:00",
+            default_end_time="18:00",
+            booking_window_days=7,
+            no_show_release_enabled=False,
+            no_show_release_minutes=30,
+        )
+    return ParkingConfigResponse(**{
+        "id": config.get("id", "default"),
+        "building_id": config.get("building_id", building_id),
+        "release_time": config.get("release_time", "06:00"),
+        "default_start_time": config.get("default_start_time", "08:00"),
+        "default_end_time": config.get("default_end_time", "18:00"),
+        "booking_window_days": config.get("booking_window_days", 7),
+        "no_show_release_enabled": config.get("no_show_release_enabled", False),
+        "no_show_release_minutes": config.get("no_show_release_minutes", 30),
+    })
+
+
+@router.post("/parking-config", response_model=ParkingConfigResponse)
+async def save_parking_config(config: ParkingConfigCreate, current_user: dict = Depends(require_admin)):
+    existing = await db.parking_configs.find_one({"building_id": config.building_id})
+
+    config_doc = {
+        "id": existing["id"] if existing else str(uuid.uuid4()),
+        "building_id": config.building_id,
+        "release_time": config.release_time,
+        "default_start_time": config.default_start_time,
+        "default_end_time": config.default_end_time,
+        "booking_window_days": config.booking_window_days,
+        "no_show_release_enabled": config.no_show_release_enabled,
+        "no_show_release_minutes": config.no_show_release_minutes,
+    }
+
+    if existing:
+        await db.parking_configs.update_one({"building_id": config.building_id}, {"$set": config_doc})
+    else:
+        await db.parking_configs.insert_one(config_doc)
+
+    return ParkingConfigResponse(**config_doc)

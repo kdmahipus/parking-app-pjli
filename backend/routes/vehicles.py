@@ -1,0 +1,45 @@
+import uuid
+from datetime import datetime, timezone
+from typing import List
+from fastapi import APIRouter, HTTPException, Depends
+
+from database import db
+from auth.security import get_current_user
+from models import VehicleCreate, VehicleResponse, UserRole
+
+router = APIRouter()
+
+
+@router.get("/vehicles", response_model=List[VehicleResponse])
+async def get_vehicles(current_user: dict = Depends(get_current_user)):
+    query = {} if current_user["role"] == UserRole.ADMIN else {"user_id": current_user["id"]}
+    vehicles = await db.vehicles.find(query, {"_id": 0}).to_list(1000)
+    return [VehicleResponse(**v) for v in vehicles]
+
+
+@router.post("/vehicles", response_model=VehicleResponse)
+async def create_vehicle(vehicle: VehicleCreate, current_user: dict = Depends(get_current_user)):
+    vehicle_id = str(uuid.uuid4())
+    vehicle_doc = {
+        "id": vehicle_id,
+        "user_id": current_user["id"],
+        "plate_number": vehicle.plate_number.upper(),
+        "make": vehicle.make,
+        "model": vehicle.model,
+        "color": vehicle.color,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.vehicles.insert_one(vehicle_doc)
+    return VehicleResponse(**vehicle_doc)
+
+
+@router.delete("/vehicles/{vehicle_id}")
+async def delete_vehicle(vehicle_id: str, current_user: dict = Depends(get_current_user)):
+    query = {"id": vehicle_id}
+    if current_user["role"] != UserRole.ADMIN:
+        query["user_id"] = current_user["id"]
+
+    result = await db.vehicles.delete_one(query)
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    return {"message": "Vehicle deleted"}

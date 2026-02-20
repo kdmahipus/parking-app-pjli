@@ -1,0 +1,334 @@
+import uuid
+import re
+from typing import List
+from datetime import datetime, timezone
+from fastapi import APIRouter, HTTPException, Depends, UploadFile, File
+from fastapi.responses import Response
+
+from database import db
+from config import ALLOWED_IMAGE_EXTENSIONS, UPLOAD_DIR
+from auth.security import get_current_user, require_admin
+from models import (
+    BuildingCreate, BuildingResponse, FloorCreate, FloorResponse,
+    ParkingSlotResponse, SlotUpdate, BulkSlotsCreate,
+    SlotStatus, ReservationStatus,
+)
+
+router = APIRouter()
+
+
+@router.get("/buildings", response_model=List[BuildingResponse])
+async def get_buildings(current_user: dict = Depends(get_current_user)):
+    buildings = await db.buildings.find({}, {"_id": 0}).to_list(100)
+    result = []
+
+    for building in buildings:
+        floors = await db.floors.find({"building_id": building["id"]}, {"_id": 0}).to_list(100)
+        floor_responses = []
+
+        for floor in floors:
+            slots = await db.parking_slots.find({"floor_id": floor["id"]}, {"_id": 0}).to_list(1000)
+            floor_responses.append(FloorResponse(
+                id=floor["id"],
+                label=floor["label"],
+                building_id=floor["building_id"],
+                layout_image_url=floor.get("layout_image_url"),
+                slots=[ParkingSlotResponse(**s) for s in slots],
+            ))
+
+        result.append(BuildingResponse(
+            id=building["id"],
+            name=building["name"],
+            address=building["address"],
+            total_floors=building.get("total_floors", 1),
+            created_at=building["created_at"],
+            floors=floor_responses,
+        ))
+
+    return result
+
+
+@router.post("/buildings", response_model=BuildingResponse)
+async def create_building(building: BuildingCreate, current_user: dict = Depends(require_admin)):
+    building_id = str(uuid.uuid4())
+    building_doc = {
+        "id": building_id,
+        "name": building.name,
+        "address": building.address,
+        "total_floors": building.total_floors,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.buildings.insert_one(building_doc)
+
+    floor_responses = []
+    for floor_num in range(1, building.total_floors + 1):
+        floor_id = str(uuid.uuid4())
+        floor_doc = {
+            "id": floor_id,
+            "label": f"Floor {floor_num}",
+            "building_id": building_id,
+            "layout_image_url": None,
+        }
+        await db.floors.insert_one(floor_doc)
+
+        slots = []
+        prefix = building.slot_prefix or f"F{floor_num}-"
+        for i in range(building.slots_per_floor):
+            slot_id = str(uuid.uuid4())
+            slot_label = f"{prefix}{i + 1}"
+            slot_doc = {
+                "id": slot_id,
+                "label": slot_label,
+                "floor_id": floor_id,
+                "building_id": building_id,
+                "status": SlotStatus.AVAILABLE,
+                "row": i // 5,
+                "column": i % 5,
+            }
+            await db.parking_slots.insert_one(slot_doc)
+            slots.append(ParkingSlotResponse(**slot_doc))
+
+        floor_responses.append(FloorResponse(
+            id=floor_id,
+            label=f"Floor {floor_num}",
+            building_id=building_id,
+            slots=slots,
+        ))
+
+    return BuildingResponse(
+        id=building_id,
+        name=building.name,
+        address=building.address,
+        total_floors=building.total_floors,
+        created_at=building_doc["created_at"],
+        floors=floor_responses,
+    )
+
+
+@router.delete("/buildings/{building_id}")
+async def delete_building(building_id: str, current_user: dict = Depends(require_admin)):
+    await db.parking_slots.delete_many({"building_id": building_id})
+    await db.floors.delete_many({"building_id": building_id})
+    result = await db.buildings.delete_one({"id": building_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Building not found")
+    return {"message": "Building and all related data deleted"}
+
+
+@router.post("/buildings/{building_id}/floors", response_model=FloorResponse)
+async def add_floor(building_id: str, floor: FloorCreate, current_user: dict = Depends(require_admin)):
+    building = await db.buildings.find_one({"id": building_id})
+    if not building:
+        raise HTTPException(status_code=404, detail="Building not found")
+
+    floor_id = str(uuid.uuid4())
+    floor_doc = {
+        "id": floor_id,
+        "label": floor.label,
+        "building_id": building_id,
+        "layout_image_url": None,
+    }
+    await db.floors.insert_one(floor_doc)
+
+    slots = []
+    if floor.slot_labels and len(floor.slot_labels) > 0:
+        for i, label in enumerate(floor.slot_labels):
+            slot_id = str(uuid.uuid4())
+            slot_doc = {
+                "id": slot_id,
+                "label": label,
+                "floor_id": floor_id,
+                "building_id": building_id,
+                "status": SlotStatus.AVAILABLE,
+                "row": i // 5,
+                "column": i % 5,
+            }
+            await db.parking_slots.insert_one(slot_doc)
+            slots.append(ParkingSlotResponse(**slot_doc))
+    else:
+        prefix = floor.slot_prefix or f"{floor.label[:2].upper()}-"
+        for i in range(floor.slot_count):
+            slot_id = str(uuid.uuid4())
+            slot_doc = {
+                "id": slot_id,
+                "label": f"{prefix}{i + 1}",
+                "floor_id": floor_id,
+                "building_id": building_id,
+                "status": SlotStatus.AVAILABLE,
+                "row": i // 5,
+                "column": i % 5,
+            }
+            await db.parking_slots.insert_one(slot_doc)
+            slots.append(ParkingSlotResponse(**slot_doc))
+
+    await db.buildings.update_one({"id": building_id}, {"$inc": {"total_floors": 1}})
+
+    return FloorResponse(id=floor_id, label=floor.label, building_id=building_id, slots=slots)
+
+
+@router.post("/floors/{floor_id}/layout")
+async def upload_floor_layout(floor_id: str, file: UploadFile = File(...), current_user: dict = Depends(require_admin)):
+    floor = await db.floors.find_one({"id": floor_id}, {"_id": 0})
+    if not floor:
+        raise HTTPException(status_code=404, detail="Floor not found")
+
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="File must be an image")
+
+    ext = file.filename.rsplit('.', 1)[-1].lower() if '.' in file.filename else ''
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise HTTPException(status_code=400, detail=f"Allowed formats: {', '.join(ALLOWED_IMAGE_EXTENSIONS)}")
+
+    content = await file.read()
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large (max 10MB)")
+
+    safe_filename = f"floor_{re.sub(r'[^a-zA-Z0-9_-]', '', floor_id)}.{ext}"
+    filepath = UPLOAD_DIR / safe_filename
+
+    with open(filepath, "wb") as f:
+        f.write(content)
+
+    layout_url = f"/api/uploads/{safe_filename}"
+    await db.floors.update_one({"id": floor_id}, {"$set": {"layout_image_url": layout_url}})
+
+    return {"message": "Layout image uploaded", "layout_image_url": layout_url}
+
+
+@router.delete("/floors/{floor_id}/layout")
+async def delete_floor_layout(floor_id: str, current_user: dict = Depends(require_admin)):
+    floor = await db.floors.find_one({"id": floor_id}, {"_id": 0})
+    if not floor:
+        raise HTTPException(status_code=404, detail="Floor not found")
+
+    await db.floors.update_one({"id": floor_id}, {"$set": {"layout_image_url": None}})
+    return {"message": "Layout image removed"}
+
+
+@router.get("/uploads/{filename}")
+async def serve_upload(filename: str):
+    safe_name = re.sub(r'[^a-zA-Z0-9._-]', '', filename)
+    if not safe_name or '..' in safe_name:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    filepath = UPLOAD_DIR / safe_name
+    if not filepath.resolve().is_relative_to(UPLOAD_DIR.resolve()):
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    if not filepath.exists():
+        raise HTTPException(status_code=404, detail="File not found")
+
+    ext = safe_name.rsplit('.', 1)[-1].lower() if '.' in safe_name else ''
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="File type not allowed")
+
+    content_types = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
+    content_type = content_types.get(ext, "application/octet-stream")
+
+    return Response(content=filepath.read_bytes(), media_type=content_type)
+
+
+@router.put("/slots/{slot_id}")
+async def rename_slot(slot_id: str, update: SlotUpdate, current_user: dict = Depends(require_admin)):
+    slot = await db.parking_slots.find_one({"id": slot_id}, {"_id": 0})
+    if not slot:
+        raise HTTPException(status_code=404, detail="Slot not found")
+    await db.parking_slots.update_one({"id": slot_id}, {"$set": {"label": update.label}})
+    return {"message": "Slot renamed", "slot_id": slot_id, "new_label": update.label}
+
+
+@router.post("/floors/{floor_id}/slots")
+async def add_slots_to_floor(floor_id: str, data: BulkSlotsCreate, current_user: dict = Depends(require_admin)):
+    floor = await db.floors.find_one({"id": floor_id}, {"_id": 0})
+    if not floor:
+        raise HTTPException(status_code=404, detail="Floor not found")
+
+    building_id = floor["building_id"]
+    existing_slots = await db.parking_slots.find({"floor_id": floor_id}, {"_id": 0}).to_list(1000)
+    existing_count = len(existing_slots)
+
+    new_slots = []
+    if data.slot_labels and len(data.slot_labels) > 0:
+        for i, label in enumerate(data.slot_labels):
+            slot_id = str(uuid.uuid4())
+            idx = existing_count + i
+            slot_doc = {
+                "id": slot_id,
+                "label": label,
+                "floor_id": floor_id,
+                "building_id": building_id,
+                "status": SlotStatus.AVAILABLE,
+                "row": idx // 5,
+                "column": idx % 5,
+            }
+            await db.parking_slots.insert_one(slot_doc)
+            new_slots.append(ParkingSlotResponse(**slot_doc))
+    elif data.slot_count and data.slot_count > 0:
+        prefix = data.slot_prefix or f"{floor['label'][:2].upper()}-"
+        start_num = existing_count + 1
+        for i in range(data.slot_count):
+            slot_id = str(uuid.uuid4())
+            idx = existing_count + i
+            slot_doc = {
+                "id": slot_id,
+                "label": f"{prefix}{start_num + i}",
+                "floor_id": floor_id,
+                "building_id": building_id,
+                "status": SlotStatus.AVAILABLE,
+                "row": idx // 5,
+                "column": idx % 5,
+            }
+            await db.parking_slots.insert_one(slot_doc)
+            new_slots.append(ParkingSlotResponse(**slot_doc))
+    else:
+        raise HTTPException(status_code=400, detail="Provide either slot_labels or slot_count")
+
+    return {"message": f"Added {len(new_slots)} slots", "slots": new_slots}
+
+
+@router.delete("/slots/{slot_id}")
+async def delete_slot(slot_id: str, current_user: dict = Depends(require_admin)):
+    slot = await db.parking_slots.find_one({"id": slot_id}, {"_id": 0})
+    if not slot:
+        raise HTTPException(status_code=404, detail="Slot not found")
+    active = await db.reservations.find_one({
+        "slot_id": slot_id,
+        "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]},
+    })
+    if active:
+        raise HTTPException(status_code=400, detail="Cannot delete slot with active reservations")
+    await db.parking_slots.delete_one({"id": slot_id})
+    return {"message": "Slot deleted"}
+
+
+@router.get("/slots/available")
+async def get_available_slots(
+    building_id: str,
+    date: str,
+    floor_id: str = None,
+    current_user: dict = Depends(get_current_user),
+):
+    query = {"building_id": building_id}
+    if floor_id:
+        query["floor_id"] = floor_id
+
+    slots = await db.parking_slots.find(query, {"_id": 0}).to_list(1000)
+
+    reserved_slot_ids = set()
+    reservations = await db.reservations.find({
+        "building_id": building_id,
+        "date": date,
+        "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]},
+    }, {"_id": 0}).to_list(1000)
+
+    for res in reservations:
+        reserved_slot_ids.add(res["slot_id"])
+
+    result = []
+    for slot in slots:
+        slot_data = ParkingSlotResponse(**slot)
+        is_available = slot["id"] not in reserved_slot_ids and slot["status"] == SlotStatus.AVAILABLE
+        result.append({
+            **slot_data.model_dump(),
+            "is_available": is_available,
+        })
+
+    return result
