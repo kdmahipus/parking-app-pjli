@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="23" skipped="0" tests="36" time="47.588" timestamp="2026-02-20T13:26:02.790782+00:00" hostname="agent-env-25132e1a-92a4-4611-bcbc-4c99c20a12b1"><testcase classname="tests.test_refactoring_regression.TestHealthAndRoot" name="test_api_root" time="0.263" /><testcase classname="tests.test_refactoring_regression.TestAuthEndpoints" name="test_login_admin_success" time="0.365" /><testcase classname="tests.test_refactoring_regression.TestAuthEndpoints" name="test_login_user_success" time="0.346" /><testcase classname="tests.test_refactoring_regression.TestAuthEndpoints" name="test_login_attendant_success" time="0.367" /><testcase classname="tests.test_refactoring_regression.TestAuthEndpoints" name="test_login_invalid_credentials" time="0.427" /><testcase classname="tests.test_refactoring_regression.TestAuthEndpoints" name="test_auth_me_returns_minimal_response" time="0.451" /><testcase classname="tests.test_refactoring_regression.TestAuthEndpoints" name="test_auth_me_unauthenticated" time="0.146" /><testcase classname="tests.test_refactoring_regression.TestAuthEndpoints" name="test_logout" time="0.451" /><testcase classname="tests.test_refactoring_regression.TestUserEndpoints" name="test_get_users" time="0.472" /><testcase classname="tests.test_refactoring_regression.TestUserEndpoints" name="test_create_and_delete_user" time="0.875" /><testcase classname="tests.test_refactoring_regression.TestUserEndpoints" name="test_block_unblock_user" time="0.279"><failure message="TypeError: string indices must be integers, not 'str'">tests/test_refactoring_regression.py:187: in test_block_unblock_user
+    non_admin = next((u for u in users if u["role"] != "admin"), None)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_refactoring_regression.py:187: in &lt;genexpr&gt;
+    non_admin = next((u for u in users if u["role"] != "admin"), None)
+                                          ^^^^^^^^^
+E   TypeError: string indices must be integers, not 'str'</failure></testcase><testcase classname="tests.test_refactoring_regression.TestUserEndpoints" name="test_update_user_tags" time="0.808" /><testcase classname="tests.test_refactoring_regression.TestAdminReservations" name="test_get_admin_reservations" time="0.457" /><testcase classname="tests.test_refactoring_regression.TestVehicleEndpoints" name="test_get_vehicles" time="0.236"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:261: in test_get_vehicles
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestVehicleEndpoints" name="test_create_and_delete_vehicle" time="0.213"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:277: in test_create_and_delete_vehicle
+    assert create_resp.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestBuildingEndpoints" name="test_get_buildings" time="0.219"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:303: in test_get_buildings
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestBuildingEndpoints" name="test_get_available_slots" time="0.263"><failure message="KeyError: 0">tests/test_refactoring_regression.py:320: in test_get_available_slots
+    building_id = buildings[0]["id"]
+                  ^^^^^^^^^^^^
+E   KeyError: 0</failure></testcase><testcase classname="tests.test_refactoring_regression.TestReservationEndpoints" name="test_get_reservations" time="0.251"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:350: in test_get_reservations
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestReservationEndpoints" name="test_get_reservation_stats" time="0.278"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:358: in test_get_reservation_stats
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestZoneEndpoints" name="test_get_zones" time="0.249"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:380: in test_get_zones
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestZoneEndpoints" name="test_get_user_buildings" time="0.404"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:394: in test_get_user_buildings
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestParkingConfigEndpoints" name="test_get_parking_config" time="0.282"><failure message="KeyError: 0">tests/test_refactoring_regression.py:419: in test_get_parking_config
+    building_id = buildings[0]["id"]
+                  ^^^^^^^^^^^^
+E   KeyError: 0</failure></testcase><testcase classname="tests.test_refactoring_regression.TestReportsEndpoints" name="test_get_reports_stats" time="0.240"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:446: in test_get_reports_stats
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestAttendantEndpoints" name="test_get_daily_reservations" time="0.287"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:468: in test_get_daily_reservations
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestAttendantEndpoints" name="test_get_attendant_buildings" time="0.205"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:476: in test_get_attendant_buildings
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestNotificationEndpoints" name="test_get_notifications" time="0.232"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:496: in test_get_notifications
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestNotificationEndpoints" name="test_get_unread_count" time="0.273"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:504: in test_get_unread_count
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestNotificationEndpoints" name="test_mark_all_read" time="0.259"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:512: in test_mark_all_read
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestTemplateEndpoints" name="test_get_users_template" time="0.243"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:530: in test_get_users_template
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestTemplateEndpoints" name="test_get_buildings_template" time="0.261"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:538: in test_get_buildings_template
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestTemplateEndpoints" name="test_get_zones_template" time="0.217"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:545: in test_get_zones_template
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestSiteContentEndpoints" name="test_get_site_content_public" time="36.008" /><testcase classname="tests.test_refactoring_regression.TestSiteContentEndpoints" name="test_update_site_content_admin_only" time="0.273"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:572: in test_update_site_content_admin_only
+    assert response.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestAuthorizationGuards" name="test_users_requires_admin" time="0.225"><failure message="assert 401 == 403&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:589: in test_users_requires_admin
+    assert response.status_code == 403  # Forbidden for non-admin
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   assert 401 == 403
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestAuthorizationGuards" name="test_zones_requires_admin" time="0.229"><failure message="assert 401 == 403&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:601: in test_zones_requires_admin
+    assert response.status_code == 403
+E   assert 401 == 403
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_refactoring_regression.TestAuthorizationGuards" name="test_reports_requires_admin" time="0.206"><failure message="assert 401 == 403&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_refactoring_regression.py:613: in test_reports_requires_admin
+    assert response.status_code == 403
+E   assert 401 == 403
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase></testsuite></testsuites>
