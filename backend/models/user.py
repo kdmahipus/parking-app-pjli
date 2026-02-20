@@ -1,0 +1,104 @@
+from pydantic import BaseModel, Field, EmailStr, field_validator
+from typing import List, Optional
+from .enums import UserRole
+
+
+class UserBase(BaseModel):
+    email: EmailStr
+    first_name: str
+    last_name: str
+    company: Optional[str] = None
+    role: UserRole = UserRole.USER
+    assigned_buildings: List[str] = []
+    main_building: Optional[str] = None
+    tags: List[str] = []
+
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=8)
+    first_name: str
+    last_name: str
+    company: Optional[str] = None
+    role: UserRole = UserRole.USER
+    assigned_buildings: List[str] = []
+    main_building: Optional[str] = None
+    tags: List[str] = []
+
+    @field_validator('password')
+    @classmethod
+    def validate_password(cls, v):
+        if len(v) < 8:
+            raise ValueError('Password must be at least 8 characters')
+        if not any(c.isupper() for c in v):
+            raise ValueError('Password must contain an uppercase letter')
+        if not any(c.islower() for c in v):
+            raise ValueError('Password must contain a lowercase letter')
+        if not any(c.isdigit() for c in v):
+            raise ValueError('Password must contain a digit')
+        return v
+
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    first_name: str
+    last_name: str
+    company: Optional[str] = None
+    role: UserRole
+    assigned_buildings: List[str] = []
+    main_building: Optional[str] = None
+    tags: List[str] = []
+    is_blocked: bool = False
+    must_change_password: bool = False
+    created_at: str
+
+
+class AuthMeResponse(BaseModel):
+    id: str
+    first_name: str
+    last_name: str
+    role: UserRole
+    assigned_buildings: List[str] = []
+    main_building: Optional[str] = None
+    tags: List[str] = []
+    is_blocked: bool = False
+    must_change_password: bool = False
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+class ChangePasswordRequest(BaseModel):
+    new_password: str = Field(..., min_length=8)
+
+    @field_validator('new_password')
+    @classmethod
+    def validate_new_password(cls, v):
+        if not any(c.isupper() for c in v):
+            raise ValueError('Password must contain an uppercase letter')
+        if not any(c.islower() for c in v):
+            raise ValueError('Password must contain a lowercase letter')
+        if not any(c.isdigit() for c in v):
+            raise ValueError('Password must contain a digit')
+        return v
+
+
+class AdminResetPasswordRequest(BaseModel):
+    password: str = Field(..., min_length=8)
+
+
+class AssignMainBuildingRequest(BaseModel):
+    main_building: Optional[str] = None
+
+
+class UpdateTagsRequest(BaseModel):
+    tags: List[str] = []
