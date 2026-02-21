@@ -16,8 +16,6 @@ import {
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [aiInsights, setAiInsights] = useState('');
-  const [loadingInsights, setLoadingInsights] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -31,18 +29,6 @@ const AdminDashboard = () => {
       toast.error('Failed to load statistics');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchAIInsights = async () => {
-    setLoadingInsights(true);
-    try {
-      const response = await reportsAPI.getAIInsights();
-      setAiInsights(response.data.insights);
-    } catch (error) {
-      toast.error('Failed to generate AI insights');
-    } finally {
-      setLoadingInsights(false);
     }
   };
 
@@ -70,15 +56,15 @@ const AdminDashboard = () => {
           <h1 className="text-2xl font-bold text-gray-800">Dashboard</h1>
           <p className="text-gray-500">Overview of your parking system</p>
         </div>
-        <Button 
-          className="bg-[#08263e] hover:bg-[#051a2d] text-white rounded-full"
-          onClick={fetchAIInsights}
-          disabled={loadingInsights}
-          data-testid="ai-insights-btn"
-        >
-          <Sparkles className="w-4 h-4 mr-2" />
-          {loadingInsights ? 'Generating...' : 'AI Insights'}
-        </Button>
+        <Link to="/admin/reports">
+          <Button 
+            className="bg-[#08263e] hover:bg-[#051a2d] text-white rounded-full"
+            data-testid="ai-insights-btn"
+          >
+            <Sparkles className="w-4 h-4 mr-2" />
+            AI Insights
+          </Button>
+        </Link>
       </div>
 
       {/* Stats Cards */}
@@ -220,23 +206,6 @@ const AdminDashboard = () => {
                   <Bar dataKey="confirmed" fill="#ec474e" name="Confirmed" />
                 </BarChart>
               </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* AI Insights */}
-      {aiInsights && (
-        <Card className="bg-gradient-to-br from-[#08263e]/5 to-[#ec474e]/5 border-[#08263e]/20">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-[#ec474e]" />
-              AI-Powered Insights
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="prose prose-sm max-w-none">
-              <p className="whitespace-pre-wrap text-gray-700">{aiInsights}</p>
             </div>
           </CardContent>
         </Card>
