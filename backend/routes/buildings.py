@@ -20,32 +20,41 @@ router = APIRouter()
 @router.get("/buildings", response_model=List[BuildingResponse])
 async def get_buildings(current_user: dict = Depends(get_current_user)):
     buildings = await db.buildings.find({}, {"_id": 0}).to_list(100)
-    result = []
+    if not buildings:
+        return []
 
-    for building in buildings:
-        floors = await db.floors.find({"building_id": building["id"]}, {"_id": 0}).to_list(100)
-        floor_responses = []
+    building_ids = [b["id"] for b in buildings]
 
-        for floor in floors:
-            slots = await db.parking_slots.find({"floor_id": floor["id"]}, {"_id": 0}).to_list(1000)
-            floor_responses.append(FloorResponse(
-                id=floor["id"],
-                label=floor["label"],
-                building_id=floor["building_id"],
-                layout_image_url=floor.get("layout_image_url"),
-                slots=[ParkingSlotResponse(**s) for s in slots],
-            ))
+    # Batch fetch all floors and slots in 2 queries instead of N+1
+    all_floors = await db.floors.find({"building_id": {"$in": building_ids}}, {"_id": 0}).to_list(1000)
+    floor_ids = [f["id"] for f in all_floors]
+    all_slots = await db.parking_slots.find({"floor_id": {"$in": floor_ids}}, {"_id": 0}).to_list(10000) if floor_ids else []
 
-        result.append(BuildingResponse(
-            id=building["id"],
-            name=building["name"],
-            address=building["address"],
-            total_floors=building.get("total_floors", 1),
-            created_at=building["created_at"],
-            floors=floor_responses,
-        ))
+    # Index slots by floor_id
+    slots_by_floor = {}
+    for s in all_slots:
+        slots_by_floor.setdefault(s["floor_id"], []).append(ParkingSlotResponse(**s))
 
-    return result
+    # Index floors by building_id
+    floors_by_building = {}
+    for f in all_floors:
+        floor_resp = FloorResponse(
+            id=f["id"],
+            label=f["label"],
+            building_id=f["building_id"],
+            layout_image_url=f.get("layout_image_url"),
+            slots=slots_by_floor.get(f["id"], []),
+        )
+        floors_by_building.setdefault(f["building_id"], []).append(floor_resp)
+
+    return [BuildingResponse(
+        id=b["id"],
+        name=b["name"],
+        address=b["address"],
+        total_floors=b.get("total_floors", 1),
+        created_at=b["created_at"],
+        floors=floors_by_building.get(b["id"], []),
+    ) for b in buildings]
 
 
 @router.post("/buildings", response_model=BuildingResponse)
