@@ -19,50 +19,6 @@ from models import (
 router = APIRouter()
 
 
-@router.post("/auth/register")
-@limiter.limit("3/minute")
-async def register(request: Request, user_data: UserCreate):
-    existing = await db.users.find_one({"email": user_data.email})
-    if existing:
-        raise HTTPException(status_code=400, detail="Email already registered")
-
-    user_id = str(uuid.uuid4())
-    user_doc = {
-        "id": user_id,
-        "email": user_data.email,
-        "password": hash_password(user_data.password),
-        "first_name": user_data.first_name,
-        "last_name": user_data.last_name,
-        "company": user_data.company,
-        "role": user_data.role,
-        "assigned_buildings": user_data.assigned_buildings,
-        "main_building": user_data.main_building,
-        "tags": user_data.tags,
-        "is_blocked": False,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-    }
-
-    await db.users.insert_one(user_doc)
-
-    token = create_access_token({"sub": user_id, "role": user_data.role})
-    user_response = UserResponse(
-        id=user_id,
-        email=user_data.email,
-        first_name=user_data.first_name,
-        last_name=user_data.last_name,
-        company=user_data.company,
-        role=user_data.role,
-        assigned_buildings=user_data.assigned_buildings,
-        main_building=user_data.main_building,
-        tags=user_data.tags,
-        created_at=user_doc["created_at"],
-    )
-
-    response = JSONResponse(content=TokenResponse(access_token=token, user=user_response).model_dump())
-    set_auth_cookie(response, token)
-    return response
-
-
 @router.post("/auth/login")
 @limiter.limit("5/minute")
 async def login(request: Request, credentials: UserLogin):

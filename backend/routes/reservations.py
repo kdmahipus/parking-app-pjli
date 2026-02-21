@@ -290,7 +290,7 @@ async def confirm_reservation_with_photo(
 
 
 @router.get("/scan/{qr_token}")
-async def scan_qr_lookup(qr_token: str):
+async def scan_qr_lookup(qr_token: str, current_user: dict = Depends(require_attendant)):
     reservation = await db.reservations.find_one({"qr_token": qr_token}, {"_id": 0})
     if not reservation:
         raise HTTPException(status_code=404, detail="Reservation not found")

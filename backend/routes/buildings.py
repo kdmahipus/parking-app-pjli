@@ -215,7 +215,7 @@ async def delete_floor_layout(floor_id: str, current_user: dict = Depends(requir
 
 
 @router.get("/uploads/{filename}")
-async def serve_upload(filename: str):
+async def serve_upload(filename: str, current_user: dict = Depends(get_current_user)):
     safe_name = re.sub(r'[^a-zA-Z0-9._-]', '', filename)
     if not safe_name or '..' in safe_name:
         raise HTTPException(status_code=400, detail="Invalid filename")
