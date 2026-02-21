@@ -1,5 +1,7 @@
 import os
+import uuid
 import logging
+from datetime import datetime, timezone
 from typing import Optional
 from fastapi import APIRouter, Depends
 
@@ -82,8 +84,8 @@ async def get_stats(
     }
 
 
-@router.get("/reports/ai-insights")
-async def get_ai_insights(
+@router.post("/reports/ai-insights")
+async def generate_ai_insights(
     building_id: Optional[str] = None,
     current_user: dict = Depends(require_admin),
 ):
@@ -91,29 +93,48 @@ async def get_ai_insights(
         from emergentintegrations.llm.chat import LlmChat, UserMessage
 
         query = {}
+        building_name = "All Buildings"
         if building_id:
             query["building_id"] = building_id
+            b = await db.buildings.find_one({"id": building_id}, {"_id": 0})
+            if b:
+                building_name = b["name"]
 
         reservations = await db.reservations.find(query, {"_id": 0}).to_list(1000)
         buildings = await db.buildings.find({}, {"_id": 0}).to_list(100)
-        total_slots = await db.parking_slots.count_documents({})
+        total_slots = await db.parking_slots.count_documents(query if building_id else {})
         total_users = await db.users.count_documents({"role": UserRole.USER})
 
         confirmed_count = len([r for r in reservations if r["status"] == ReservationStatus.CONFIRMED])
         cancelled_count = len([r for r in reservations if r["status"] == ReservationStatus.CANCELLED])
+        pending_count = len([r for r in reservations if r["status"] == ReservationStatus.PENDING])
         no_show_count = len([r for r in reservations if r.get("no_show_reported", False)])
+        occupancy_rate = round((confirmed_count / total_slots * 100) if total_slots > 0 else 0, 2)
+
+        data_snapshot = {
+            "buildings": len(buildings),
+            "total_slots": total_slots,
+            "total_users": total_users,
+            "total_reservations": len(reservations),
+            "confirmed": confirmed_count,
+            "cancelled": cancelled_count,
+            "pending": pending_count,
+            "no_shows": no_show_count,
+            "occupancy_rate": occupancy_rate,
+        }
 
         data_summary = f"""
-        Parking System Data:
-        - Total Buildings: {len(buildings)}
-        - Total Parking Slots: {total_slots}
-        - Total Users: {total_users}
-        - Total Reservations: {len(reservations)}
-        - Confirmed: {confirmed_count}
-        - Cancelled: {cancelled_count}
-        - No-Shows: {no_show_count}
-        - Occupancy Rate: {round((confirmed_count / total_slots * 100) if total_slots > 0 else 0, 2)}%
-        """
+Parking System Data ({building_name}):
+- Total Buildings: {len(buildings)}
+- Total Parking Slots: {total_slots}
+- Total Users: {total_users}
+- Total Reservations: {len(reservations)}
+- Confirmed: {confirmed_count}
+- Cancelled: {cancelled_count}
+- Pending: {pending_count}
+- No-Shows: {no_show_count}
+- Occupancy Rate: {occupancy_rate}%
+"""
 
         api_key = os.environ.get('EMERGENT_LLM_KEY')
         if not api_key:
@@ -121,14 +142,52 @@ async def get_ai_insights(
 
         chat = LlmChat(
             api_key=api_key,
-            session_id=f"parking-insights-{current_user['id']}",
-            system_message="You are a parking analytics expert. Analyze the data and provide 3-5 actionable insights about parking usage patterns, recommendations for optimization, and predictions. Be concise and business-focused.",
+            session_id=f"parking-insights-{str(uuid.uuid4())[:8]}",
+            system_message="You are a parking analytics expert. Analyze the data and provide 3-5 actionable insights. Use markdown formatting with bold headers for each insight. Be concise and business-focused. Format each insight as: **Insight Title**: explanation and recommendation.",
         ).with_model("openai", "gpt-4o")
 
         user_message = UserMessage(text=f"Analyze this parking data and provide insights:\n{data_summary}")
         response = await chat.send_message(user_message)
 
-        return {"insights": response}
+        # Persist the insight
+        insight_doc = {
+            "id": str(uuid.uuid4()),
+            "building_id": building_id,
+            "building_name": building_name,
+            "content": response,
+            "data_snapshot": data_snapshot,
+            "generated_by": current_user["id"],
+            "generated_by_name": f"{current_user['first_name']} {current_user['last_name']}",
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        await db.ai_insights.insert_one(insight_doc)
+
+        return {
+            "id": insight_doc["id"],
+            "insights": response,
+            "data_snapshot": data_snapshot,
+            "building_name": building_name,
+            "generated_at": insight_doc["generated_at"],
+        }
     except Exception as e:
         logger.error(f"AI insights error: {e}")
         return {"insights": f"Unable to generate AI insights: {str(e)}"}
+
+
+@router.get("/reports/ai-insights/history")
+async def get_insights_history(
+    limit: int = 10,
+    current_user: dict = Depends(require_admin),
+):
+    insights = await db.ai_insights.find(
+        {}, {"_id": 0}
+    ).sort("generated_at", -1).to_list(limit)
+    return insights
+
+
+@router.delete("/reports/ai-insights/{insight_id}")
+async def delete_insight(insight_id: str, current_user: dict = Depends(require_admin)):
+    result = await db.ai_insights.delete_one({"id": insight_id})
+    if result.deleted_count == 0:
+        return {"message": "Insight not found"}
+    return {"message": "Insight deleted"}
