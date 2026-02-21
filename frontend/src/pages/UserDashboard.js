@@ -111,8 +111,10 @@ const UserDashboard = () => {
     navigate('/login');
   };
 
+  const today = new Date().toISOString().split('T')[0];
+
   const activeReservations = reservations
-    .filter(r => r.status === 'pending' || r.status === 'confirmed')
+    .filter(r => (r.status === 'pending' || r.status === 'confirmed') && r.date >= today)
     .sort((a, b) => {
       const dateCompare = a.date.localeCompare(b.date);
       if (dateCompare !== 0) return dateCompare;
@@ -120,7 +122,7 @@ const UserDashboard = () => {
     });
 
   const pastReservations = reservations
-    .filter(r => r.status === 'cancelled' || r.status === 'no_show' || r.status === 'completed')
+    .filter(r => r.status === 'cancelled' || r.status === 'no_show' || r.status === 'completed' || ((r.status === 'pending' || r.status === 'confirmed') && r.date < today))
     .sort((a, b) => b.date.localeCompare(a.date) || b.start_time.localeCompare(a.start_time));
 
   const getStatusColor = (status) => {
