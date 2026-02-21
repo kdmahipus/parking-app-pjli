@@ -25,8 +25,12 @@ export default function ScanPage() {
       try {
         const response = await reservationsAPI.scanQR(qrToken);
         setData(response.data);
-      } catch {
-        setError('Reservation not found or invalid QR code.');
+      } catch (err) {
+        if (err.response?.status === 401 || err.response?.status === 403) {
+          setError('Authentication required. Only parking attendants and admins can scan QR codes.');
+        } else {
+          setError('Reservation not found or invalid QR code.');
+        }
       } finally {
         setLoading(false);
       }
