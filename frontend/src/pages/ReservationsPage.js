@@ -76,8 +76,9 @@ const ReservationsPage = () => {
     }
   };
 
-  const activeReservations = reservations.filter(r => r.status === 'pending' || r.status === 'confirmed');
-  const pastReservations = reservations.filter(r => r.status === 'completed' || r.status === 'cancelled' || r.status === 'no_show');
+  const today = new Date().toISOString().split('T')[0];
+  const activeReservations = reservations.filter(r => (r.status === 'pending' || r.status === 'confirmed') && r.date >= today);
+  const pastReservations = reservations.filter(r => r.status === 'completed' || r.status === 'cancelled' || r.status === 'no_show' || ((r.status === 'pending' || r.status === 'confirmed') && r.date < today));
 
   // Group and sort by date
   const groupByDate = (items, ascending = true) => {
