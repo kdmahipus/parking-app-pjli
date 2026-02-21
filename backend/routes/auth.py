@@ -12,7 +12,7 @@ from auth.security import (
     get_current_user,
 )
 from models import (
-    UserCreate, UserLogin, UserResponse, AuthMeResponse,
+    UserLogin, UserResponse, AuthMeResponse,
     TokenResponse, ChangePasswordRequest,
 )
 
