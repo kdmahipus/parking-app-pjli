@@ -118,7 +118,11 @@ export const configAPI = {
 // Reports API
 export const reportsAPI = {
   getStats: (params) => api.get('/reports/stats', { params }),
-  getAIInsights: (buildingId) => api.get('/reports/ai-insights', { params: { building_id: buildingId } })
+  generateAIInsights: (buildingId) => api.post('/reports/ai-insights', null, { params: { building_id: buildingId } }),
+  getInsightsHistory: (limit = 10) => api.get('/reports/ai-insights/history', { params: { limit } }),
+  deleteInsight: (insightId) => api.delete(`/reports/ai-insights/${insightId}`),
+  // Legacy alias
+  getAIInsights: (buildingId) => api.post('/reports/ai-insights', null, { params: { building_id: buildingId } })
 };
 
 // Templates API
