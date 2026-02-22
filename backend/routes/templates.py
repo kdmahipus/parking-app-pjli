@@ -1,9 +1,13 @@
-from fastapi import APIRouter, Depends
-from fastapi.responses import Response
+import os
+from pathlib import Path
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response, FileResponse
 
 from auth.security import require_admin
 
 router = APIRouter()
+
+DOCS_OUTPUT_DIR = Path("/app/docs/output")
 
 
 @router.get("/templates/users")
