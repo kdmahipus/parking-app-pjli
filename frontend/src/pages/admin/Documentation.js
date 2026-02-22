@@ -57,6 +57,17 @@ export default function Documentation() {
     a.click();
   };
 
+  const handleDownloadZip = (format) => {
+    const url = docsAPI.downloadZipUrl(format);
+    const a = document.createElement('a');
+    a.href = url;
+    a.click();
+  };
+
+  const totalSize = files.reduce((sum, f) => sum + f.size_kb, 0);
+  const pdfSize = files.filter(f => f.format === 'pdf').reduce((sum, f) => sum + f.size_kb, 0);
+  const docxSize = files.filter(f => f.format === 'docx').reduce((sum, f) => sum + f.size_kb, 0);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64" data-testid="docs-loading">
