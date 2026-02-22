@@ -225,6 +225,48 @@ def style_table_cell(cell, bg_color=None, bold=False, font_color=None, font_size
                 run.font.size = font_size
 
 
+def add_image_to_doc(doc, img_rel_path, alt_text):
+    """Add an image to the docx document."""
+    # Resolve the image path relative to the current markdown file's directory
+    img_path = (CURRENT_MD_DIR / img_rel_path).resolve()
+    if not img_path.exists():
+        # Try relative to DOCS_DIR
+        img_path = (DOCS_DIR / img_rel_path).resolve()
+    if not img_path.exists():
+        # Fallback: just add the alt text
+        p = doc.add_paragraph()
+        run = p.add_run(f"[Image: {alt_text}]")
+        run.font.italic = True
+        run.font.color.rgb = MED_GRAY
+        return
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(8)
+    p.paragraph_format.space_after = Pt(4)
+    run = p.add_run()
+    try:
+        run.add_picture(str(img_path), width=Inches(5.5))
+    except Exception:
+        try:
+            run.add_picture(str(img_path), width=Inches(4.0))
+        except Exception:
+            run = p.add_run(f"[Image: {alt_text}]")
+            run.font.italic = True
+
+    # Caption
+    cap = doc.add_paragraph()
+    cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = cap.add_run(alt_text)
+    run.font.size = Pt(9)
+    run.font.italic = True
+    run.font.color.rgb = MED_GRAY
+    cap.paragraph_format.space_after = Pt(8)
+
+
+# Global variable to track current markdown file's directory
+CURRENT_MD_DIR = DOCS_DIR
+
 def parse_markdown_to_docx(md_content, doc):
     """Parse markdown content and add to docx document."""
     lines = md_content.split('\n')
