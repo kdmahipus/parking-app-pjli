@@ -137,6 +137,7 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 
 ### P0 - Done
 - All core features, security, deployment, refactoring, and user-facing enhancements complete
+- Deployment readiness: N+1 query in reports.py fixed (batch building fetch)
 
 ### P1 - Enhancements
 - Email notifications (SendGrid/Resend) for no-shows and booking confirmations
