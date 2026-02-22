@@ -50,15 +50,27 @@ const UserManagement = () => {
   const [selectedTags, setSelectedTags] = useState([]);
   const [resetPasswordDialogOpen, setResetPasswordDialogOpen] = useState(false);
   const [resetPassword, setResetPassword] = useState('Changeme1');
+  const [zones, setZones] = useState([]);
+  const [companyFilter, setCompanyFilter] = useState('all');
+  const [zoneFilter, setZoneFilter] = useState('all');
+  const [buildingFilter, setBuildingFilter] = useState('all');
+  const [selectedUserIds, setSelectedUserIds] = useState(new Set());
+  const [bulkBuildingDialogOpen, setBulkBuildingDialogOpen] = useState(false);
+  const [bulkZoneDialogOpen, setBulkZoneDialogOpen] = useState(false);
+  const [bulkBuilding, setBulkBuilding] = useState('');
+  const [bulkZone, setBulkZone] = useState('');
 
   useEffect(() => { fetchData(); }, []);
-  useEffect(() => { setCurrentPage(1); }, [searchTerm, roleFilter]);
+  useEffect(() => { setCurrentPage(1); setSelectedUserIds(new Set()); }, [searchTerm, roleFilter, companyFilter, zoneFilter, buildingFilter]);
 
   const fetchData = async (retryCount = 0) => {
     try {
-      const [usersRes, buildingsRes] = await Promise.all([usersAPI.getAll(), buildingsAPI.getAll()]);
+      const [usersRes, buildingsRes, zonesRes] = await Promise.all([
+        usersAPI.getAll(), buildingsAPI.getAll(), zonesAPI.getAll()
+      ]);
       setUsers(usersRes.data);
       setBuildings(buildingsRes.data);
+      setZones(zonesRes.data);
     } catch (error) {
       if (retryCount < 1 && error?.response?.status !== 403) {
         await new Promise(r => setTimeout(r, 800));
