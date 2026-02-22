@@ -37,6 +37,7 @@ All 16 documents in `/docs/`:
 
 ### Compiled Output (Word + PDF)
 All documents compiled to `/docs/output/` (14 DOCX + 14 PDF = 28 files).
+12 Mermaid diagrams rendered to PNG images and embedded in Word/PDF.
 Accessible via Admin Panel > Documentation page with download buttons.
 Backend endpoints: `GET /api/docs/list`, `GET /api/docs/download/{filename}`
 
