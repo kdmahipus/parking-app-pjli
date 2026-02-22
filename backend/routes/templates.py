@@ -8,7 +8,7 @@ router = APIRouter()
 
 @router.get("/templates/users")
 async def download_users_template(current_user: dict = Depends(require_admin)):
-    csv_content = "email,first_name,last_name,company,role\njuan.delacruz@cebuana.com,Juan,Dela Cruz,Cebuana Lhuillier,user\nmaria.santos@cebuana.com,Maria,Santos,Cebuana Lhuillier,attendant\n"
+    csv_content = "email,first_name,last_name,company,role,main_building,zone\njuan.delacruz@cebuana.com,Juan,Dela Cruz,Cebuana Lhuillier,user,CL Tower Makati,Metro Manila Zone\nmaria.santos@cebuana.com,Maria,Santos,Cebuana Lhuillier,attendant,,\n"
     return Response(content=csv_content, media_type="text/csv", headers={"Content-Disposition": "attachment; filename=users_template.csv"})
 
 
