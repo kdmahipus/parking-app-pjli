@@ -53,12 +53,18 @@ const UserManagement = () => {
   useEffect(() => { fetchData(); }, []);
   useEffect(() => { setCurrentPage(1); }, [searchTerm, roleFilter]);
 
-  const fetchData = async () => {
+  const fetchData = async (retryCount = 0) => {
     try {
       const [usersRes, buildingsRes] = await Promise.all([usersAPI.getAll(), buildingsAPI.getAll()]);
       setUsers(usersRes.data);
       setBuildings(buildingsRes.data);
-    } catch { toast.error('Failed to load data'); }
+    } catch (error) {
+      if (retryCount < 1 && error?.response?.status !== 403) {
+        await new Promise(r => setTimeout(r, 800));
+        return fetchData(retryCount + 1);
+      }
+      if (error?.response?.status !== 401) toast.error('Failed to load data');
+    }
     finally { setLoading(false); }
   };
 

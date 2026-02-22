@@ -49,12 +49,16 @@ const Reports = () => {
     }
   }, [filters, buildings]);
 
-  const fetchData = async () => {
+  const fetchData = async (retryCount = 0) => {
     try {
       const buildingsRes = await buildingsAPI.getAll();
       setBuildings(buildingsRes.data);
     } catch (error) {
-      toast.error('Failed to load data');
+      if (retryCount < 1 && error?.response?.status !== 403) {
+        await new Promise(r => setTimeout(r, 800));
+        return fetchData(retryCount + 1);
+      }
+      if (error?.response?.status !== 401) toast.error('Failed to load data');
     } finally {
       setLoading(false);
     }
