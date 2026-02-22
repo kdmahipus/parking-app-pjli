@@ -249,6 +249,7 @@ input:focus, select:focus, textarea:focus {
 [role="menuitem"][data-highlighted],
 [role="menuitemcheckbox"]:hover,
 [role="menuitemcheckbox"][data-highlighted] {
-  background-color: hsl(204 30% 90%);
-  color: hsl(204 78% 14%);
+  background-color: hsl(204 30% 90%) !important;
+  color: hsl(204 78% 14%) !important;
+  border-radius: 0.25rem;
 }
