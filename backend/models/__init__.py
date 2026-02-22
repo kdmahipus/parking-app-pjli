@@ -3,6 +3,7 @@ from .user import (
     UserBase, UserCreate, UserLogin, UserResponse, AuthMeResponse,
     TokenResponse, ChangePasswordRequest, AdminResetPasswordRequest,
     AssignMainBuildingRequest, UpdateTagsRequest,
+    BulkSetMainBuildingRequest, BulkAssignZoneRequest,
 )
 from .vehicle import VehicleCreate, VehicleResponse
 from .building import (
