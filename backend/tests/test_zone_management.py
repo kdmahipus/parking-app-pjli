@@ -126,7 +126,7 @@ class TestZoneCRUD:
         
         # Cleanup
         requests.delete(f"{BASE_URL}/api/zones/{zone['id']}", headers={"Authorization": f"Bearer {admin_token}"})
-        print(f"✓ Cleaned up test zone")
+        print("✓ Cleaned up test zone")
     
     def test_update_zone_add_remove_users(self, admin_token, test_building, test_user_id):
         """PUT /api/zones/{id} updates zone and syncs assigned_buildings for added/removed users"""
@@ -148,13 +148,13 @@ class TestZoneCRUD:
         assert update_resp.status_code == 200, f"Zone update failed: {update_resp.text}"
         updated_zone = update_resp.json()
         assert test_user_id in updated_zone["assigned_users"]
-        print(f"✓ Updated zone - added user")
+        print("✓ Updated zone - added user")
         
         # Verify user's assigned_buildings
         users_resp = requests.get(f"{BASE_URL}/api/users", headers={"Authorization": f"Bearer {admin_token}"})
         user = next((u for u in users_resp.json() if u['id'] == test_user_id), None)
         assert test_building["id"] in user.get("assigned_buildings", [])
-        print(f"✓ User's assigned_buildings updated after add")
+        print("✓ User's assigned_buildings updated after add")
         
         # Update to remove user
         remove_resp = requests.put(f"{BASE_URL}/api/zones/{zone_id}",
@@ -162,7 +162,7 @@ class TestZoneCRUD:
             json={"assigned_users": []}
         )
         assert remove_resp.status_code == 200
-        print(f"✓ Updated zone - removed user")
+        print("✓ Updated zone - removed user")
         
         # Verify user's assigned_buildings removed (if no other zones)
         users_resp2 = requests.get(f"{BASE_URL}/api/users", headers={"Authorization": f"Bearer {admin_token}"})
@@ -181,13 +181,13 @@ class TestZoneCRUD:
             json={"name": "TEST_ZoneC", "building_id": test_building["id"], "assigned_users": [test_user_id]}
         )
         zone = zone_resp.json()
-        print(f"✓ Created zone with user for delete test")
+        print("✓ Created zone with user for delete test")
         
         # Delete zone
         del_resp = requests.delete(f"{BASE_URL}/api/zones/{zone['id']}", 
             headers={"Authorization": f"Bearer {admin_token}"})
         assert del_resp.status_code == 200
-        print(f"✓ Deleted zone")
+        print("✓ Deleted zone")
         
         # Verify user's assigned_buildings updated
         users_resp = requests.get(f"{BASE_URL}/api/users", headers={"Authorization": f"Bearer {admin_token}"})
@@ -202,14 +202,14 @@ class TestZoneCRUD:
             json={"name": "Test"}
         )
         assert resp.status_code == 404
-        print(f"✓ PUT non-existent zone returns 404")
+        print("✓ PUT non-existent zone returns 404")
     
     def test_delete_zone_not_found(self, admin_token):
         """DELETE /api/zones/{id} returns 404 for non-existent zone"""
         resp = requests.delete(f"{BASE_URL}/api/zones/non-existent-id",
             headers={"Authorization": f"Bearer {admin_token}"})
         assert resp.status_code == 404
-        print(f"✓ DELETE non-existent zone returns 404")
+        print("✓ DELETE non-existent zone returns 404")
 
 
 class TestZoneUserBuildingsEndpoint:
@@ -234,7 +234,7 @@ class TestZoneUserBuildingsEndpoint:
             json={"name": "TEST_ZoneUserBuildings", "building_id": test_building["id"], "assigned_users": [test_user_id]}
         )
         zone = zone_resp.json()
-        print(f"✓ Created zone for user-buildings test")
+        print("✓ Created zone for user-buildings test")
         
         # Get user buildings
         resp = requests.get(f"{BASE_URL}/api/zones/user-buildings", 
@@ -295,7 +295,7 @@ class TestZoneEnforcement:
                 if book_resp.status_code == 200:
                     res = book_resp.json()
                     res_id = res.get("id") or res.get("reservations", [{}])[0].get("id")
-                    print(f"✓ Booking succeeded in building without zones (or user is assigned)")
+                    print("✓ Booking succeeded in building without zones (or user is assigned)")
                     # Cancel
                     if res_id:
                         requests.put(f"{BASE_URL}/api/reservations/{res_id}/cancel",
@@ -317,7 +317,7 @@ class TestZoneEnforcement:
         )
         assert zone_resp.status_code == 200
         zone = zone_resp.json()
-        print(f"✓ Created zone with no users for building")
+        print("✓ Created zone with no users for building")
         
         # Now try to book as test user (who is NOT in the zone)
         # Get a slot from the test building
@@ -355,7 +355,7 @@ class TestZoneEnforcement:
         
         assert book_resp.status_code == 403, f"Expected 403, got {book_resp.status_code}: {book_resp.text}"
         assert "not assigned" in book_resp.json().get("detail", "").lower()
-        print(f"✓ Booking correctly blocked for non-assigned user (403)")
+        print("✓ Booking correctly blocked for non-assigned user (403)")
         
         # Cleanup
         requests.delete(f"{BASE_URL}/api/zones/{zone['id']}", headers={"Authorization": f"Bearer {admin_token}"})
@@ -369,7 +369,7 @@ class TestZoneEnforcement:
         )
         assert zone_resp.status_code == 200
         zone = zone_resp.json()
-        print(f"✓ Created zone with test user assigned")
+        print("✓ Created zone with test user assigned")
         
         # Get available slot
         future_date = (datetime.now() + timedelta(days=9)).strftime("%Y-%m-%d")
@@ -402,7 +402,7 @@ class TestZoneEnforcement:
         assert book_resp.status_code == 200, f"Booking failed: {book_resp.text}"
         res = book_resp.json()
         res_id = res.get("id") or res.get("reservations", [{}])[0].get("id")
-        print(f"✓ Booking succeeded for assigned user")
+        print("✓ Booking succeeded for assigned user")
         
         # Cancel the reservation
         if res_id:
@@ -464,7 +464,7 @@ class TestZoneEnforcement:
         assert book_resp.status_code == 200, f"Admin booking failed: {book_resp.text}"
         res = book_resp.json()
         res_id = res.get("id") or res.get("reservations", [{}])[0].get("id")
-        print(f"✓ Admin can book regardless of zones")
+        print("✓ Admin can book regardless of zones")
         
         # Cancel
         if res_id:
@@ -482,7 +482,7 @@ class TestZoneAPIAccess:
         """Regular user cannot access GET /api/zones (admin only)"""
         resp = requests.get(f"{BASE_URL}/api/zones", headers={"Authorization": f"Bearer {user_auth['token']}"})
         assert resp.status_code == 403, f"Expected 403, got {resp.status_code}"
-        print(f"✓ Regular user blocked from GET /api/zones")
+        print("✓ Regular user blocked from GET /api/zones")
     
     def test_user_cannot_create_zone(self, user_auth):
         """Regular user cannot create zones"""
@@ -491,14 +491,14 @@ class TestZoneAPIAccess:
             json={"name": "Unauthorized", "building_id": "test", "assigned_users": []}
         )
         assert resp.status_code == 403
-        print(f"✓ Regular user blocked from POST /api/zones")
+        print("✓ Regular user blocked from POST /api/zones")
     
     def test_user_can_access_own_buildings(self, user_auth):
         """Regular user CAN access GET /api/zones/user-buildings"""
         resp = requests.get(f"{BASE_URL}/api/zones/user-buildings", 
             headers={"Authorization": f"Bearer {user_auth['token']}"})
         assert resp.status_code == 200
-        print(f"✓ Regular user can access /api/zones/user-buildings")
+        print("✓ Regular user can access /api/zones/user-buildings")
 
 
 if __name__ == "__main__":

@@ -120,8 +120,8 @@ class TestAutoNoShowTask:
         if len(data) > 0:
             # Check that no_show reservations have no_show_reported=True
             for res in data:
-                assert res["status"] == "no_show", f"Expected no_show status"
-                assert res.get("no_show_reported", False) == True, f"no_show_reported should be True"
+                assert res["status"] == "no_show", "Expected no_show status"
+                assert res.get("no_show_reported", False) == True, "no_show_reported should be True"
             print(f"Found {len(data)} auto-marked no-show reservations with no_show_reported=True")
         else:
             print("No no-show reservations found (may be expected if no past pending reservations)")
@@ -133,7 +133,7 @@ class TestAutoNoShowTask:
         data = response.json()
         
         for res in data:
-            assert res["status"] == "confirmed", f"Status should be confirmed"
+            assert res["status"] == "confirmed", "Status should be confirmed"
             # If date is past but status is still confirmed, that's valid (manually confirmed)
         print(f"Found {len(data)} confirmed reservations (correctly not auto-marked as no-show)")
 

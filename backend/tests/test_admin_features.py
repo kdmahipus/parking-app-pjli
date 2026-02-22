@@ -165,7 +165,7 @@ class TestUserBlockUnblock(TestSetup):
         response = requests.put(f"{BASE_URL}/api/users/{fake_id}/block", headers=headers)
         
         assert response.status_code == 404, f"Expected 404, got {response.status_code}: {response.text}"
-        print(f"PASS: Block non-existent user returned 404")
+        print("PASS: Block non-existent user returned 404")
 
 
 class TestAdminReservations(TestSetup):
@@ -262,7 +262,7 @@ class TestAdminReservations(TestSetup):
         cancelled = next((r for r in all_res if r["id"] == reservation_id), None)
         assert cancelled is not None
         assert cancelled["status"] == "cancelled", f"Expected cancelled, got {cancelled['status']}"
-        print(f"PASS: Reservation status verified as cancelled")
+        print("PASS: Reservation status verified as cancelled")
     
     def test_admin_cancel_nonexistent_reservation(self):
         """Cancelling non-existent reservation should return 404"""
@@ -324,4 +324,4 @@ class TestUserResponseStructure(TestSetup):
             # is_blocked should be present (may be False/None if not blocked)
             assert "is_blocked" in user or user.get("is_blocked") is None or user.get("is_blocked") == False, \
                 "is_blocked field should be in user response"
-            print(f"PASS: Users response includes is_blocked field")
+            print("PASS: Users response includes is_blocked field")

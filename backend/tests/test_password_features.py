@@ -62,7 +62,7 @@ class TestPasswordFeatures:
         assert data.get("must_change_password") == True, \
             f"Admin-created user should have must_change_password=true, got {data.get('must_change_password')}"
         
-        print(f"SUCCESS: Admin-created user has must_change_password=true")
+        print("SUCCESS: Admin-created user has must_change_password=true")
         return data["id"]
     
     def test_03_login_as_new_user_returns_must_change_password(self, test_user_email):
@@ -82,7 +82,7 @@ class TestPasswordFeatures:
         assert user["must_change_password"] == True, \
             f"Newly created user should have must_change_password=true, got {user.get('must_change_password')}"
         
-        print(f"SUCCESS: Login response includes must_change_password=true for new user")
+        print("SUCCESS: Login response includes must_change_password=true for new user")
         return session  # Return session for next tests
     
     def test_04_new_user_auth_me_shows_must_change_password(self, test_user_email):
@@ -103,7 +103,7 @@ class TestPasswordFeatures:
         assert data.get("must_change_password") == True, \
             f"/api/auth/me should return must_change_password=true, got {data.get('must_change_password')}"
         
-        print(f"SUCCESS: /api/auth/me returns must_change_password=true for new user")
+        print("SUCCESS: /api/auth/me returns must_change_password=true for new user")
     
     def test_05_change_password_sets_must_change_password_false(self, test_user_email):
         """POST /api/auth/change-password should set must_change_password to false"""
@@ -180,7 +180,7 @@ class TestPasswordFeatures:
         # Note: The users list endpoint should include must_change_password
         if "must_change_password" in updated_user:
             assert updated_user["must_change_password"] == True, \
-                f"After admin reset, must_change_password should be true"
+                "After admin reset, must_change_password should be true"
             print("SUCCESS: User has must_change_password=true after admin reset")
         else:
             print("WARNING: must_change_password not in user list response - checking login")
@@ -302,7 +302,7 @@ class TestAdminResetPasswordEndpoint:
             })
             # Should succeed
             assert response.status_code == 200, f"Admin reset password failed: {response.text}"
-            print(f"SUCCESS: Admin can reset user password")
+            print("SUCCESS: Admin can reset user password")
             
             # Reset back to original for other tests
             admin_session.put(f"{BASE_URL}/api/users/{regular_user['id']}/reset-password", json={

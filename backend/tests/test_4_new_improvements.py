@@ -136,7 +136,7 @@ class TestUserBookingTimes:
         assert "default_start_time" in first_user, f"default_start_time not in user response: {first_user.keys()}"
         assert "default_end_time" in first_user, f"default_end_time not in user response: {first_user.keys()}"
         
-        print(f"✓ GET /api/users includes booking time fields")
+        print("✓ GET /api/users includes booking time fields")
 
 
 class TestSlotManagement:

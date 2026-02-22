@@ -339,7 +339,7 @@ class TestReservationEndpoints:
         assert "total" in data
         assert "pending" in data
         assert "confirmed" in data
-        print(f"✓ GET /api/reservations/stats returns user booking stats")
+        print("✓ GET /api/reservations/stats returns user booking stats")
 
 
 class TestZoneEndpoints:

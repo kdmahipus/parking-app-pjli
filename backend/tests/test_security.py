@@ -41,7 +41,7 @@ class TestAuthenticationSecurity:
         assert "access_token" in data
         assert "user" in data
         assert data["user"]["email"] == ADMIN_EMAIL
-        print(f"✓ Admin login successful with valid credentials")
+        print("✓ Admin login successful with valid credentials")
     
     def test_login_invalid_credentials(self):
         """Login should return 401 for invalid credentials"""
@@ -50,7 +50,7 @@ class TestAuthenticationSecurity:
             "password": "WrongPassword123!"
         })
         assert response.status_code == 401, f"Expected 401, got {response.status_code}"
-        print(f"✓ Login correctly rejects invalid password with 401")
+        print("✓ Login correctly rejects invalid password with 401")
     
     def test_login_nonexistent_user(self):
         """Login should return 401 for nonexistent user"""
@@ -59,7 +59,7 @@ class TestAuthenticationSecurity:
             "password": "Test123!"
         })
         assert response.status_code == 401, f"Expected 401, got {response.status_code}"
-        print(f"✓ Login correctly rejects nonexistent user with 401")
+        print("✓ Login correctly rejects nonexistent user with 401")
 
 
 class TestPasswordComplexity:
@@ -75,7 +75,7 @@ class TestPasswordComplexity:
         })
         # Should fail validation
         assert response.status_code == 422, f"Expected 422 for short password, got {response.status_code}: {response.text}"
-        print(f"✓ Registration correctly rejects short password 'short'")
+        print("✓ Registration correctly rejects short password 'short'")
     
     def test_register_weak_password_no_uppercase(self):
         """Registration should reject passwords without uppercase letters"""
@@ -86,7 +86,7 @@ class TestPasswordComplexity:
             "last_name": "User"
         })
         assert response.status_code == 422, f"Expected 422 for no uppercase, got {response.status_code}: {response.text}"
-        print(f"✓ Registration correctly rejects password 'alllowercase1' (no uppercase)")
+        print("✓ Registration correctly rejects password 'alllowercase1' (no uppercase)")
     
     def test_register_weak_password_no_lowercase(self):
         """Registration should reject passwords without lowercase letters"""
@@ -97,7 +97,7 @@ class TestPasswordComplexity:
             "last_name": "User"
         })
         assert response.status_code == 422, f"Expected 422 for no lowercase, got {response.status_code}: {response.text}"
-        print(f"✓ Registration correctly rejects password 'ALLUPPERCASE1' (no lowercase)")
+        print("✓ Registration correctly rejects password 'ALLUPPERCASE1' (no lowercase)")
     
     def test_register_weak_password_no_digit(self):
         """Registration should reject passwords without digits"""
@@ -108,7 +108,7 @@ class TestPasswordComplexity:
             "last_name": "User"
         })
         assert response.status_code == 422, f"Expected 422 for no digit, got {response.status_code}: {response.text}"
-        print(f"✓ Registration correctly rejects password 'NoDigitsHere' (no digit)")
+        print("✓ Registration correctly rejects password 'NoDigitsHere' (no digit)")
     
     def test_register_valid_password(self):
         """Registration should accept valid complex password"""
@@ -132,7 +132,7 @@ class TestPathTraversal:
         # The backend sanitizes filenames containing '..' characters
         response = requests.get(f"{BASE_URL}/api/uploads/test..env")
         assert response.status_code == 400, f"Expected 400 for filename with '..', got {response.status_code}"
-        print(f"✓ Filename with '..' blocked with status 400")
+        print("✓ Filename with '..' blocked with status 400")
     
     def test_path_traversal_blocked_encoded(self):
         """Path traversal with URL encoded ..%2F should be blocked"""
@@ -192,7 +192,7 @@ class TestSecurityHeaders:
         headers = response.headers
         
         assert headers.get('X-Content-Type-Options', '').lower() == 'nosniff', "Missing X-Content-Type-Options on login"
-        print(f"✓ Security headers present on login endpoint")
+        print("✓ Security headers present on login endpoint")
 
 
 class TestTagValidation:
@@ -237,7 +237,7 @@ class TestTagValidation:
             headers={"Authorization": f"Bearer {self.admin_token}"}
         )
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
-        print(f"✓ Valid tag 'vip' accepted")
+        print("✓ Valid tag 'vip' accepted")
     
     def test_tag_update_valid_group_head(self):
         """Valid 'group_head' tag should be accepted"""
@@ -262,7 +262,7 @@ class TestTagValidation:
             headers={"Authorization": f"Bearer {self.admin_token}"}
         )
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
-        print(f"✓ Valid tag 'group_head' accepted")
+        print("✓ Valid tag 'group_head' accepted")
     
     def test_tag_update_invalid_admin_tag(self):
         """Invalid 'admin' tag should be rejected"""
@@ -287,7 +287,7 @@ class TestTagValidation:
             headers={"Authorization": f"Bearer {self.admin_token}"}
         )
         assert response.status_code == 400, f"Expected 400 for invalid tag 'admin', got {response.status_code}"
-        print(f"✓ Invalid tag 'admin' rejected with 400")
+        print("✓ Invalid tag 'admin' rejected with 400")
     
     def test_tag_update_invalid_superuser_tag(self):
         """Invalid 'superuser' tag should be rejected"""
@@ -317,7 +317,7 @@ class TestTagValidation:
             headers={"Authorization": f"Bearer {self.admin_token}"}
         )
         assert response.status_code == 400, f"Expected 400 for invalid tag 'superuser', got {response.status_code}"
-        print(f"✓ Invalid tag 'superuser' rejected with 400")
+        print("✓ Invalid tag 'superuser' rejected with 400")
 
 
 class TestRateLimiting:
@@ -340,7 +340,7 @@ class TestRateLimiting:
         
         # At least one request should be rate limited (429)
         assert 429 in statuses, f"Expected at least one 429 response. Got: {statuses}"
-        print(f"✓ Login rate limiting working - got 429 after multiple requests")
+        print("✓ Login rate limiting working - got 429 after multiple requests")
     
     def test_register_rate_limit(self):
         """Register endpoint should be rate limited (3/minute)"""
@@ -361,7 +361,7 @@ class TestRateLimiting:
         
         # At least one should be rate limited
         assert 429 in statuses, f"Expected at least one 429 response. Got: {statuses}"
-        print(f"✓ Register rate limiting working - got 429 after multiple requests")
+        print("✓ Register rate limiting working - got 429 after multiple requests")
 
 
 class TestBlockedUserToken:
@@ -443,7 +443,7 @@ class TestBlockedUserToken:
             headers={"Authorization": f"Bearer {admin_token}"}
         )
         assert block_response.status_code == 200, f"Failed to block user: {block_response.text}"
-        print(f"✓ User blocked successfully")
+        print("✓ User blocked successfully")
         
         # Now try to use the user's token - should be rejected
         me_after_block = requests.get(
@@ -462,7 +462,7 @@ class TestBlockedUserToken:
         )
         
         assert me_after_block.status_code == 403, f"Expected 403 for blocked user, got {me_after_block.status_code}"
-        print(f"✓ Blocked user's existing token correctly rejected with 403")
+        print("✓ Blocked user's existing token correctly rejected with 403")
 
 
 class TestAdminFunctionalityAfterSecurityFixes:

@@ -99,7 +99,7 @@ class TestVAPTSecurityFixes:
         actual_fields = set(me_data.keys())
         
         # Test VULN 3 fix: email must NOT be in /auth/me response
-        assert "email" not in me_data, f"SECURITY FAIL: /auth/me returns email"
+        assert "email" not in me_data, "SECURITY FAIL: /auth/me returns email"
         assert "company" not in me_data, "/auth/me should NOT return company"
         assert "created_at" not in me_data, "/auth/me should NOT return created_at"
         

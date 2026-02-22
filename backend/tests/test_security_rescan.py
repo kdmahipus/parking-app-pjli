@@ -463,7 +463,7 @@ class TestIDOR:
         response = user_session.delete(f"{BASE_URL}/api/vehicles/{other_vehicle['id']}")
         
         assert response.status_code == 404, f"Expected 404 for IDOR vehicle delete, got {response.status_code}"
-        print(f"✓ Cannot delete another user's vehicle - returns 404")
+        print("✓ Cannot delete another user's vehicle - returns 404")
 
 
 # ==================== INPUT VALIDATION ====================
@@ -482,9 +482,9 @@ class TestPathTraversal:
             assert "JWT_SECRET" not in response.text, "CRITICAL: JWT_SECRET leaked!"
             # If we get HTML (frontend), that's the ingress handling it, which is acceptable
             if "<!doctype html>" in response.text.lower() or "<!DOCTYPE html>" in response.text:
-                print(f"✓ Path traversal ../../.env handled by ingress (returns frontend HTML)")
+                print("✓ Path traversal ../../.env handled by ingress (returns frontend HTML)")
             else:
-                print(f"⚠ Path traversal returned 200 but no sensitive data leaked")
+                print("⚠ Path traversal returned 200 but no sensitive data leaked")
         else:
             assert response.status_code in [400, 404], f"Expected 400 or 404, got {response.status_code}"
             print(f"✓ Path traversal ../../.env blocked - returns {response.status_code}")

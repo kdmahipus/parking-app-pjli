@@ -182,7 +182,7 @@ class TestUserDashboardData:
         data = response.json()
         assert "building_ids" in data, "Response missing building_ids"
         assert "zones" in data, "Response missing zones"
-        print(f"PASS: GET /api/zones/user-buildings returns zone info")
+        print("PASS: GET /api/zones/user-buildings returns zone info")
 
 
 class TestAdminDashboardData:
@@ -211,7 +211,7 @@ class TestAdminDashboardData:
         assert response.status_code == 200, f"Failed to get report stats: {response.status_code}"
         data = response.json()
         assert "total_reservations" in data or isinstance(data, dict), "Stats should be a dict"
-        print(f"PASS: Admin GET /api/reports/stats returns stats")
+        print("PASS: Admin GET /api/reports/stats returns stats")
     
     def test_admin_get_zones(self, admin_session):
         """Admin can get zones list"""
