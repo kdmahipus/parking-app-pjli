@@ -143,7 +143,10 @@ async def main():
 
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
-        page = await browser.new_page(viewport={"width": 1400, "height": 900})
+        page = await browser.new_page(
+            viewport={"width": 1800, "height": 1200},
+            device_scale_factor=3
+        )
 
         for rel_path in FILES_WITH_DIAGRAMS:
             await process_file(page, rel_path)
