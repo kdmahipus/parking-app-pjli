@@ -32,6 +32,8 @@ async def get_users(current_user: dict = Depends(require_admin)):
         tags=u.get("tags", []),
         is_blocked=u.get("is_blocked", False),
         must_change_password=u.get("must_change_password", False),
+        default_start_time=u.get("default_start_time"),
+        default_end_time=u.get("default_end_time"),
         created_at=u["created_at"],
     ) for u in users]
 
