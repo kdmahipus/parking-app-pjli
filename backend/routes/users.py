@@ -248,18 +248,26 @@ async def bulk_upload_users(
         skipped = 0
         errors = []
 
+        # Batch check existing emails to avoid N+1 queries
+        all_emails = [str(row['email']).strip().lower() for _, row in df.iterrows()]
+        existing_users = await db.users.find(
+            {"email": {"$in": all_emails}}, {"_id": 0, "email": 1}
+        ).to_list(len(all_emails))
+        existing_emails = {u["email"] for u in existing_users}
+
+        hashed_pw = hash_password(default_password)
+
         for idx, row in df.iterrows():
             try:
-                email = str(row['email']).strip()
-                existing = await db.users.find_one({"email": email})
-                if existing:
+                email = str(row['email']).strip().lower()
+                if email in existing_emails:
                     skipped += 1
                     continue
 
                 user_doc = {
                     "id": str(uuid.uuid4()),
                     "email": email,
-                    "password": hash_password(default_password),
+                    "password": hashed_pw,
                     "first_name": str(row['first_name']).strip(),
                     "last_name": str(row['last_name']).strip(),
                     "company": str(row.get('company', '')).strip() if pd.notna(row.get('company')) else None,
