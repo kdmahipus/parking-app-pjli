@@ -17,12 +17,16 @@ export const AuthProvider = ({ children }) => {
   const [mustChangePassword, setMustChangePassword] = useState(false);
 
   useEffect(() => {
-    const initAuth = async () => {
+    const initAuth = async (retryCount = 0) => {
       try {
         const response = await authAPI.getMe();
         setUser(response.data);
         setMustChangePassword(response.data.must_change_password || false);
-      } catch {
+      } catch (error) {
+        if (retryCount < 1 && error?.response?.status !== 401) {
+          await new Promise(r => setTimeout(r, 500));
+          return initAuth(retryCount + 1);
+        }
         setUser(null);
       }
       setLoading(false);
