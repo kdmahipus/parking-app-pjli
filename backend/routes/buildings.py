@@ -244,6 +244,25 @@ async def rename_slot(slot_id: str, update: SlotUpdate, current_user: dict = Dep
     return {"message": "Slot renamed", "slot_id": slot_id, "new_label": update.label}
 
 
+@router.put("/slots/{slot_id}/status")
+async def update_slot_status(slot_id: str, status: str, current_user: dict = Depends(require_admin)):
+    slot = await db.parking_slots.find_one({"id": slot_id}, {"_id": 0})
+    if not slot:
+        raise HTTPException(status_code=404, detail="Slot not found")
+    valid_statuses = [s.value for s in SlotStatus]
+    if status not in valid_statuses:
+        raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {valid_statuses}")
+    if status == SlotStatus.MAINTENANCE:
+        active = await db.reservations.find_one({
+            "slot_id": slot_id,
+            "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]},
+        })
+        if active:
+            raise HTTPException(status_code=400, detail="Cannot block a slot with active reservations. Cancel them first.")
+    await db.parking_slots.update_one({"id": slot_id}, {"$set": {"status": status}})
+    return {"message": f"Slot status updated to {status}", "slot_id": slot_id, "status": status}
+
+
 @router.post("/floors/{floor_id}/slots")
 async def add_slots_to_floor(floor_id: str, data: BulkSlotsCreate, current_user: dict = Depends(require_admin)):
     floor = await db.floors.find_one({"id": floor_id}, {"_id": 0})
