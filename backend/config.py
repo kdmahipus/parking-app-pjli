@@ -12,7 +12,7 @@ load_dotenv(ROOT_DIR / '.env')
 # JWT Config
 JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALGORITHM = os.environ.get('JWT_ALGORITHM', 'HS256')
-JWT_EXPIRATION_HOURS = int(os.environ.get('JWT_EXPIRATION_HOURS', 24))
+JWT_EXPIRATION_HOURS = float(os.environ.get('JWT_EXPIRATION_HOURS', 24))
 
 # Password hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
