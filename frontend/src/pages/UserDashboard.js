@@ -425,7 +425,7 @@ const UserDashboard = () => {
                                         reservation.status === 'confirmed'
                                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                           : 'bg-amber-50 text-amber-700 border-amber-200'
-                                      }`}>{reservation.status}</Badge>
+                                      }`}>{getStatusLabel(reservation.status)}</Badge>
                                     </div>
                                     <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-500">
                                       <span className="flex items-center gap-1">
@@ -513,7 +513,7 @@ const UserDashboard = () => {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="font-medium text-gray-700 text-sm truncate">{reservation.building_name || 'Building'}</span>
-                              <Badge className={`text-[10px] px-1.5 py-0 border ${statusStyles[reservation.status] || 'bg-gray-100 text-gray-500 border-gray-200'}`}>{reservation.status === 'no_show' ? 'No-Show' : reservation.status}</Badge>
+                              <Badge className={`text-[10px] px-1.5 py-0 border ${statusStyles[reservation.status] || 'bg-gray-100 text-gray-500 border-gray-200'}`}>{getStatusLabel(reservation.status)}</Badge>
                             </div>
                             <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-400">
                               <span>{reservation.floor_label} - {reservation.slot_label}</span>
