@@ -157,8 +157,11 @@ const BookingPage = () => {
     try {
       const response = await configAPI.get(selectedBuilding);
       setConfig(response.data);
-      if (response.data.default_start_time) setStartTime(response.data.default_start_time);
-      if (response.data.default_end_time) setEndTime(response.data.default_end_time);
+      // Only apply building config defaults if user has no personal times configured
+      const userStart = freshUser?.default_start_time || user?.default_start_time;
+      const userEnd = freshUser?.default_end_time || user?.default_end_time;
+      if (!userStart && response.data.default_start_time) setStartTime(response.data.default_start_time);
+      if (!userEnd && response.data.default_end_time) setEndTime(response.data.default_end_time);
     } catch (error) {
       console.error('Failed to fetch config:', error);
     }
