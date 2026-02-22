@@ -307,6 +307,22 @@ const UserManagement = () => {
                     </Select>
                   </div>
                 )}
+                {formData.role === 'user' && (
+                  <div className="space-y-2">
+                    <Label>Default Booking Hours</Label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <span className="text-xs text-gray-500">Start Time</span>
+                        <Input type="time" value={formData.default_start_time} onChange={(e) => setFormData({ ...formData, default_start_time: e.target.value })} data-testid="user-start-time" />
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-xs text-gray-500">End Time</span>
+                        <Input type="time" value={formData.default_end_time} onChange={(e) => setFormData({ ...formData, default_end_time: e.target.value })} data-testid="user-end-time" />
+                      </div>
+                    </div>
+                    <p className="text-xs text-gray-400">Leave blank to use building defaults</p>
+                  </div>
+                )}
                 <div className="flex gap-3 pt-4">
                   <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>Cancel</Button>
                   <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={submitting} data-testid="save-user-btn">
