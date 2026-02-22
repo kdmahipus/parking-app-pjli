@@ -271,6 +271,19 @@ def parse_markdown_to_docx(md_content, doc):
             i += 1
             continue
 
+        # Image references - ![alt](path)
+        img_match = re.match(r'^!\[([^\]]*)\]\(([^)]+)\)', line.strip())
+        if img_match:
+            if in_table and table_rows:
+                add_table_to_doc(doc, table_rows)
+                table_rows = []
+                in_table = False
+            alt_text = img_match.group(1)
+            img_path = img_match.group(2)
+            add_image_to_doc(doc, img_path, alt_text)
+            i += 1
+            continue
+
         # Table rows
         if '|' in line and line.strip().startswith('|'):
             stripped = line.strip()
