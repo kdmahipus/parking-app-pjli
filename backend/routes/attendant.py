@@ -53,6 +53,10 @@ async def report_no_show(reservation_id: str, current_user: dict = Depends(requi
     if reservation["status"] not in [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]:
         raise HTTPException(status_code=400, detail=f"Cannot report no-show for a {reservation['status']} reservation")
 
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    if reservation.get("date", "") > today_str:
+        raise HTTPException(status_code=400, detail="Cannot report no-show for a future reservation")
+
     await db.reservations.update_one(
         {"id": reservation_id},
         {"$set": {"no_show_reported": True, "status": ReservationStatus.NO_SHOW}},
