@@ -713,6 +713,13 @@ def generate_pdf_from_md(md_path, output_name):
         border-top: 1px solid #E0E0E0;
         margin: 20px 0;
     }
+    img {
+        max-width: 100%;
+        display: block;
+        margin: 12px auto;
+        border: 1px solid #E0E0E0;
+        border-radius: 4px;
+    }
     .toc {
         background-color: #F8F9FA;
         padding: 16px 24px;
