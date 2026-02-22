@@ -39,7 +39,7 @@ const UserDashboard = () => {
     fetchData();
   }, []);
 
-  const fetchData = async () => {
+  const fetchData = async (retryCount = 0) => {
     try {
       const [vehiclesRes, reservationsRes, buildingsRes, zoneBuildingsRes] = await Promise.all([
         vehiclesAPI.getAll(),
@@ -59,7 +59,13 @@ const UserDashboard = () => {
         setAllowedBuildingIds(new Set(zoneData.building_ids));
       }
     } catch (error) {
-      toast.error('Failed to load data');
+      if (retryCount < 1 && error?.response?.status !== 403) {
+        await new Promise(r => setTimeout(r, 800));
+        return fetchData(retryCount + 1);
+      }
+      if (error?.response?.status !== 401) {
+        toast.error('Failed to load data');
+      }
     } finally {
       setLoading(false);
     }
