@@ -49,7 +49,9 @@ export const usersAPI = {
   unblock: (userId) => api.put(`/users/${userId}/unblock`),
   resetPassword: (userId, password) => api.put(`/users/${userId}/reset-password`, { password }),
   assignMainBuilding: (userId, mainBuilding) => api.put(`/users/${userId}/main-building`, { main_building: mainBuilding }),
-  updateTags: (userId, tags) => api.put(`/users/${userId}/tags`, { tags })
+  updateTags: (userId, tags) => api.put(`/users/${userId}/tags`, { tags }),
+  bulkSetBuilding: (userIds, mainBuilding) => api.post('/users/bulk-set-building', { user_ids: userIds, main_building: mainBuilding }),
+  bulkAssignZone: (userIds, zoneId) => api.post('/users/bulk-assign-zone', { user_ids: userIds, zone_id: zoneId }),
 };
 
 // Vehicles API
