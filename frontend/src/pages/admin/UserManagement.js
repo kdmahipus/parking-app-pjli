@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { usersAPI, buildingsAPI, templatesAPI } from '../../services/api';
+import { usersAPI, buildingsAPI, zonesAPI, templatesAPI } from '../../services/api';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
@@ -13,7 +13,8 @@ import { toast } from 'sonner';
 import { 
   Plus, Upload, Search, Trash2, Edit, FileSpreadsheet,
   Download, Filter, MoreHorizontal, ShieldOff, ShieldCheck,
-  Building2, Star, Tag, KeyRound, ChevronLeft, ChevronRight
+  Building2, Star, Tag, KeyRound, ChevronLeft, ChevronRight,
+  MapPinned, CheckSquare, Users
 } from 'lucide-react';
 import { HelpTip } from '../../components/ui/help-tip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
