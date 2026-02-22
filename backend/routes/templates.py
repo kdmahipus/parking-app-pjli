@@ -63,3 +63,36 @@ async def download_documentation(filename: str, current_user: dict = Depends(req
     }
     media_type = media_types.get(filepath.suffix, 'application/octet-stream')
     return FileResponse(str(filepath), media_type=media_type, filename=safe_name)
+
+
+@router.get("/docs/download-zip")
+async def download_docs_zip(format: str = "all", current_user: dict = Depends(require_admin)):
+    """Download documentation as a zip. format: pdf, docx, or all."""
+    if not DOCS_OUTPUT_DIR.exists():
+        raise HTTPException(status_code=404, detail="No documentation files found")
+
+    ext_filter = None
+    if format == "pdf":
+        ext_filter = ".pdf"
+        zip_name = "Documentation_PDF.zip"
+    elif format == "docx":
+        ext_filter = ".docx"
+        zip_name = "Documentation_Word.zip"
+    else:
+        zip_name = "Documentation_All.zip"
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+        for f in sorted(DOCS_OUTPUT_DIR.iterdir()):
+            if f.suffix not in ('.docx', '.pdf'):
+                continue
+            if ext_filter and f.suffix != ext_filter:
+                continue
+            zf.write(f, f.name)
+
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{zip_name}"'}
+    )
