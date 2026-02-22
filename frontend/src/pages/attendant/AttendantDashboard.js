@@ -165,7 +165,7 @@ const AttendantDashboard = () => {
         <div className="grid grid-cols-3 gap-4">
           <Card className="bg-yellow-50 border-yellow-200">
             <CardContent className="p-4 text-center">
-              <p className="text-yellow-700 text-sm">Pending</p>
+              <p className="text-yellow-700 text-sm">Reserved</p>
               <p className="text-3xl font-bold text-yellow-800" data-testid="pending-count">{pendingCount}</p>
             </CardContent>
           </Card>
