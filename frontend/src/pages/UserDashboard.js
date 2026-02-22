@@ -313,7 +313,7 @@ const UserDashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-gray-500 text-sm flex items-center gap-1">Buildings <HelpTip text="Buildings available in your zone for parking" /></p>
-                  <p className="text-3xl font-bold text-[#08263e]">{buildings.length}</p>
+                  <p className="text-3xl font-bold text-[#08263e]">{allowedBuildingIds ? buildings.filter(b => allowedBuildingIds.has(b.id)).length : buildings.length}</p>
                 </div>
                 <Building2 className="w-8 h-8 text-[#08263e]" />
               </div>
