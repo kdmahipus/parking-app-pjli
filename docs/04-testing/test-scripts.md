@@ -1,0 +1,233 @@
+# Test Scripts
+**Project:** Cebuana Lhuillier Parking Reservation System  
+**Version:** 1.0  
+**Date:** February 22, 2026  
+**Related:** [Test Plan](test-plan.md) | [Test Results](test-results.md)
+
+---
+
+## 1. Unit Test Cases
+
+### 1.1 Authentication Module
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-AUTH-01 | Login with valid credentials | `email: admin.test@cebuana.com, password: Test123!` | 200 OK, JWT cookie set, user object returned with correct role | P0 |
+| TC-AUTH-02 | Login with invalid password | `email: admin.test@cebuana.com, password: wrong` | 401 "Invalid credentials" | P0 |
+| TC-AUTH-03 | Login with non-existent email | `email: none@test.com, password: any` | 401 "Invalid credentials" | P0 |
+| TC-AUTH-04 | Login rate limiting (>5 attempts/min) | 6 rapid login attempts | 429 Rate limit exceeded on 6th attempt | P1 |
+| TC-AUTH-05 | Get current user (/auth/me) | Valid auth cookie | 200 OK with user profile (id, role, main_building, tags) | P0 |
+| TC-AUTH-06 | Get current user without auth | No cookie | 401 Unauthorized | P0 |
+| TC-AUTH-07 | Logout | Valid auth cookie | 200 OK, cookie cleared, session revoked in DB | P0 |
+| TC-AUTH-08 | Change password | `new_password: NewPass123!` | 200 OK, `must_change_password` cleared | P0 |
+| TC-AUTH-09 | Session expiry after 30 minutes | Token with expired `exp` claim | 401 Unauthorized | P1 |
+| TC-AUTH-10 | Device fingerprint mismatch | Valid token but different User-Agent | 401 Session fingerprint mismatch | P1 |
+
+### 1.2 Vehicle Management
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-VEH-01 | Create vehicle | `plate_number: ABC-1234, make: Toyota, model: Vios, color: White` | 200 OK, vehicle created with user_id | P0 |
+| TC-VEH-02 | List user vehicles | Authenticated user | Array of vehicles belonging to user only | P0 |
+| TC-VEH-03 | Delete vehicle | Valid vehicle_id owned by user | 200 OK, vehicle removed | P1 |
+| TC-VEH-04 | Delete vehicle owned by another user | Vehicle ID of another user | 403 or 404 | P1 |
+
+### 1.3 Reservation Management
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-RES-01 | Create single-date reservation | `slot_id, vehicle_id, dates: ["2026-02-25"], start_time: "08:00", end_time: "18:00"` | 200 OK, reservation with QR token, status: pending | P0 |
+| TC-RES-02 | Create multi-date reservation | `dates: ["2026-02-25", "2026-02-26", "2026-02-27"]` | 200 OK, 3 reservations created | P0 |
+| TC-RES-03 | Book already-reserved slot | Same slot_id + date as existing active reservation | 400 "Slot already reserved for {date}" | P0 |
+| TC-RES-04 | Book with overlapping time | Same date, overlapping start/end times | 400 "You already have a booking that overlaps" | P0 |
+| TC-RES-05 | Book more than 7 dates | `dates: [8 dates]` | 400 "Maximum 7 dates allowed per booking" | P1 |
+| TC-RES-06 | Book with no dates | `dates: []` | 400 "At least one date is required" | P1 |
+| TC-RES-07 | Book as blocked user | Blocked user auth | 403 "Your account has been blocked" | P0 |
+| TC-RES-08 | Cancel reservation | Valid reservation_id | 200 OK, status changed to "cancelled" | P0 |
+| TC-RES-09 | Cancel another user's reservation | Reservation belonging to different user | 404 (user-scoped query) | P1 |
+| TC-RES-10 | Get QR code | Valid reservation_id | 200 OK with base64 QR image and qr_token | P1 |
+| TC-RES-11 | End time before start time | `start_time: "18:00", end_time: "08:00"` | 400 "End time must be after start time" | P1 |
+
+### 1.4 Zone & Building Rules
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-ZONE-01 | Book in main building | User's main_building matches booking building | 200 OK, no extra validation | P0 |
+| TC-ZONE-02 | Book in zone building (non-main), single day | Different building in user's zone, 1 date, with reason | 200 OK | P0 |
+| TC-ZONE-03 | Book in zone building, multi-day (non-VIP) | Different building, 2+ dates | 400 "limited to a single day only" | P0 |
+| TC-ZONE-04 | Book in zone building without reason | Different building, no reason | 400 "A reason is required" | P0 |
+| TC-ZONE-05 | Book outside zone | Building not in user's zone | 403 "not assigned to this building's zone" | P0 |
+| TC-ZONE-06 | VIP books multi-day in non-main building | VIP user, 2+ dates in zone building | 200 OK (VIP bypass) | P1 |
+
+### 1.5 Admin — User Management
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-ADM-01 | Create user (admin only) | User data with all fields | 200 OK, user created with `must_change_password: true` | P0 |
+| TC-ADM-02 | Create user with duplicate email | Existing email | 400 "Email already registered" | P0 |
+| TC-ADM-03 | Non-admin create user | User role auth | 403 Forbidden | P0 |
+| TC-ADM-04 | Block user | Valid user_id | 200 OK, user.is_blocked = true | P1 |
+| TC-ADM-05 | Block admin user | Admin user_id | 400 "Cannot block an admin user" | P1 |
+| TC-ADM-06 | Unblock user | Blocked user_id | 200 OK, user.is_blocked = false | P1 |
+| TC-ADM-07 | Reset password | `user_id, password: NewTemp!` | 200 OK, `must_change_password: true` | P1 |
+| TC-ADM-08 | Update user tags | `tags: ["vip", "group_head"]` | 200 OK, tags updated | P1 |
+| TC-ADM-09 | Invalid tag | `tags: ["invalid_tag"]` | 400 "Invalid tags" | P1 |
+| TC-ADM-10 | Bulk set main building | `user_ids: [...], main_building: building_id` | 200 OK with modified count | P1 |
+| TC-ADM-11 | Bulk assign zone | `user_ids: [...], zone_id: zone_id` | 200 OK, users added to zone | P1 |
+
+### 1.6 Admin — Bulk Upload
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-BULK-01 | Upload valid CSV | CSV with email, first_name, last_name | 200 OK, users created | P0 |
+| TC-BULK-02 | Upload CSV with existing emails | CSV with duplicate emails | Skipped count > 0, no errors | P0 |
+| TC-BULK-03 | Upload CSV with main_building column | CSV with building name | Building name resolved to ID | P1 |
+| TC-BULK-04 | Upload CSV with zone column | CSV with zone name | Zone assignment performed ($addToSet) | P1 |
+| TC-BULK-05 | Upload CSV with invalid building name | Nonexistent building name | Error reported in response | P1 |
+| TC-BULK-06 | Upload CSV missing required column | CSV without email column | 400 "Missing required column: email" | P0 |
+| TC-BULK-07 | Upload non-CSV file | .txt file | 400 "File must be CSV or Excel" | P1 |
+| TC-BULK-08 | Download user template | GET /api/templates/users | CSV with correct columns and example rows | P2 |
+
+### 1.7 Building & Slot Management
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-BLD-01 | Create building | `name, address, total_floors, slots_per_floor` | Building + floors + slots created | P0 |
+| TC-BLD-02 | Delete building | Valid building_id | Building, floors, and slots all deleted | P1 |
+| TC-BLD-03 | Add floor to building | `label, slot_count` | Floor created with slots | P0 |
+| TC-BLD-04 | Upload floor layout | Image file (PNG/JPG) | 200 OK, layout_image_url set | P1 |
+| TC-BLD-05 | Upload non-image file | .txt file | 400 "File must be an image" | P1 |
+| TC-BLD-06 | Upload file >10MB | Large image | 400 "File too large" | P2 |
+| TC-BLD-07 | Set slot to maintenance | `status: maintenance` | Slot excluded from availability | P1 |
+| TC-BLD-08 | Maintenance slot with active reservation | Slot has pending reservation | 400 "Cannot block a slot with active reservations" | P1 |
+| TC-BLD-09 | Delete slot with active reservation | Slot has pending reservation | 400 "Cannot delete slot with active reservations" | P1 |
+| TC-BLD-10 | Get available slots | `building_id, date, floor_id` | Only available, non-maintenance, non-reserved slots | P0 |
+
+### 1.8 Zone Management
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-ZN-01 | Create zone | `name, building_ids, user_ids` | 200 OK, zone created | P0 |
+| TC-ZN-02 | Update zone buildings | New building_ids | 200 OK, buildings updated | P1 |
+| TC-ZN-03 | Delete zone | Valid zone_id | 200 OK, zone removed | P1 |
+| TC-ZN-04 | Get user building assignments | Authenticated user | Building IDs from all assigned zones | P0 |
+
+### 1.9 Parking Configuration
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-CFG-01 | Save config (new) | `building_id, default_start_time, default_end_time, booking_window_days` | Config created | P0 |
+| TC-CFG-02 | Update config (existing) | Same building_id with new values | Config updated (upsert) | P1 |
+| TC-CFG-03 | Get config (default) | Building without config | Default values returned | P1 |
+
+### 1.10 Reports & AI Insights
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-RPT-01 | Get stats (no filters) | Admin auth | Summary with totals, daily/building breakdown | P0 |
+| TC-RPT-02 | Get stats with date filter | `start_date, end_date` | Filtered results | P1 |
+| TC-RPT-03 | Get stats with building filter | `building_id` | Building-specific stats | P1 |
+| TC-RPT-04 | Generate AI insight | Admin auth + valid API key | Markdown insight saved to DB | P2 |
+| TC-RPT-05 | AI insight without API key | No EMERGENT_LLM_KEY | Graceful error message | P2 |
+| TC-RPT-06 | Get insights history | Admin auth | Array of past insights, sorted by date desc | P2 |
+| TC-RPT-07 | Delete insight | Valid insight_id | 200 OK, insight removed | P2 |
+
+### 1.11 Attendant Operations
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-ATT-01 | Get daily reservations | `date=today, building_id=X` | Reservations for that date + building | P0 |
+| TC-ATT-02 | Confirm reservation | Valid reservation_id | Status changed to "confirmed" | P0 |
+| TC-ATT-03 | Report no-show (today) | Reservation for today | Status: no_show, no_show_count incremented, notification sent | P0 |
+| TC-ATT-04 | Report no-show (future date) | Reservation for tomorrow | 400 "Cannot report no-show for a future reservation" | P0 |
+| TC-ATT-05 | Report no-show (already cancelled) | Cancelled reservation | 400 "Cannot report no-show for a cancelled reservation" | P1 |
+| TC-ATT-06 | QR scan lookup | Valid qr_token | Reservation details with user, vehicle, slot, building | P1 |
+| TC-ATT-07 | QR scan invalid token | Random string | 404 "Reservation not found" | P1 |
+
+### 1.12 Notifications
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-NOTIF-01 | Get notifications | Authenticated user | User's notifications, sorted desc | P1 |
+| TC-NOTIF-02 | Get unread count | Authenticated user | `{count: N}` | P1 |
+| TC-NOTIF-03 | Mark single as read | Valid notification_id | Notification.read = true | P1 |
+| TC-NOTIF-04 | Mark all as read | Authenticated user | All unread → read | P1 |
+
+### 1.13 Site Content
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-SITE-01 | Get site content (public) | No auth required | Default or custom content | P2 |
+| TC-SITE-02 | Update site content | Admin auth, new heading/description | Content updated (upserted) | P2 |
+
+---
+
+## 2. Integration Test Cases
+
+| TC ID | Test Case | Modules Involved | Steps | Expected Result | Priority |
+|-------|-----------|-----------------|-------|-----------------|----------|
+| TC-INT-01 | Full booking flow | Auth, Buildings, Vehicles, Reservations | Login → List buildings → Create vehicle → Get available slots → Book → Verify reservation | Reservation created with all enriched data | P0 |
+| TC-INT-02 | No-show notification flow | Attendant, Reservations, Notifications | Create reservation → Report no-show → Check user notifications | Notification created with correct message | P0 |
+| TC-INT-03 | Bulk upload with zone assignment | Users, Zones | Create zone → Upload CSV with zone column → Verify zone.user_ids updated | Users created and added to zone | P1 |
+| TC-INT-04 | External booking with zone enforcement | Auth, Zones, Reservations | Assign user to zone → Book in non-main building → Verify single-day + reason enforced | Business rule enforced correctly | P0 |
+| TC-INT-05 | Admin cancellation flow | Users (admin), Reservations | Admin cancels reservation → Verify status change | Reservation cancelled, original user can see in history | P1 |
+| TC-INT-06 | Session lifecycle | Auth | Login → Use token → Logout → Reuse token | Token invalid after logout (session revoked) | P0 |
+| TC-INT-07 | Slot maintenance lifecycle | Buildings, Reservations | Set slot to maintenance → Verify not available → Remove maintenance → Verify available | Slot availability reflects status | P1 |
+
+---
+
+## 3. UI Test Cases
+
+| TC ID | Test Case | Page | Steps | Expected Result | Priority |
+|-------|-----------|------|-------|-----------------|----------|
+| TC-UI-01 | Login page renders | `/login` | Navigate to login | Email/password form, submit button, branding visible | P0 |
+| TC-UI-02 | Login success redirect | `/login` | Enter valid credentials → Submit | Redirect to role-appropriate dashboard | P0 |
+| TC-UI-03 | User dashboard loads | `/dashboard` | Login as user | Stats cards, vehicles, reservations tabs visible | P0 |
+| TC-UI-04 | Booking page flow | `/book` | Select building → floor → dates → slot → vehicle → submit | Reservation confirmed, QR shown | P0 |
+| TC-UI-05 | Admin dashboard loads | `/admin` | Login as admin | Stats cards, charts, building breakdown visible | P0 |
+| TC-UI-06 | User management table | `/admin/users` | Navigate to user management | User table with filters, checkboxes, action buttons | P0 |
+| TC-UI-07 | Bulk upload dialog | `/admin/users` | Click bulk upload → Select file → Submit | Upload summary displayed | P1 |
+| TC-UI-08 | Building management | `/admin/buildings` | Navigate to buildings | Building cards with floors and slots | P1 |
+| TC-UI-09 | Attendant dashboard | `/attendant` | Login as attendant | Date picker, building filter, reservation cards, summary cards | P0 |
+| TC-UI-10 | No-show button hidden for future | `/attendant` | Navigate to future date | "Confirm" and "No Show" buttons not visible | P0 |
+| TC-UI-11 | Today button on attendant | `/attendant` | Navigate to different date | "Today" button appears; clicking returns to today | P1 |
+| TC-UI-12 | Notification bell | Any authenticated page | Check header | Bell icon with unread count badge | P1 |
+| TC-UI-13 | Mobile responsive layout | `/dashboard` | Set viewport to 375px width | Layout adapts, bottom navigation visible | P1 |
+| TC-UI-14 | Force password change | `/login` | Login with `must_change_password: true` | Password change dialog appears, blocks navigation | P0 |
+
+---
+
+## 4. Performance Test Cases
+
+| TC ID | Test Case | Metric | Target | Method | Priority |
+|-------|-----------|--------|--------|--------|----------|
+| TC-PERF-01 | Login API response time | Latency | < 300ms | `curl -w "%{time_total}"` | P1 |
+| TC-PERF-02 | Get buildings response time | Latency | < 500ms | Timed API call | P1 |
+| TC-PERF-03 | Available slots response time | Latency | < 300ms | Timed API call with filters | P1 |
+| TC-PERF-04 | Admin stats response time | Latency | < 500ms | Timed API call | P1 |
+| TC-PERF-05 | Create reservation response time | Latency | < 500ms | Timed API call | P1 |
+| TC-PERF-06 | Frontend initial load | Page load | < 3s | Playwright timing | P1 |
+| TC-PERF-07 | Dashboard data fetch | Total fetch | < 2s | `Promise.allSettled` timing | P2 |
+
+---
+
+## 5. Security Test Cases
+
+| TC ID | Test Case | Category | Steps | Expected Result | Priority |
+|-------|-----------|----------|-------|-----------------|----------|
+| TC-SEC-01 | Access admin endpoint as user | Authorization | Login as user → Call `GET /api/users` | 403 Forbidden | P0 |
+| TC-SEC-02 | Access admin endpoint as attendant | Authorization | Login as attendant → Call `POST /api/users` | 403 Forbidden | P0 |
+| TC-SEC-03 | Access without authentication | Authentication | Call any protected endpoint without cookie | 401 Unauthorized | P0 |
+| TC-SEC-04 | Expired JWT token | Authentication | Use token older than 30 minutes | 401 Unauthorized | P0 |
+| TC-SEC-05 | Revoked session | Authentication | Logout → Reuse old token | 401 Session expired | P1 |
+| TC-SEC-06 | Security headers present | Transport | Check response headers on any request | CSP, HSTS, X-Frame-Options, X-Content-Type-Options all present | P0 |
+| TC-SEC-07 | HttpOnly cookie flag | Transport | Inspect Set-Cookie header | `HttpOnly; Secure; SameSite=Lax` | P0 |
+| TC-SEC-08 | Rate limiting on login | Abuse Prevention | 6 rapid login attempts | 429 on 6th attempt | P1 |
+| TC-SEC-09 | Path traversal on file upload | Injection | Upload file with `../../` in name | Filename sanitized, no traversal | P1 |
+| TC-SEC-10 | XSS in user input | Injection | Create user with `<script>` in name | Stored as plain text, not executed | P1 |
+| TC-SEC-11 | SQL/NoSQL injection in query | Injection | Pass `{"$gt":""}` in query params | Validated by Pydantic, no injection | P1 |
+| TC-SEC-12 | Blocked user login attempt | Access Control | Block user → Attempt login | Login rejected | P0 |
+
+---
+
+*Previous: [Test Plan](test-plan.md) | Next: [Test Results](test-results.md)*
