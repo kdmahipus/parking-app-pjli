@@ -133,6 +133,11 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - Performance: Fixed N+1 query on buildings endpoint
 - Profile page: Created with booking preferences, accessible via header icon and mobile nav
 
+### Phase 16 - UI Improvements (Feb 22, 2026)
+- Fixed dropdown hover visibility: Added CSS rules for `[data-highlighted]` and `:hover` on Radix Select/Dropdown items
+- Changed accent color from brand red to neutral blue-gray for proper dropdown highlighting
+- Made logos clickable: Admins → `/admin`, Users → `/dashboard`, Attendants → `/attendant` (all 6 pages updated)
+
 ## Prioritized Backlog
 
 ### P0 - Done
