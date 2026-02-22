@@ -26,7 +26,7 @@ ALLOWED_TAGS = {'vip', 'group_head'}
 
 # Cookie config
 COOKIE_NAME = "access_token"
-COOKIE_MAX_AGE = JWT_EXPIRATION_HOURS * 3600
+COOKIE_MAX_AGE = int(JWT_EXPIRATION_HOURS * 3600)
 IS_SECURE = True
 
 # Static files directory for uploads
