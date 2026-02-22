@@ -138,6 +138,11 @@ const AttendantDashboard = () => {
                   <Calendar mode="single" selected={selectedDate} onSelect={(date) => date && setSelectedDate(date)} initialFocus />
                 </PopoverContent>
               </Popover>
+              {format(selectedDate, 'yyyy-MM-dd') !== format(new Date(), 'yyyy-MM-dd') && (
+                <Button variant="outline" size="sm" className="text-xs font-medium" onClick={() => setSelectedDate(new Date())} data-testid="go-to-today-btn">
+                  Today
+                </Button>
+              )}
               <Button variant="ghost" size="sm" onClick={goToNextDay} data-testid="next-day-btn">
                 <ChevronRight className="w-5 h-5" />
               </Button>
