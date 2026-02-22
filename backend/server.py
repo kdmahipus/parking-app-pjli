@@ -87,6 +87,32 @@ async def add_security_headers(request: Request, call_next):
 @app.on_event("startup")
 async def start_background_tasks():
     asyncio.create_task(auto_mark_no_shows())
+    # Ensure database indexes
+    try:
+        await db.users.create_index("id", unique=True)
+        await db.users.create_index("email", unique=True)
+        await db.sessions.create_index("id", unique=True)
+        await db.sessions.create_index("user_id")
+        await db.reservations.create_index("id", unique=True)
+        await db.reservations.create_index("user_id")
+        await db.reservations.create_index("building_id")
+        await db.reservations.create_index([("slot_id", 1), ("date", 1), ("status", 1)])
+        await db.reservations.create_index("qr_token")
+        await db.buildings.create_index("id", unique=True)
+        await db.floors.create_index("id", unique=True)
+        await db.floors.create_index("building_id")
+        await db.parking_slots.create_index("id", unique=True)
+        await db.parking_slots.create_index("floor_id")
+        await db.vehicles.create_index("id", unique=True)
+        await db.vehicles.create_index("user_id")
+        await db.zones.create_index("id", unique=True)
+        await db.notifications.create_index([("user_id", 1), ("created_at", -1)])
+        await db.parking_configs.create_index("building_id", unique=True)
+        await db.ai_insights.create_index("generated_at")
+        await db.site_content.create_index("key", unique=True)
+        logger.info("Database indexes ensured")
+    except Exception as e:
+        logger.error(f"Index creation error: {e}")
     # Ensure default admin exists
     try:
         admin = await db.users.find_one({"role": "admin"}, {"_id": 0})
