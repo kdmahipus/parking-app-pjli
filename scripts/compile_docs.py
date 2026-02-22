@@ -585,6 +585,17 @@ def generate_pdf_from_md(md_path, output_name):
     md_content = md_file.read_text(encoding='utf-8')
     title = get_title_from_md(md_content)
 
+    # Resolve relative image paths to absolute file:// URLs
+    md_dir = md_file.parent
+    def resolve_img(match):
+        alt = match.group(1)
+        rel_path = match.group(2)
+        abs_path = (md_dir / rel_path).resolve()
+        if abs_path.exists():
+            return f'![{alt}](file://{abs_path})'
+        return match.group(0)
+    md_content = re.sub(r'!\[([^\]]*)\]\(([^)]+)\)', resolve_img, md_content)
+
     # Convert markdown to HTML
     html_body = markdown.markdown(
         md_content,
