@@ -69,11 +69,13 @@ const AdminLayout = ({ children }) => {
         {/* Logo */}
         <div className="p-4 border-b border-white/10">
           <div className="flex items-center justify-between">
-            <img 
-              src="/cl-logo.png" 
-              alt="Cebuana Lhuillier" 
-              className="h-10 w-auto brightness-0 invert"
-            />
+            <Link to="/admin">
+              <img 
+                src="/cl-logo.png" 
+                alt="Cebuana Lhuillier" 
+                className="h-10 w-auto brightness-0 invert cursor-pointer"
+              />
+            </Link>
             <Button
               variant="ghost"
               size="sm"
