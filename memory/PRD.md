@@ -141,6 +141,14 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - Code Scan & Performance: Created 22 MongoDB indexes across 12 collections, added auto-index creation on server startup. Full report at `/app/CODE_SCAN_REPORT.md`.
 - Code Scan v2 fixes: Removed JWT fallback, CORS from env, added CSP + Permissions-Policy headers, Motor connection pooling (50/5), batch bulk upload email check, narrowed 4 broad exceptions, removed 6 console.errors, auto-fixed 54 test lint warnings. Report at `/app/CODE_SCAN_REPORT_v2.md`.
 
+### Phase 17 - User Management Enhancements (Feb 22, 2026)
+- Added created_at/updated_at timestamps to user management table
+- Enhanced bulk upload template: accepts main_building (by name) and zone (by name) columns
+- Added bulk actions: multi-select checkboxes, "Set Main Building" and "Assign to Zone" for selected users
+- Added filters: Company, Zone (with "No Zone"), Main Building (with "No Building")
+- Backend: POST /api/users/bulk-set-building, POST /api/users/bulk-assign-zone endpoints
+- No-show bug fix: blocked future-date no-shows in backend + frontend, cleanup migration on startup
+
 ## Prioritized Backlog
 
 ### P0 - Done
