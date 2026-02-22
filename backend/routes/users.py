@@ -36,6 +36,7 @@ async def get_users(current_user: dict = Depends(require_admin)):
         default_start_time=u.get("default_start_time"),
         default_end_time=u.get("default_end_time"),
         created_at=u["created_at"],
+        updated_at=u.get("updated_at"),
     ) for u in users]
 
 
