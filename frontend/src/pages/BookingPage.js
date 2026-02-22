@@ -96,7 +96,12 @@ const BookingPage = () => {
       const zoneData = zoneBuildingsRes.data;
       const hasZones = (zoneData.zones || []).length > 0;
       const freshProfile = meRes.data;
-      if (freshProfile) setFreshUser(freshProfile);
+      if (freshProfile) {
+        setFreshUser(freshProfile);
+        // Apply user-specific booking times if configured
+        if (freshProfile.default_start_time) setStartTime(freshProfile.default_start_time);
+        if (freshProfile.default_end_time) setEndTime(freshProfile.default_end_time);
+      }
 
       // Only filter buildings if user is assigned to actual zones
       // Main building alone doesn't restrict visibility - it affects external booking rules
