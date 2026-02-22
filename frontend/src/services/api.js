@@ -136,6 +136,12 @@ export const templatesAPI = {
   downloadZones: () => api.get('/templates/zones', { responseType: 'blob' })
 };
 
+// Documentation API
+export const docsAPI = {
+  list: () => api.get('/docs/list'),
+  downloadUrl: (filename) => `${API_URL}/api/docs/download/${filename}`,
+};
+
 // Site Content API
 export const siteContentAPI = {
   get: () => api.get('/site-content'),
