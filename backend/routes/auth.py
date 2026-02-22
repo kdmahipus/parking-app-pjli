@@ -106,3 +106,21 @@ async def change_password(data: ChangePasswordRequest, current_user: dict = Depe
         {"$set": {"password": hash_password(data.new_password), "must_change_password": False}},
     )
     return {"message": "Password changed successfully"}
+
+
+
+@router.put("/auth/booking-preferences")
+async def update_booking_preferences(
+    default_start_time: str = None,
+    default_end_time: str = None,
+    current_user: dict = Depends(get_current_user),
+):
+    update = {}
+    if default_start_time is not None:
+        update["default_start_time"] = default_start_time if default_start_time else None
+    if default_end_time is not None:
+        update["default_end_time"] = default_end_time if default_end_time else None
+    if not update:
+        return {"message": "No changes"}
+    await db.users.update_one({"id": current_user["id"]}, {"$set": update})
+    return {"message": "Booking preferences updated", **update}
