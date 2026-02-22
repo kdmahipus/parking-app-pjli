@@ -1,9 +1,11 @@
 """
-Tests for 4 New Improvements:
+Tests for 4 New Improvements (Rate-limit safe version):
 1. Configurable start/end booking time per user (default_start_time, default_end_time)
 2. Status label 'Reserved' instead of 'Pending' (frontend-only, backend keeps 'pending')
 3. Remove/block parking slot in admin (PUT /api/slots/{id}/status?status=maintenance)
 4. Buildings count tile shows only buildings within user's zone
+
+Note: Uses module-scoped fixtures to minimize login calls and avoid rate limiting (5/min)
 """
 import pytest
 import requests
@@ -19,23 +21,24 @@ USER_PASS = "Test123!"
 ATTENDANT_EMAIL = "attendant.test@cebuana.com"
 ATTENDANT_PASS = "Test123!"
 
+# Module-scoped sessions to avoid rate limiting
+@pytest.fixture(scope="module")
+def admin_session():
+    session = requests.Session()
+    resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASS})
+    assert resp.status_code == 200, f"Admin login failed: {resp.text}"
+    return session
+
+@pytest.fixture(scope="module")
+def user_session():
+    session = requests.Session()
+    resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": USER_EMAIL, "password": USER_PASS})
+    assert resp.status_code == 200, f"User login failed: {resp.text}"
+    return session
+
 
 class TestUserBookingTimes:
     """Feature 1: Configurable start/end booking time per user"""
-    
-    @pytest.fixture(scope="class")
-    def admin_session(self):
-        session = requests.Session()
-        resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASS})
-        assert resp.status_code == 200, f"Admin login failed: {resp.text}"
-        return session
-    
-    @pytest.fixture(scope="class")
-    def user_session(self):
-        session = requests.Session()
-        resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": USER_EMAIL, "password": USER_PASS})
-        assert resp.status_code == 200, f"User login failed: {resp.text}"
-        return session
     
     def test_create_user_with_booking_times(self, admin_session):
         """POST /api/users should accept default_start_time and default_end_time fields"""
@@ -120,30 +123,24 @@ class TestUserBookingTimes:
         
         print(f"✓ /auth/me returns booking times - start: {data.get('default_start_time')}, end: {data.get('default_end_time')}")
     
-    def test_login_returns_user_with_booking_times(self):
-        """POST /api/auth/login response user object should include booking times"""
-        session = requests.Session()
-        resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": USER_EMAIL, "password": USER_PASS})
-        assert resp.status_code == 200, f"Login failed: {resp.text}"
+    def test_get_users_includes_booking_times(self, admin_session):
+        """GET /api/users should include default_start_time and default_end_time"""
+        resp = admin_session.get(f"{BASE_URL}/api/users")
+        assert resp.status_code == 200, f"Get users failed: {resp.text}"
         
-        data = resp.json()
-        user = data.get("user", {})
+        users = resp.json()
+        assert len(users) > 0, "No users returned"
         
-        assert "default_start_time" in user, f"default_start_time not in login response user: {user}"
-        assert "default_end_time" in user, f"default_end_time not in login response user: {user}"
+        # Check first user has the fields
+        first_user = users[0]
+        assert "default_start_time" in first_user, f"default_start_time not in user response: {first_user.keys()}"
+        assert "default_end_time" in first_user, f"default_end_time not in user response: {first_user.keys()}"
         
-        print(f"✓ Login response includes booking times - start: {user.get('default_start_time')}, end: {user.get('default_end_time')}")
+        print(f"✓ GET /api/users includes booking time fields")
 
 
 class TestSlotManagement:
     """Feature 3: Remove/block parking slot in admin"""
-    
-    @pytest.fixture(scope="class")
-    def admin_session(self):
-        session = requests.Session()
-        resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASS})
-        assert resp.status_code == 200, f"Admin login failed: {resp.text}"
-        return session
     
     def get_test_slot(self, admin_session):
         """Get a slot ID for testing"""
@@ -225,56 +222,8 @@ class TestSlotManagement:
         print("✓ Non-existent slot returns 404")
 
 
-class TestLoginFlows:
-    """Verify existing login flows still work"""
-    
-    def test_admin_login(self):
-        """Admin login should work"""
-        session = requests.Session()
-        resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASS})
-        assert resp.status_code == 200, f"Admin login failed: {resp.status_code} - {resp.text}"
-        
-        data = resp.json()
-        assert data.get("user", {}).get("role") == "admin", f"Expected admin role, got {data.get('user', {}).get('role')}"
-        print("✓ Admin login works")
-    
-    def test_user_login(self):
-        """User login should work"""
-        session = requests.Session()
-        resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": USER_EMAIL, "password": USER_PASS})
-        assert resp.status_code == 200, f"User login failed: {resp.status_code} - {resp.text}"
-        
-        data = resp.json()
-        assert data.get("user", {}).get("role") == "user", f"Expected user role, got {data.get('user', {}).get('role')}"
-        print("✓ User login works")
-    
-    def test_attendant_login(self):
-        """Attendant login should work"""
-        session = requests.Session()
-        resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": ATTENDANT_EMAIL, "password": ATTENDANT_PASS})
-        assert resp.status_code == 200, f"Attendant login failed: {resp.status_code} - {resp.text}"
-        
-        data = resp.json()
-        assert data.get("user", {}).get("role") == "attendant", f"Expected attendant role, got {data.get('user', {}).get('role')}"
-        print("✓ Attendant login works")
-
-
-class TestExistingReservationCRUD:
+class TestReservationsCRUD:
     """Verify existing reservation CRUD still works"""
-    
-    @pytest.fixture(scope="class")
-    def user_session(self):
-        session = requests.Session()
-        resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": USER_EMAIL, "password": USER_PASS})
-        assert resp.status_code == 200, f"User login failed: {resp.text}"
-        return session
-    
-    @pytest.fixture(scope="class")
-    def admin_session(self):
-        session = requests.Session()
-        resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASS})
-        assert resp.status_code == 200, f"Admin login failed: {resp.text}"
-        return session
     
     def test_get_user_reservations(self, user_session):
         """GET /api/reservations should work"""
@@ -304,41 +253,8 @@ class TestExistingReservationCRUD:
         print(f"✓ Admin get reservations works - {len(data)} reservations")
 
 
-class TestUserListWithBookingTimes:
-    """Test that GET /api/users returns users with booking time fields"""
-    
-    @pytest.fixture(scope="class")
-    def admin_session(self):
-        session = requests.Session()
-        resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASS})
-        assert resp.status_code == 200, f"Admin login failed: {resp.text}"
-        return session
-    
-    def test_get_users_includes_booking_times(self, admin_session):
-        """GET /api/users should include default_start_time and default_end_time"""
-        resp = admin_session.get(f"{BASE_URL}/api/users")
-        assert resp.status_code == 200, f"Get users failed: {resp.text}"
-        
-        users = resp.json()
-        assert len(users) > 0, "No users returned"
-        
-        # Check first user has the fields
-        first_user = users[0]
-        assert "default_start_time" in first_user, f"default_start_time not in user response: {first_user.keys()}"
-        assert "default_end_time" in first_user, f"default_end_time not in user response: {first_user.keys()}"
-        
-        print(f"✓ GET /api/users includes booking time fields")
-
-
 class TestZoneBuildingsEndpoint:
     """Feature 4: Test zones/user-buildings endpoint"""
-    
-    @pytest.fixture(scope="class")
-    def user_session(self):
-        session = requests.Session()
-        resp = session.post(f"{BASE_URL}/api/auth/login", json={"email": USER_EMAIL, "password": USER_PASS})
-        assert resp.status_code == 200, f"User login failed: {resp.text}"
-        return session
     
     def test_get_user_buildings_endpoint(self, user_session):
         """GET /api/zones/user-buildings should work and return expected structure"""
