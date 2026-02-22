@@ -1,0 +1,297 @@
+# Admin User Guide
+**Cebuana Lhuillier Parking Reservation System**  
+**Version:** 1.0 | **Last Updated:** February 22, 2026
+
+---
+
+## 1. Overview
+
+As an Admin, you have full control over the Parking Reservation System. Your responsibilities include:
+- Managing users (create, edit, block, bulk upload)
+- Managing buildings, floors, and parking slots
+- Configuring zones and parking policies
+- Viewing reports and generating AI insights
+- Managing attendants and site branding
+
+---
+
+## 2. Accessing the Admin Panel
+
+1. Log in with your admin credentials.
+2. You will be redirected to the **Admin Dashboard** at `/admin`.
+3. Use the **sidebar navigation** to access all admin modules.
+
+### Admin Navigation
+
+| Menu Item | Page | Description |
+|-----------|------|-------------|
+| Dashboard | `/admin` | Overview stats and charts |
+| Users | `/admin/users` | User management with bulk actions |
+| Buildings | `/admin/buildings` | Building, floor, and slot management |
+| Zones | `/admin/zones` | Zone grouping and user assignment |
+| Parking Config | `/admin/parking-config` | Per-building booking rules |
+| Attendants | `/admin/attendants` | Attendant management |
+| Reservations | `/admin/reservations` | View/cancel all reservations |
+| Reports | `/admin/reports` | Analytics and AI insights |
+| Settings | `/admin/settings` | Login page customization |
+
+---
+
+## 3. User Management
+
+### 3.1 Viewing Users
+Navigate to **Users** in the sidebar. The user table shows:
+- Name, email, company, role
+- Main building, tags (VIP/Group Head)
+- Status (Active/Blocked)
+- Created and updated timestamps
+
+### 3.2 Filtering Users
+Use the filter bar above the table:
+- **Search** — Type to filter by name, email, or company
+- **Role** — Filter by User, Admin, or Attendant
+- **Company** — Filter by company name
+- **Zone** — Filter by zone assignment (includes "No Zone" option)
+- **Main Building** — Filter by building (includes "No Building" option)
+
+The result count updates dynamically as you apply filters.
+
+### 3.3 Creating a Single User
+1. Click **"Add User"**.
+2. Fill in the form:
+   - Email (required, must be unique)
+   - First Name, Last Name (required)
+   - Company
+   - Role (User, Admin, or Attendant)
+   - Password
+   - Main Building (optional)
+   - Assigned Buildings (for attendants)
+   - Default Start/End Time (optional)
+3. Click **Save**.
+
+The user will be created with `must_change_password: true` and must change their password on first login.
+
+### 3.4 Bulk Uploading Users
+1. Click **"Bulk Upload"** in the User Management page.
+2. Optionally click **"Download Template"** to get a CSV template with the correct columns.
+3. Prepare your CSV with columns:
+   - `email` (required)
+   - `first_name` (required)
+   - `last_name` (required)
+   - `company` (optional)
+   - `role` (optional, defaults to "user")
+   - `main_building` (optional — use the **building name**, the system resolves it to the building ID)
+   - `zone` (optional — use the **zone name**, the system automatically assigns users to the zone)
+4. Set a **default password** for all new users.
+5. Select the file and click **Upload**.
+6. Review the upload summary showing created, skipped (duplicate emails), zone assignments, and any errors.
+
+### 3.5 Bulk Actions (Multi-Select)
+1. Use the **checkboxes** in the user table to select multiple users.
+2. Or click **"Select all X filtered"** to select all users matching the current filter.
+3. The **bulk action bar** appears with options:
+   - **Set Main Building** — Assign a main building to all selected users
+   - **Assign to Zone** — Add all selected users to a specific zone
+
+### 3.6 Individual User Actions
+Click the **actions dropdown** (three dots) on any user row to:
+- **Edit** — Modify user details
+- **Reset Password** — Set a new temporary password (user must change on next login)
+- **Block / Unblock** — Prevent or restore user access
+- **Set Tags** — Assign VIP or Group Head tags
+- **Delete** — Permanently remove the user
+
+### 3.7 Tags
+Tags grant special privileges:
+- **VIP** — Can book multi-day reservations in non-main buildings (within zone) without the single-day restriction
+- **Group Head** — Same privileges as VIP
+
+---
+
+## 4. Building Management
+
+### 4.1 Creating a Building
+1. Navigate to **Buildings**.
+2. Click **"Add Building"**.
+3. Enter:
+   - Building name
+   - Address
+   - Number of floors
+   - Slots per floor (auto-generated with prefix)
+   - Slot prefix (e.g., `F1-` for Floor 1 → slots `F1-1`, `F1-2`, etc.)
+4. Click **Create**.
+
+Floors and slots are automatically created.
+
+### 4.2 Managing Floors
+Each building card shows its floors. For each floor you can:
+- **Add Floor** — Create a new floor with custom slot labels or auto-generated slots
+- **Upload Layout** — Upload a floor plan image (PNG, JPG, JPEG, GIF, WebP; max 10MB)
+- **Delete Layout** — Remove the floor plan image
+
+### 4.3 Managing Slots
+Within each floor, you can see all parking slots. For each slot:
+- **Rename** — Change the slot label
+- **Block (Maintenance)** — Mark as under maintenance; the slot becomes unavailable for booking
+- **Unblock** — Restore the slot to active status
+- **Delete** — Permanently remove the slot (only if no active reservations)
+
+### 4.4 Adding Slots to an Existing Floor
+1. Click **"Add Slots"** on the floor card.
+2. Either:
+   - Enter **custom labels** (comma-separated, e.g., `VIP-1, VIP-2, VIP-3`)
+   - Or specify a **count** with an auto-prefix
+3. Click **Add**.
+
+### 4.5 Deleting a Building
+Click **Delete** on the building card. This will **cascade delete** all floors and slots within the building.
+
+> **Warning:** This operation is irreversible. Ensure no active reservations exist for the building's slots.
+
+---
+
+## 5. Zone Management
+
+Zones group buildings together and control which users can book in which buildings.
+
+### 5.1 Creating a Zone
+1. Navigate to **Zones**.
+2. Click **"Create Zone"**.
+3. Enter a zone name (e.g., "Metro Manila Zone").
+4. Select the **buildings** to include in the zone.
+5. Select the **users** to assign to the zone.
+6. Click **Create**.
+
+### 5.2 Editing a Zone
+Click **Edit** on a zone card to:
+- Rename the zone
+- Add or remove buildings
+- Add or remove users
+
+### 5.3 Zone Booking Rules
+- Users assigned to a zone can book in **any building** within that zone.
+- Booking in a building that is **not** the user's main building requires:
+  - **Single-day** booking only
+  - A **reason** for the visit
+- VIP/Group Head users are exempt from the single-day restriction.
+- Users **cannot** book in buildings outside their assigned zones.
+
+### 5.4 Deleting a Zone
+Click **Delete** on the zone card. This removes the zone but does not delete the buildings or users.
+
+---
+
+## 6. Parking Configuration
+
+Configure booking policies per building.
+
+### 6.1 Editing Configuration
+1. Navigate to **Parking Config**.
+2. Select a **Building**.
+3. Configure:
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| Default Start Time | Pre-filled start time for bookings | 08:00 |
+| Default End Time | Pre-filled end time for bookings | 18:00 |
+| Release Time | Time when slots become bookable each day | 06:00 |
+| Booking Window (days) | How many days in advance users can book | 7 |
+| Auto No-Show Release | Automatically release slots from no-show reservations | Off |
+| No-Show Release Minutes | Minutes after end time before auto-release | 30 |
+
+4. Click **Save**.
+
+### 6.2 Auto No-Show Behavior
+When enabled, a background task runs every 5 minutes that:
+1. Marks **pending** reservations as **no-show** if the date has passed or the end time has elapsed.
+2. Sends a notification to the user about the no-show.
+3. Increments the user's no-show count.
+4. After the configured release minutes, releases the slot back to "available" status.
+
+---
+
+## 7. Attendant Management
+
+### 7.1 Managing Attendants
+Navigate to **Attendants** to view and manage parking attendant accounts. Attendants can be assigned to specific buildings to limit their view.
+
+### 7.2 Assigning Buildings to Attendants
+When creating or editing an attendant user, set their **Assigned Buildings** to control which buildings they can see in their daily view.
+
+---
+
+## 8. Reservations (Admin View)
+
+### 8.1 Viewing All Reservations
+Navigate to **Reservations** to see all reservations across all buildings.
+
+### 8.2 Filtering
+Filter by:
+- **Building**
+- **Date**
+- **Status** (All, Pending, Confirmed, Cancelled, No Show)
+- **Search** (user name, email)
+
+### 8.3 Admin Cancellation
+Click **Cancel** on any active reservation to cancel it on behalf of a user. The user will see the reservation as cancelled in their history.
+
+---
+
+## 9. Reports & Analytics
+
+### 9.1 Dashboard Stats
+The Admin Dashboard shows:
+- **Total Reservations, Confirmed, Cancelled, Pending, No-Shows**
+- **Buildings Count, Total Slots, Active Users**
+- **Occupancy Rate**
+- **Daily Breakdown Chart** — Reservations over time
+- **Building Breakdown** — Reservations per building
+
+### 9.2 Filtering Reports
+On the Reports page:
+1. Set a **date range** (Start Date / End Date).
+2. Optionally filter by **Building**.
+3. Stats update automatically.
+
+### 9.3 AI-Powered Insights
+1. On the Reports page, click **"Generate AI Insight"**.
+2. Optionally select a building for building-specific analysis.
+3. The system sends parking data to an AI model and returns **3-5 actionable business insights**.
+4. Insights are saved to history and displayed in markdown format.
+
+> **Note:** AI insights require a valid Emergent LLM API key configured on the server.
+
+### 9.4 Insights History
+Click the **"History"** tab on Reports to view previously generated insights. You can delete old insights.
+
+---
+
+## 10. Site Customization (Settings)
+
+### 10.1 Login Page Branding
+Navigate to **Settings** to customize the login page:
+- **Heading Line 1** — First line of the heading
+- **Heading Highlight** — Highlighted (colored) word
+- **Heading Line 3** — Third line of the heading
+- **Description** — Subtitle text
+- **Badge 1 Text** — First feature badge
+- **Badge 2 Text** — Second feature badge
+- **Announcement** — Optional announcement banner
+
+Click **Save** to apply changes. The login page updates immediately.
+
+---
+
+## 11. Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| Cannot create user (email exists) | Email must be unique across the system. Check for existing users with the same email. |
+| Bulk upload skipping users | Users with emails already in the system are automatically skipped. Check the summary report. |
+| Cannot block slot (active reservations) | Cancel active reservations for the slot before setting it to maintenance. |
+| AI insights not working | Ensure the EMERGENT_LLM_KEY is configured and has sufficient balance. |
+| Zone changes not reflected | Users may need to refresh their browser to see updated zone assignments. |
+
+---
+
+*Related: [End User Guide](end-user-guide.md) | [Attendant Guide](attendant-guide.md)*

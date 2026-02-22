@@ -1,0 +1,180 @@
+# End User Guide
+**Cebuana Lhuillier Parking Reservation System**  
+**Version:** 1.0 | **Last Updated:** February 22, 2026
+
+---
+
+## 1. Getting Started
+
+### 1.1 Accessing the System
+Open your web browser and navigate to the Parking Reservation System URL provided by your administrator. The system works on desktop and mobile browsers.
+
+### 1.2 Logging In
+1. Enter your **corporate email** and **password** on the login page.
+2. Click **Sign In**.
+3. You will be redirected to your **Dashboard**.
+
+> **First-time login:** If this is your first login, you will be prompted to change your temporary password. Enter a new password and confirm it to proceed.
+
+### 1.3 Session Timeout
+Your session automatically expires after **30 minutes** of inactivity. You will be redirected to the login page and need to sign in again.
+
+### 1.4 Logging Out
+Click the **Logout** button in the sidebar or navigation menu. Your session will be securely terminated.
+
+---
+
+## 2. Dashboard
+
+After logging in, your dashboard displays:
+
+| Section | Description |
+|---------|-------------|
+| **Stats Cards** | Quick overview of your reservations (Active, Confirmed, Cancelled, No-Shows) |
+| **Buildings Card** | Number of buildings available in your zone |
+| **My Vehicles** | Your registered vehicle(s) with a link to manage them |
+| **Active Reservations** | Upcoming and current reservations |
+| **History** | Past and cancelled reservations |
+
+### 2.1 Navigating the Dashboard
+- Click **"Book Now"** to create a new parking reservation.
+- Click **"Manage >"** on the vehicles card to go to vehicle management.
+- Use the **Active** and **History** tabs to switch between current and past reservations.
+- Click the **logo** at any time to return to the dashboard.
+
+---
+
+## 3. Vehicle Management
+
+You must register at least one vehicle before making a parking reservation.
+
+### 3.1 Adding a Vehicle
+1. Navigate to **Vehicles** from the sidebar or dashboard.
+2. Click **"Add Vehicle"**.
+3. Fill in the details:
+   - **Plate Number** (required) — e.g., `ABC-1234`
+   - **Make** — e.g., `Toyota`
+   - **Model** — e.g., `Vios`
+   - **Color** — e.g., `White`
+4. Click **Save**.
+
+### 3.2 Deleting a Vehicle
+1. Go to the **Vehicles** page.
+2. Find the vehicle you want to remove.
+3. Click the **Delete** button on the vehicle card.
+4. Confirm the deletion.
+
+> **Note:** You cannot delete a vehicle that has active reservations.
+
+---
+
+## 4. Booking a Parking Spot
+
+### 4.1 Creating a Reservation
+1. Click **"Book Now"** from the dashboard or navigate to the **Booking** page.
+2. **Select a Building** — Choose from the buildings available in your zone.
+3. **Select a Floor** — Pick the floor where you want to park.
+4. **Select Date(s)** — Click on one or more dates on the calendar. You can select up to **7 individual dates** in a single booking.
+5. **Select Time** — Set your **Start Time** and **End Time**. Default times may be pre-filled based on your preferences or building configuration.
+6. **Select a Slot** — Available slots are shown in green. Taken slots are red. Maintenance slots are gray. Click an available slot.
+7. **Select a Vehicle** — Choose which of your registered vehicles you'll use.
+8. Click **"Confirm Booking"**.
+
+### 4.2 Booking Rules
+
+| Rule | Description |
+|------|-------------|
+| **Main Building** | You can book freely in your assigned main building with no restrictions. |
+| **Other Buildings (within zone)** | You can book in other buildings within your zone, but only for **one day at a time** and you must provide a **reason**. |
+| **Outside Zone** | You cannot book in buildings outside your assigned zone. Contact your admin if you need access. |
+| **VIP/Group Head** | If you have VIP or Group Head status, the single-day restriction for non-main buildings is waived. |
+| **Time Overlap** | You cannot have two bookings that overlap in time on the same date. |
+
+### 4.3 QR Code
+After booking, a **QR code** is generated for each reservation. The parking attendant will scan this to verify your reservation when you arrive.
+
+To view your QR code:
+1. Go to your **Reservations** page.
+2. Find the reservation.
+3. Click the **QR code icon** to view and present it.
+
+---
+
+## 5. Managing Reservations
+
+### 5.1 Viewing Reservations
+Navigate to **Reservations** from the sidebar. You'll see two tabs:
+- **Active** — Upcoming and current reservations (status: Pending or Confirmed).
+- **History** — Past, cancelled, and no-show reservations.
+
+Each reservation card shows:
+- Building name, floor, and slot label
+- Date and time range
+- Vehicle plate number
+- Status badge (Pending, Confirmed, Cancelled, No Show)
+
+### 5.2 Cancelling a Reservation
+1. Find the reservation on your dashboard or Reservations page.
+2. Click the **Cancel (X)** button.
+3. Confirm the cancellation.
+
+The slot is immediately freed for other users.
+
+### 5.3 Reservation Statuses
+
+| Status | Meaning |
+|--------|---------|
+| **Pending** | Reservation created, awaiting your arrival |
+| **Confirmed** | Parking attendant confirmed your arrival |
+| **Cancelled** | You or an admin cancelled the reservation |
+| **No Show** | You did not arrive and the attendant or system marked it as a no-show |
+
+---
+
+## 6. Notifications
+
+The **notification bell** in the top-right of the header shows your unread notification count.
+
+Click the bell to see recent notifications. You'll receive notifications for:
+- Booking confirmations
+- Reservation cancellations
+- No-show warnings
+
+Click **"Mark all as read"** to clear the unread count.
+
+---
+
+## 7. Profile & Preferences
+
+### 7.1 Viewing Your Profile
+Navigate to **Profile** from the sidebar. Your profile shows your name, email, company, and role.
+
+### 7.2 Setting Default Booking Times
+1. Go to your **Profile** page.
+2. Set your preferred **Default Start Time** and **Default End Time**.
+3. Click **Save**.
+
+These times will auto-fill when you create new bookings, saving you time.
+
+### 7.3 Changing Your Password
+1. Go to your **Profile** page.
+2. Enter your **New Password**.
+3. Click **Save**.
+
+---
+
+## 8. Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| "Invalid credentials" on login | Double-check your email and password. Contact your admin to reset your password if needed. |
+| "Your account has been blocked" | Your admin has blocked your account. Contact them to resolve. |
+| "Slot already reserved" | Another user booked the slot first. Try a different slot or date. |
+| "limited to a single day only" | You're booking outside your main building. Select only one date. |
+| "A reason is required" | When booking outside your main building, you must provide a reason for the visit. |
+| Session keeps expiring | Sessions expire after 30 minutes of inactivity. This is a security feature. |
+| QR code not showing | Ensure you have a stable internet connection and try refreshing the page. |
+
+---
+
+*Related: [Admin Guide](admin-user-guide.md) | [Attendant Guide](attendant-guide.md)*
