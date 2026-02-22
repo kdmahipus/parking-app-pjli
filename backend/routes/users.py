@@ -11,6 +11,7 @@ from auth.security import hash_password, get_current_user, require_admin
 from models import (
     UserBase, UserCreate, UserResponse, AdminResetPasswordRequest,
     AssignMainBuildingRequest, UpdateTagsRequest, UserRole, ReservationStatus,
+    BulkSetMainBuildingRequest, BulkAssignZoneRequest,
 )
 from services.reservations import batch_enrich_reservations
 
