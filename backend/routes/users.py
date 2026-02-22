@@ -258,6 +258,16 @@ async def bulk_upload_users(
         ).to_list(len(all_emails))
         existing_emails = {u["email"] for u in existing_users}
 
+        # Pre-load building and zone name maps for template columns
+        all_buildings = await db.buildings.find({}, {"_id": 0, "id": 1, "name": 1}).to_list(1000)
+        building_name_to_id = {b["name"].strip().lower(): b["id"] for b in all_buildings}
+
+        all_zones = await db.zones.find({}, {"_id": 0, "id": 1, "name": 1, "user_ids": 1}).to_list(100)
+        zone_name_to_doc = {z["name"].strip().lower(): z for z in all_zones}
+
+        # Track which users to add to which zones
+        zone_user_additions = {}  # zone_id -> [user_id, ...]
+
         hashed_pw = hash_password(default_password)
 
         for idx, row in df.iterrows():
@@ -267,16 +277,26 @@ async def bulk_upload_users(
                     skipped += 1
                     continue
 
+                # Resolve main_building name to ID
+                main_building_id = None
+                if 'main_building' in df.columns and pd.notna(row.get('main_building')):
+                    bname = str(row['main_building']).strip().lower()
+                    if bname:
+                        main_building_id = building_name_to_id.get(bname)
+                        if not main_building_id:
+                            errors.append(f"Row {idx}: Building '{row['main_building']}' not found")
+
+                user_id = str(uuid.uuid4())
                 user_doc = {
-                    "id": str(uuid.uuid4()),
+                    "id": user_id,
                     "email": email,
                     "password": hashed_pw,
                     "first_name": str(row['first_name']).strip(),
                     "last_name": str(row['last_name']).strip(),
                     "company": str(row.get('company', '')).strip() if pd.notna(row.get('company')) else None,
-                    "role": UserRole.USER,
+                    "role": str(row.get('role', 'user')).strip().lower() if pd.notna(row.get('role')) else "user",
                     "assigned_buildings": [],
-                    "main_building": None,
+                    "main_building": main_building_id,
                     "tags": [],
                     "is_blocked": False,
                     "must_change_password": True,
@@ -284,16 +304,67 @@ async def bulk_upload_users(
                 }
                 await db.users.insert_one(user_doc)
                 created += 1
+
+                # Queue zone assignment
+                if 'zone' in df.columns and pd.notna(row.get('zone')):
+                    zname = str(row['zone']).strip().lower()
+                    if zname and zname in zone_name_to_doc:
+                        zone_doc = zone_name_to_doc[zname]
+                        if zone_doc["id"] not in zone_user_additions:
+                            zone_user_additions[zone_doc["id"]] = []
+                        zone_user_additions[zone_doc["id"]].append(user_id)
+                    elif zname:
+                        errors.append(f"Row {idx}: Zone '{row['zone']}' not found")
+
             except (ValueError, KeyError, TypeError) as e:
                 errors.append(f"Row {idx}: {str(e)}")
+
+        # Batch update zones with new users
+        zone_assignments = 0
+        for zone_id, user_ids in zone_user_additions.items():
+            await db.zones.update_one(
+                {"id": zone_id},
+                {"$addToSet": {"user_ids": {"$each": user_ids}}},
+            )
+            zone_assignments += len(user_ids)
 
         return {
             "message": "Bulk upload complete",
             "created": created,
             "skipped": skipped,
+            "zone_assignments": zone_assignments,
             "errors": errors[:10],
         }
     except HTTPException:
         raise
     except (ValueError, pd.errors.ParserError, KeyError):
         raise HTTPException(status_code=400, detail="Failed to process upload file. Ensure it is a valid CSV or Excel file.")
+
+
+@router.post("/users/bulk-set-building")
+async def bulk_set_main_building(req: BulkSetMainBuildingRequest, current_user: dict = Depends(require_admin)):
+    if not req.user_ids:
+        raise HTTPException(status_code=400, detail="No users selected")
+
+    now = datetime.now(timezone.utc).isoformat()
+    result = await db.users.update_many(
+        {"id": {"$in": req.user_ids}},
+        {"$set": {"main_building": req.main_building, "updated_at": now}},
+    )
+    return {"message": f"Main building updated for {result.modified_count} users", "modified": result.modified_count}
+
+
+@router.post("/users/bulk-assign-zone")
+async def bulk_assign_zone(req: BulkAssignZoneRequest, current_user: dict = Depends(require_admin)):
+    if not req.user_ids:
+        raise HTTPException(status_code=400, detail="No users selected")
+
+    zone = await db.zones.find_one({"id": req.zone_id}, {"_id": 0})
+    if not zone:
+        raise HTTPException(status_code=404, detail="Zone not found")
+
+    await db.zones.update_one(
+        {"id": req.zone_id},
+        {"$addToSet": {"user_ids": {"$each": req.user_ids}}},
+    )
+    return {"message": f"Added {len(req.user_ids)} users to zone '{zone['name']}'", "zone_name": zone["name"]}
