@@ -415,15 +415,38 @@ const BuildingManagement = () => {
                                             </div>
                                           </div>
                                         ) : (
-                                          <div
-                                            className={`aspect-square rounded-lg flex items-center justify-center text-xs font-mono cursor-pointer transition-all
-                                              ${slot.status === 'available'
-                                                ? 'bg-green-100 border-2 border-green-300 text-green-700 hover:border-[#08263e] hover:ring-1 hover:ring-[#08263e]'
-                                                : 'bg-gray-200 border-2 border-gray-300 text-gray-500'}`}
-                                            onClick={() => { setEditingSlotId(slot.id); setEditSlotLabel(slot.label); }}
-                                            data-testid={`slot-${slot.id}`}>
-                                            {slot.label}
-                                            <Pencil className="w-2.5 h-2.5 absolute top-0.5 right-0.5 opacity-0 group-hover:opacity-60 text-[#08263e]" />
+                                          <div className="relative group/slot">
+                                            <div
+                                              className={`aspect-square rounded-lg flex items-center justify-center text-xs font-mono cursor-pointer transition-all
+                                                ${slot.status === 'available'
+                                                  ? 'bg-green-100 border-2 border-green-300 text-green-700 hover:border-[#08263e] hover:ring-1 hover:ring-[#08263e]'
+                                                  : slot.status === 'maintenance'
+                                                    ? 'bg-red-50 border-2 border-red-300 text-red-500'
+                                                    : 'bg-gray-200 border-2 border-gray-300 text-gray-500'}`}
+                                              onClick={() => { setEditingSlotId(slot.id); setEditSlotLabel(slot.label); }}
+                                              data-testid={`slot-${slot.id}`}>
+                                              {slot.label}
+                                              {slot.status === 'maintenance' && <span className="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-red-100/40 rounded-lg text-[8px] text-red-500 font-bold">BLOCKED</span>}
+                                            </div>
+                                            {/* Hover action buttons */}
+                                            <div className="absolute -top-2 -right-2 hidden group-hover/slot:flex gap-0.5 z-10">
+                                              <Button
+                                                size="sm" variant="ghost"
+                                                className={`h-5 w-5 p-0 rounded-full shadow-sm ${slot.status === 'maintenance' ? 'bg-green-500 hover:bg-green-600 text-white' : 'bg-yellow-500 hover:bg-yellow-600 text-white'}`}
+                                                onClick={(e) => { e.stopPropagation(); handleToggleSlotStatus(slot); }}
+                                                title={slot.status === 'maintenance' ? 'Unblock slot' : 'Block slot'}
+                                                data-testid={`toggle-slot-${slot.id}`}>
+                                                {slot.status === 'maintenance' ? <Check className="w-2.5 h-2.5" /> : <X className="w-2.5 h-2.5" />}
+                                              </Button>
+                                              <Button
+                                                size="sm" variant="ghost"
+                                                className="h-5 w-5 p-0 rounded-full bg-red-500 hover:bg-red-600 text-white shadow-sm"
+                                                onClick={(e) => { e.stopPropagation(); handleDeleteSlot(slot.id); }}
+                                                title="Delete slot"
+                                                data-testid={`delete-slot-${slot.id}`}>
+                                                <Trash2 className="w-2.5 h-2.5" />
+                                              </Button>
+                                            </div>
                                           </div>
                                         )}
                                       </div>
