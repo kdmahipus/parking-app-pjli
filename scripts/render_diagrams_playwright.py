@@ -23,15 +23,24 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <html><head>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 <style>
-body {{ margin: 0; padding: 20px; background: white; }}
+body {{ margin: 0; padding: 40px; background: white; }}
 #diagram {{ display: inline-block; }}
+.mermaid svg {{ min-width: 800px; }}
 </style>
 </head><body>
 <div id="diagram" class="mermaid">
 {code}
 </div>
 <script>
-mermaid.initialize({{ startOnLoad: true, theme: 'default', securityLevel: 'loose' }});
+mermaid.initialize({{
+    startOnLoad: true,
+    theme: 'default',
+    securityLevel: 'loose',
+    fontSize: 16,
+    flowchart: {{ curve: 'basis', padding: 20 }},
+    sequence: {{ actorMargin: 80, messageFontSize: 15, noteFontSize: 14, actorFontSize: 15 }},
+    er: {{ fontSize: 16 }}
+}});
 </script>
 </body></html>"""
 
