@@ -3,7 +3,11 @@
 
 ---
 
-## ERD (Mermaid![ERD (Mermaid)](../../images/erd_1.png)--
+## ERD (Mermaid)
+
+![ERD (Mermaid)](../../images/erd_1.png)
+
+---
 
 ## Index Summary
 
