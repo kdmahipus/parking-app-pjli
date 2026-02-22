@@ -562,6 +562,11 @@ def convert_document(md_path, output_name):
     setup_styles(doc)
     add_cover_page(doc, title, subtitle)
     add_toc(doc)
+
+    # Set the current directory context for image resolution
+    global CURRENT_MD_DIR
+    CURRENT_MD_DIR = md_file.parent
+
     parse_markdown_to_docx(body_content, doc)
     add_footer(doc, title)
 
