@@ -63,6 +63,7 @@ class UserResponse(BaseModel):
     default_start_time: Optional[str] = None
     default_end_time: Optional[str] = None
     created_at: str
+    updated_at: Optional[str] = None
 
 
 class AuthMeResponse(BaseModel):
