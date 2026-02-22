@@ -172,6 +172,16 @@ const UserDashboard = () => {
           </div>
           <div className="flex items-center gap-1">
             <NotificationBell />
+            <Link to="/profile">
+              <Button
+                variant="ghost"
+                className="text-white hover:bg-white/20"
+                data-testid="profile-link"
+                title="My Profile & Preferences"
+              >
+                <User className="w-5 h-5" />
+              </Button>
+            </Link>
             <Button 
               variant="ghost" 
               className="text-white hover:bg-white/20"
