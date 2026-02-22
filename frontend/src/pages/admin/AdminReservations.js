@@ -67,8 +67,7 @@ const AdminReservations = () => {
   const getStatusConfig = (status) => {
     switch (status) {
       case 'confirmed': return { color: 'bg-green-100 text-green-800', icon: CheckCircle2 };
-      case 'pending': return { color: 'bg-yellow-100 text-yellow-800', icon: Clock };
-      case 'cancelled': return { color: 'bg-gray-100 text-gray-600', icon: XCircle };
+      case 'pending': return { color: 'bg-yellow-100 text-yellow-800', icon: Clock };      case 'cancelled': return { color: 'bg-gray-100 text-gray-600', icon: XCircle };
       case 'completed': return { color: 'bg-blue-100 text-blue-800', icon: CheckCircle2 };
       case 'no_show': return { color: 'bg-red-100 text-red-800', icon: AlertOctagon };
       default: return { color: 'bg-gray-100 text-gray-800', icon: AlertCircle };
@@ -117,7 +116,7 @@ const AdminReservations = () => {
           <p className="text-2xl font-bold text-[#08263e]" data-testid="stat-total">{stats.total}</p>
         </CardContent></Card>
         <Card><CardContent className="p-4 text-center">
-          <p className="text-xs text-yellow-600">Pending</p>
+          <p className="text-xs text-yellow-600">Reserved</p>
           <p className="text-2xl font-bold text-yellow-600" data-testid="stat-pending">{stats.pending}</p>
         </CardContent></Card>
         <Card><CardContent className="p-4 text-center">

@@ -298,7 +298,7 @@ const ReservationsPage = () => {
             <Card className="border-amber-200 bg-amber-50/50">
               <CardContent className="p-3 text-center">
                 <p className="text-2xl font-bold text-amber-700">{activeReservations.filter(r => r.status === 'pending').length}</p>
-                <p className="text-[10px] text-amber-600 uppercase tracking-wider">Pending</p>
+                <p className="text-[10px] text-amber-600 uppercase tracking-wider">Reserved</p>
               </CardContent>
             </Card>
           </div>
