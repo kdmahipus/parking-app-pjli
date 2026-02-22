@@ -96,6 +96,7 @@ async def update_user(user_id: str, user_data: UserBase, current_user: dict = De
         "tags": user_data.tags,
         "default_start_time": user_data.default_start_time,
         "default_end_time": user_data.default_end_time,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     result = await db.users.find_one_and_update(
         {"id": user_id},
