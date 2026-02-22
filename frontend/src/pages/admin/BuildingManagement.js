@@ -120,6 +120,18 @@ const BuildingManagement = () => {
     catch (error) { toast.error(error.response?.data?.detail || 'Failed to delete slot'); }
   };
 
+  const handleToggleSlotStatus = async (slot) => {
+    const newStatus = slot.status === 'maintenance' ? 'available' : 'maintenance';
+    const action = newStatus === 'maintenance' ? 'block' : 'unblock';
+    try {
+      await slotsAPI.updateStatus(slot.id, newStatus);
+      toast.success(`Slot ${slot.label} ${action}ed`);
+      fetchBuildings();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || `Failed to ${action} slot`);
+    }
+  };
+
   const handleDeleteBuilding = async (buildingId) => {
     if (!window.confirm('Delete this building and all its floors/slots?')) return;
     try { await buildingsAPI.delete(buildingId); toast.success('Building deleted'); fetchBuildings(); }
