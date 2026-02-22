@@ -50,6 +50,8 @@ async def login(request: Request, credentials: UserLogin):
         tags=user.get("tags", []),
         is_blocked=user.get("is_blocked", False),
         must_change_password=user.get("must_change_password", False),
+        default_start_time=user.get("default_start_time"),
+        default_end_time=user.get("default_end_time"),
         created_at=user["created_at"],
     )
 
@@ -70,6 +72,8 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         tags=current_user.get("tags", []),
         is_blocked=current_user.get("is_blocked", False),
         must_change_password=current_user.get("must_change_password", False),
+        default_start_time=current_user.get("default_start_time"),
+        default_end_time=current_user.get("default_end_time"),
     )
 
 
