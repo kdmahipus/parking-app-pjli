@@ -12,6 +12,8 @@ class UserBase(BaseModel):
     assigned_buildings: List[str] = []
     main_building: Optional[str] = None
     tags: List[str] = []
+    default_start_time: Optional[str] = None
+    default_end_time: Optional[str] = None
 
 
 class UserCreate(BaseModel):
@@ -24,6 +26,8 @@ class UserCreate(BaseModel):
     assigned_buildings: List[str] = []
     main_building: Optional[str] = None
     tags: List[str] = []
+    default_start_time: Optional[str] = None
+    default_end_time: Optional[str] = None
 
     @field_validator('password')
     @classmethod
@@ -56,6 +60,8 @@ class UserResponse(BaseModel):
     tags: List[str] = []
     is_blocked: bool = False
     must_change_password: bool = False
+    default_start_time: Optional[str] = None
+    default_end_time: Optional[str] = None
     created_at: str
 
 
@@ -69,6 +75,8 @@ class AuthMeResponse(BaseModel):
     tags: List[str] = []
     is_blocked: bool = False
     must_change_password: bool = False
+    default_start_time: Optional[str] = None
+    default_end_time: Optional[str] = None
 
 
 class TokenResponse(BaseModel):
