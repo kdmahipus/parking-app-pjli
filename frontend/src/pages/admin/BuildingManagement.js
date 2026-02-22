@@ -456,6 +456,7 @@ const BuildingManagement = () => {
                                     <div className="flex items-center gap-4 text-xs text-gray-500">
                                       <div className="flex items-center gap-1"><div className="w-3 h-3 bg-green-100 border border-green-300 rounded"></div><span>Available</span></div>
                                       <div className="flex items-center gap-1"><div className="w-3 h-3 bg-gray-200 border border-gray-300 rounded"></div><span>Reserved</span></div>
+                                      <div className="flex items-center gap-1"><div className="w-3 h-3 bg-red-50 border border-red-300 rounded"></div><span>Blocked</span></div>
                                     </div>
                                     <Button variant="outline" size="sm" className="text-[#08263e] border-[#08263e]/30 hover:bg-[#08263e]/5"
                                       onClick={() => { setSelectedFloorId(floor.id); setAddSlotsDialogOpen(true); }}
