@@ -52,14 +52,20 @@ async def get_stats(
         if res.get("no_show_reported"):
             daily_stats[date]["no_shows"] += 1
 
+    # Batch fetch all buildings to avoid N+1 queries
+    unique_building_ids = list({res["building_id"] for res in reservations})
+    all_buildings = await db.buildings.find(
+        {"id": {"$in": unique_building_ids}}, {"_id": 0, "id": 1, "name": 1}
+    ).to_list(len(unique_building_ids))
+    building_name_map = {b["id"]: b["name"] for b in all_buildings}
+
     building_stats = {}
     for res in reservations:
         bid = res["building_id"]
         if bid not in building_stats:
-            b = await db.buildings.find_one({"id": bid}, {"_id": 0})
             building_stats[bid] = {
                 "building_id": bid,
-                "building_name": b["name"] if b else "Unknown",
+                "building_name": building_name_map.get(bid, "Unknown"),
                 "total": 0,
                 "confirmed": 0,
             }
