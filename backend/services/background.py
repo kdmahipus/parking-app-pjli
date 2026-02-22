@@ -75,7 +75,7 @@ async def auto_mark_no_shows():
                                 {"$set": {"slot_released": True}},
                             )
                             logger.info(f"Auto-released slot {res.get('slot_id')} from no-show reservation {res['id']}")
-                    except Exception:
+                    except (KeyError, TypeError):
                         pass
 
         except Exception as e:

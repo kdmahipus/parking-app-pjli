@@ -92,7 +92,7 @@ async def logout(request: Request):
             session_id = payload.get("sid")
             if session_id:
                 await db.sessions.update_one({"id": session_id}, {"$set": {"revoked": True}})
-        except Exception:
+        except (jwt.PyJWTError, KeyError):
             pass
     response = JSONResponse(content={"message": "Logged out"})
     clear_auth_cookie(response)

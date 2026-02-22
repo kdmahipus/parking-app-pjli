@@ -281,8 +281,8 @@ async def bulk_upload_users(
                 }
                 await db.users.insert_one(user_doc)
                 created += 1
-            except Exception:
-                errors.append(f"Row {idx}: processing error")
+            except (ValueError, KeyError, TypeError) as e:
+                errors.append(f"Row {idx}: {str(e)}")
 
         return {
             "message": "Bulk upload complete",
@@ -292,5 +292,5 @@ async def bulk_upload_users(
         }
     except HTTPException:
         raise
-    except Exception:
+    except (ValueError, pd.errors.ParserError, KeyError):
         raise HTTPException(status_code=400, detail="Failed to process upload file. Ensure it is a valid CSV or Excel file.")
