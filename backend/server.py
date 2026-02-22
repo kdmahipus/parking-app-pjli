@@ -119,6 +119,30 @@ async def start_background_tasks():
         logger.info("Database indexes ensured")
     except Exception as e:
         logger.error(f"Index creation error: {e}")
+    # One-time cleanup: fix no-show records on future dates
+    try:
+        ran = await db.migrations.find_one({"key": "cleanup_future_no_shows"}, {"_id": 0})
+        if not ran:
+            today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            bad = await db.reservations.find(
+                {"status": "no_show", "date": {"$gt": today_str}},
+                {"_id": 0, "id": 1, "user_id": 1},
+            ).to_list(10000)
+            for r in bad:
+                await db.reservations.update_one(
+                    {"id": r["id"]},
+                    {"$set": {"status": "pending", "no_show_reported": False}},
+                )
+                await db.users.update_one(
+                    {"id": r["user_id"], "no_show_count": {"$gt": 0}},
+                    {"$inc": {"no_show_count": -1}},
+                )
+            await db.migrations.insert_one({"key": "cleanup_future_no_shows", "ran_at": datetime.now(timezone.utc).isoformat(), "fixed": len(bad)})
+            if bad:
+                logger.info(f"One-time cleanup: reverted {len(bad)} future no-show records")
+    except Exception as e:
+        logger.error(f"Cleanup migration error: {e}")
+
     # Ensure default admin exists
     try:
         admin = await db.users.find_one({"role": "admin"}, {"_id": 0})
