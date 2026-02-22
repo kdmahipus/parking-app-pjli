@@ -35,7 +35,7 @@ const AttendantManagement = () => {
     fetchData();
   }, []);
 
-  const fetchData = async () => {
+  const fetchData = async (retryCount = 0) => {
     try {
       const [usersRes, buildingsRes] = await Promise.all([
         usersAPI.getAll(),
@@ -44,7 +44,11 @@ const AttendantManagement = () => {
       setAttendants(usersRes.data.filter(u => u.role === 'attendant'));
       setBuildings(buildingsRes.data);
     } catch (error) {
-      toast.error('Failed to load data');
+      if (retryCount < 1 && error?.response?.status !== 403) {
+        await new Promise(r => setTimeout(r, 800));
+        return fetchData(retryCount + 1);
+      }
+      if (error?.response?.status !== 401) toast.error('Failed to load data');
     } finally {
       setLoading(false);
     }
