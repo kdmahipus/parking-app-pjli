@@ -29,6 +29,7 @@ const AdminLayout = ({ children }) => {
     { path: '/admin/reports', icon: BarChart3, label: 'Reports & Analytics' },
     { path: '/admin/attendants', icon: UserCog, label: 'Attendants' },
     { path: '/admin/settings', icon: Wrench, label: 'Settings' },
+    { path: '/admin/docs', icon: FileText, label: 'Documentation' },
   ];
 
   const isActive = (item) => {
