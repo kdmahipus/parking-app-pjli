@@ -52,6 +52,15 @@ export const AuthProvider = ({ children }) => {
     setUser(prev => prev ? { ...prev, must_change_password: false } : prev);
   };
 
+  const refreshUser = async () => {
+    try {
+      const response = await authAPI.getMe();
+      setUser(response.data);
+    } catch {
+      // Ignore refresh errors
+    }
+  };
+
   const logout = async () => {
     try {
       await authAPI.logout();
@@ -68,6 +77,7 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    refreshUser,
     mustChangePassword,
     completePasswordChange,
     isAuthenticated: !!user,
