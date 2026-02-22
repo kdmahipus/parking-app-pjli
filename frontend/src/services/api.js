@@ -97,7 +97,8 @@ export const slotsAPI = {
   }),
   rename: (slotId, label) => api.put(`/slots/${slotId}`, { label }),
   addToFloor: (floorId, data) => api.post(`/floors/${floorId}/slots`, data),
-  delete: (slotId) => api.delete(`/slots/${slotId}`)
+  delete: (slotId) => api.delete(`/slots/${slotId}`),
+  updateStatus: (slotId, status) => api.put(`/slots/${slotId}/status?status=${status}`)
 };
 
 // Zones API
