@@ -413,25 +413,88 @@ const UserManagement = () => {
       {/* Filters */}
       <Card>
         <CardContent className="p-4">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <Input placeholder="Search users..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" data-testid="search-users-input" />
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col md:flex-row gap-3">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input placeholder="Search by name, email, company..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" data-testid="search-users-input" />
+              </div>
+              <Select value={roleFilter} onValueChange={setRoleFilter}>
+                <SelectTrigger className="w-full md:w-40" data-testid="role-filter">
+                  <Filter className="w-4 h-4 mr-2 text-gray-500" /><SelectValue placeholder="Role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Roles</SelectItem>
+                  <SelectItem value="user">Users</SelectItem>
+                  <SelectItem value="attendant">Attendants</SelectItem>
+                  <SelectItem value="admin">Admins</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={companyFilter} onValueChange={setCompanyFilter}>
+                <SelectTrigger className="w-full md:w-48" data-testid="company-filter">
+                  <SelectValue placeholder="Company" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Companies</SelectItem>
+                  {companies.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={zoneFilter} onValueChange={setZoneFilter}>
+                <SelectTrigger className="w-full md:w-48" data-testid="zone-filter">
+                  <MapPinned className="w-4 h-4 mr-2 text-gray-500" /><SelectValue placeholder="Zone" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Zones</SelectItem>
+                  <SelectItem value="none">No Zone</SelectItem>
+                  {zones.map(z => <SelectItem key={z.id} value={z.id}>{z.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={buildingFilter} onValueChange={setBuildingFilter}>
+                <SelectTrigger className="w-full md:w-48" data-testid="building-filter">
+                  <Building2 className="w-4 h-4 mr-2 text-gray-500" /><SelectValue placeholder="Main Building" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Buildings</SelectItem>
+                  <SelectItem value="none">No Building</SelectItem>
+                  {buildings.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
-            <Select value={roleFilter} onValueChange={setRoleFilter}>
-              <SelectTrigger className="w-full md:w-48" data-testid="role-filter">
-                <Filter className="w-4 h-4 mr-2 text-gray-500" /><SelectValue placeholder="Filter by role" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Roles</SelectItem>
-                <SelectItem value="user">Users</SelectItem>
-                <SelectItem value="attendant">Attendants</SelectItem>
-                <SelectItem value="admin">Admins</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="flex items-center justify-between text-sm text-gray-500">
+              <span>{filteredUsers.length} users found</span>
+              {(companyFilter !== 'all' || zoneFilter !== 'all' || buildingFilter !== 'all') && (
+                <Button variant="ghost" size="sm" onClick={() => { setCompanyFilter('all'); setZoneFilter('all'); setBuildingFilter('all'); setRoleFilter('all'); setSearchTerm(''); }}>Clear Filters</Button>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
+
+      {/* Bulk Actions Bar */}
+      {selectedUserIds.size > 0 && (
+        <Card className="border-[#08263e] bg-[#08263e]/5">
+          <CardContent className="p-3 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <CheckSquare className="w-5 h-5 text-[#08263e]" />
+              <span className="text-sm font-medium">{selectedUserIds.size} user{selectedUserIds.size > 1 ? 's' : ''} selected</span>
+              {selectedUserIds.size < filteredUsers.length && (
+                <Button variant="link" size="sm" className="text-xs p-0 h-auto" onClick={selectAllFiltered}>
+                  Select all {filteredUsers.length} filtered
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => { setBulkBuilding(''); setBulkBuildingDialogOpen(true); }} data-testid="bulk-set-building-btn">
+                <Building2 className="w-4 h-4 mr-1" /> Set Main Building
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => { setBulkZone(''); setBulkZoneDialogOpen(true); }} data-testid="bulk-assign-zone-btn">
+                <MapPinned className="w-4 h-4 mr-1" /> Assign to Zone
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelectedUserIds(new Set())}>Clear</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Users Table */}
       <Card>
@@ -439,23 +502,49 @@ const UserManagement = () => {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={paginatedUsers.length > 0 && selectedUserIds.size === paginatedUsers.length}
+                    onCheckedChange={toggleSelectAll}
+                    data-testid="select-all-checkbox"
+                  />
+                </TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
+                <TableHead>Company</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Main Building</TableHead>
-                <TableHead>Tags</TableHead>
+                <TableHead>Zone</TableHead>
+                <TableHead>Created</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {paginatedUsers.length === 0 ? (
-                <TableRow><TableCell colSpan={7} className="text-center py-8 text-gray-500">No users found</TableCell></TableRow>
+                <TableRow><TableCell colSpan={10} className="text-center py-8 text-gray-500">No users found</TableCell></TableRow>
               ) : (
-                paginatedUsers.map((user) => (
-                  <TableRow key={user.id} data-testid={`user-row-${user.id}`} className={user.is_blocked ? 'bg-red-50/50' : ''}>
-                    <TableCell className="font-medium">{user.first_name} {user.last_name}</TableCell>
+                paginatedUsers.map((user) => {
+                  const userZone = getUserZone(user.id);
+                  return (
+                  <TableRow key={user.id} data-testid={`user-row-${user.id}`} className={`${user.is_blocked ? 'bg-red-50/50' : ''} ${selectedUserIds.has(user.id) ? 'bg-blue-50/50' : ''}`}>
+                    <TableCell>
+                      <Checkbox
+                        checked={selectedUserIds.has(user.id)}
+                        onCheckedChange={() => toggleSelectUser(user.id)}
+                        data-testid={`select-user-${user.id}`}
+                      />
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      <div>{user.first_name} {user.last_name}</div>
+                      <div className="flex gap-1 mt-0.5">
+                        {(user.tags || []).map(tag => (
+                          <Badge key={tag} className="bg-amber-100 text-amber-800 text-[10px] capitalize px-1 py-0"><Star className="w-2.5 h-2.5 mr-0.5" />{tag.replace('_', ' ')}</Badge>
+                        ))}
+                      </div>
+                    </TableCell>
                     <TableCell className="text-sm">{user.email}</TableCell>
+                    <TableCell className="text-sm text-gray-600">{user.company || <span className="text-gray-400">-</span>}</TableCell>
                     <TableCell><Badge className={getRoleBadgeColor(user.role)}>{user.role}</Badge></TableCell>
                     <TableCell>
                       {user.main_building ? (
@@ -463,12 +552,13 @@ const UserManagement = () => {
                       ) : (<span className="text-xs text-gray-400">Not set</span>)}
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-1">
-                        {(user.tags || []).map(tag => (
-                          <Badge key={tag} className="bg-amber-100 text-amber-800 text-xs capitalize"><Star className="w-3 h-3 mr-0.5" />{tag.replace('_', ' ')}</Badge>
-                        ))}
-                        {(!user.tags || user.tags.length === 0) && <span className="text-xs text-gray-400">-</span>}
-                      </div>
+                      {userZone ? (
+                        <Badge variant="outline" className="text-xs bg-indigo-50 text-indigo-700"><MapPinned className="w-3 h-3 mr-1" />{userZone.name}</Badge>
+                      ) : (<span className="text-xs text-gray-400">None</span>)}
+                    </TableCell>
+                    <TableCell className="text-xs text-gray-500">
+                      {user.created_at ? new Date(user.created_at).toLocaleDateString() : '-'}
+                      {user.updated_at && <div className="text-[10px] text-gray-400">edited {new Date(user.updated_at).toLocaleDateString()}</div>}
                     </TableCell>
                     <TableCell>
                       {user.is_blocked ? (
