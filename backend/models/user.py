@@ -111,3 +111,13 @@ class AssignMainBuildingRequest(BaseModel):
 
 class UpdateTagsRequest(BaseModel):
     tags: List[str] = []
+
+
+class BulkSetMainBuildingRequest(BaseModel):
+    user_ids: List[str]
+    main_building: Optional[str] = None
+
+
+class BulkAssignZoneRequest(BaseModel):
+    user_ids: List[str]
+    zone_id: str
