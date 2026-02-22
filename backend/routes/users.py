@@ -92,6 +92,8 @@ async def update_user(user_id: str, user_data: UserBase, current_user: dict = De
         "assigned_buildings": user_data.assigned_buildings,
         "main_building": user_data.main_building,
         "tags": user_data.tags,
+        "default_start_time": user_data.default_start_time,
+        "default_end_time": user_data.default_end_time,
     }
     result = await db.users.find_one_and_update(
         {"id": user_id},
@@ -113,6 +115,8 @@ async def update_user(user_id: str, user_data: UserBase, current_user: dict = De
         tags=result.get("tags", []),
         is_blocked=result.get("is_blocked", False),
         must_change_password=result.get("must_change_password", False),
+        default_start_time=result.get("default_start_time"),
+        default_end_time=result.get("default_end_time"),
         created_at=result["created_at"],
     )
 
