@@ -152,7 +152,8 @@ const BuildingManagement = () => {
 
   const getSlotStatusCounts = (floor) => {
     const available = floor.slots?.filter(s => s.status === 'available').length || 0;
-    return { available, total: floor.slots?.length || 0 };
+    const blocked = floor.slots?.filter(s => s.status === 'maintenance').length || 0;
+    return { available, blocked, total: floor.slots?.length || 0 };
   };
 
   // Summary stats
