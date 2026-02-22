@@ -15,7 +15,7 @@ import {
   Clock, User, CheckCircle2, MapPin, ChevronLeft, ChevronRight,
   AlertOctagon, XCircle, Filter
 } from 'lucide-react';
-import { format, addDays, subDays } from 'date-fns';
+import { format, addDays, subDays, isAfter, startOfDay } from 'date-fns';
 import { cn } from '../../lib/utils';
 
 const AttendantDashboard = () => {
@@ -210,8 +210,9 @@ const AttendantDashboard = () => {
               {reservations.map((reservation) => {
                 const statusConfig = getStatusConfig(reservation.status, reservation.no_show_reported);
                 const StatusIcon = statusConfig.icon;
-                const canConfirm = reservation.status === 'pending';
-                const canReportNoShow = ['pending', 'confirmed'].includes(reservation.status) && !reservation.no_show_reported;
+                const isFutureDate = isAfter(startOfDay(selectedDate), startOfDay(new Date()));
+                const canConfirm = reservation.status === 'pending' && !isFutureDate;
+                const canReportNoShow = ['pending', 'confirmed'].includes(reservation.status) && !reservation.no_show_reported && !isFutureDate;
                 
                 return (
                   <Card key={reservation.id} className={cn("overflow-hidden transition-all", canConfirm && "ring-2 ring-yellow-300")} data-testid={`reservation-${reservation.id}`}>
