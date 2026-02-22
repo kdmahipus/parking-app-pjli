@@ -54,8 +54,8 @@ code, .mono {
     --secondary-foreground: 204 78% 14%;
     --muted: 0 0% 95%;
     --muted-foreground: 204 10% 45%;
-    --accent: 357 81% 60%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 204 20% 94%;
+    --accent-foreground: 204 78% 14%;
     --destructive: 357 81% 60%;
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 90%;
