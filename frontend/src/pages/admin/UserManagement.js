@@ -164,7 +164,8 @@ const UserManagement = () => {
     setFormData({
       email: '', password: 'Changeme1', first_name: '', last_name: '',
       company: 'Cebuana Lhuillier', role: 'user',
-      assigned_buildings: [], main_building: null, tags: []
+      assigned_buildings: [], main_building: null, tags: [],
+      default_start_time: '', default_end_time: ''
     });
   };
 
