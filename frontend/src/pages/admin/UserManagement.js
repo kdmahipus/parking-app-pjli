@@ -197,13 +197,69 @@ const UserManagement = () => {
     } catch { toast.error('Failed to download template'); }
   };
 
+  // Build lookup maps
+  const getUserZone = (userId) => zones.find(z => (z.user_ids || []).includes(userId));
+  const getBuildingName = (bid) => buildings.find(b => b.id === bid)?.name || 'Unknown';
+  const companies = [...new Set(users.map(u => u.company).filter(Boolean))].sort();
+
   const filteredUsers = users.filter(user => {
-    const matchesSearch = user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch = !searchTerm || user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.last_name.toLowerCase().includes(searchTerm.toLowerCase());
+      user.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (user.company || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesRole = roleFilter === 'all' || user.role === roleFilter;
-    return matchesSearch && matchesRole;
+    const matchesCompany = companyFilter === 'all' || user.company === companyFilter;
+    const matchesZone = zoneFilter === 'all' ||
+      (zoneFilter === 'none' && !getUserZone(user.id)) ||
+      (getUserZone(user.id)?.id === zoneFilter);
+    const matchesBuilding = buildingFilter === 'all' ||
+      (buildingFilter === 'none' && !user.main_building) ||
+      user.main_building === buildingFilter;
+    return matchesSearch && matchesRole && matchesCompany && matchesZone && matchesBuilding;
   });
+
+  // Selection helpers
+  const toggleSelectUser = (userId) => {
+    setSelectedUserIds(prev => {
+      const next = new Set(prev);
+      if (next.has(userId)) next.delete(userId); else next.add(userId);
+      return next;
+    });
+  };
+  const toggleSelectAll = () => {
+    if (selectedUserIds.size === paginatedUsers.length) {
+      setSelectedUserIds(new Set());
+    } else {
+      setSelectedUserIds(new Set(paginatedUsers.map(u => u.id)));
+    }
+  };
+  const selectAllFiltered = () => setSelectedUserIds(new Set(filteredUsers.map(u => u.id)));
+
+  // Bulk actions
+  const handleBulkSetBuilding = async () => {
+    if (selectedUserIds.size === 0) return;
+    setSubmitting(true);
+    try {
+      const res = await usersAPI.bulkSetBuilding([...selectedUserIds], bulkBuilding || null);
+      toast.success(res.data.message);
+      setBulkBuildingDialogOpen(false);
+      setSelectedUserIds(new Set());
+      fetchData();
+    } catch (error) { toast.error(error.response?.data?.detail || 'Failed'); }
+    finally { setSubmitting(false); }
+  };
+  const handleBulkAssignZone = async () => {
+    if (selectedUserIds.size === 0 || !bulkZone) return;
+    setSubmitting(true);
+    try {
+      const res = await usersAPI.bulkAssignZone([...selectedUserIds], bulkZone);
+      toast.success(res.data.message);
+      setBulkZoneDialogOpen(false);
+      setSelectedUserIds(new Set());
+      fetchData();
+    } catch (error) { toast.error(error.response?.data?.detail || 'Failed'); }
+    finally { setSubmitting(false); }
+  };
 
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
