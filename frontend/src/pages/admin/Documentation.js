@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { docsAPI } from '../../services/api';
-import { FileText, Download, FileIcon, Loader2 } from 'lucide-react';
+import { FileText, Download, FileIcon, Loader2, Archive } from 'lucide-react';
 
 const DOC_META = {
   '01_Business_Requirements': { label: 'Business Requirements', section: 'Requirements' },
