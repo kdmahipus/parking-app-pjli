@@ -50,7 +50,7 @@ const ParkingConfig = () => {
         no_show_release_enabled: response.data.no_show_release_enabled || false,
         no_show_release_minutes: response.data.no_show_release_minutes || 30
       });
-    } catch { console.error('Failed to fetch config'); }
+    } catch { /* Config fetch failed - uses defaults */ }
   };
 
   const handleSave = async () => {

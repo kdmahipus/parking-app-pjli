@@ -72,8 +72,8 @@ const Reports = () => {
         end_date: format(filters.end_date, 'yyyy-MM-dd')
       });
       setStats(response.data);
-    } catch (error) {
-      console.error('Failed to fetch stats:', error);
+    } catch {
+      toast.error('Failed to load report stats');
     }
   };
 
@@ -83,8 +83,8 @@ const Reports = () => {
         building_id: filters.building_id || undefined
       });
       setReservations(response.data);
-    } catch (error) {
-      console.error('Failed to fetch reservations:', error);
+    } catch {
+      // Reservations fetch failed silently
     }
   };
 
@@ -92,8 +92,8 @@ const Reports = () => {
     try {
       const response = await reportsAPI.getInsightsHistory(20);
       setInsightHistory(response.data);
-    } catch (error) {
-      console.error('Failed to fetch insight history:', error);
+    } catch {
+      // Insight history fetch failed silently
     }
   };
 

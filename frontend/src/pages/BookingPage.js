@@ -153,8 +153,8 @@ const BookingPage = () => {
       const dateStr = format(selectedDates[0], 'yyyy-MM-dd');
       const response = await slotsAPI.getAvailable(selectedBuilding, dateStr, selectedFloor || undefined);
       setSlots(response.data);
-    } catch (error) {
-      console.error('Failed to fetch slots:', error);
+    } catch {
+      // Slots fetch failed silently - UI shows no available slots
     }
   };
 
@@ -168,8 +168,8 @@ const BookingPage = () => {
       const userEnd = freshUser?.default_end_time || user?.default_end_time;
       if (!userStart && response.data.default_start_time) setStartTime(response.data.default_start_time);
       if (!userEnd && response.data.default_end_time) setEndTime(response.data.default_end_time);
-    } catch (error) {
-      console.error('Failed to fetch config:', error);
+    } catch {
+      // Config fetch failed - uses default times
     }
   };
 
