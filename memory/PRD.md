@@ -35,6 +35,11 @@ All 16 documents in `/docs/`:
 6. User Guides (End User, Admin, Attendant)
 7. Deployment Guide (AWS)
 
+### Compiled Output (Word + PDF)
+All documents compiled to `/docs/output/` (14 DOCX + 14 PDF = 28 files).
+Accessible via Admin Panel > Documentation page with download buttons.
+Backend endpoints: `GET /api/docs/list`, `GET /api/docs/download/{filename}`
+
 ## Bug Fix: config.py int→float (Feb 22, 2026)
 - `JWT_EXPIRATION_HOURS=0.5` was parsed with `int()` causing backend crash. Changed to `float()`.
 
