@@ -137,6 +137,7 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - Fixed dropdown hover visibility: Added CSS rules for `[data-highlighted]` and `:hover` on Radix Select/Dropdown items
 - Changed accent color from brand red to neutral blue-gray for proper dropdown highlighting
 - Made logos clickable: Admins → `/admin`, Users → `/dashboard`, Attendants → `/attendant` (all 6 pages updated)
+- Fixed intermittent "Failed to load data" errors: Added auto-retry (1 retry with 800ms delay) to all data-fetching functions across 7 pages + AuthContext. Suppressed toast for 401 errors (handled by interceptor redirect).
 
 ## Prioritized Backlog
 
