@@ -78,9 +78,42 @@ export default function Documentation() {
 
   return (
     <div className="space-y-6" data-testid="documentation-page">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-800" data-testid="docs-title">Documentation</h1>
-        <p className="text-sm text-slate-500 mt-1">Download system documentation in Word or PDF format.</p>
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800" data-testid="docs-title">Documentation</h1>
+          <p className="text-sm text-slate-500 mt-1">Download system documentation in Word or PDF format.</p>
+        </div>
+        {files.length > 0 && (
+          <div className="flex flex-wrap gap-2" data-testid="bulk-download-buttons">
+            <button
+              onClick={() => handleDownloadZip('pdf')}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors"
+              data-testid="download-all-pdf"
+            >
+              <Archive className="w-3.5 h-3.5" />
+              All PDF
+              <span className="opacity-70">({Math.round(pdfSize / 1024 * 10) / 10}MB)</span>
+            </button>
+            <button
+              onClick={() => handleDownloadZip('docx')}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+              data-testid="download-all-docx"
+            >
+              <Archive className="w-3.5 h-3.5" />
+              All Word
+              <span className="opacity-70">({Math.round(docxSize / 1024 * 10) / 10}MB)</span>
+            </button>
+            <button
+              onClick={() => handleDownloadZip('all')}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-slate-700 text-white hover:bg-slate-800 transition-colors"
+              data-testid="download-all"
+            >
+              <Archive className="w-3.5 h-3.5" />
+              Download All
+              <span className="opacity-70">({Math.round(totalSize / 1024 * 10) / 10}MB)</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {Object.entries(grouped).map(([section, docs]) => (
