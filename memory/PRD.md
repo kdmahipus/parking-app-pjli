@@ -122,10 +122,21 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - 34/34 API tests passed, 100% frontend/backend verification
 - Zero regressions confirmed by testing agent
 
+### Phase 15 - Feature Enhancements (Feb 20, 2026)
+- AI Insights: Persistence to DB, history view, markdown rendering with react-markdown
+- Configurable Booking Times: Admin can set per-user defaults, users can self-service via Profile page
+- Parking Slot Management: Admin block/unblock slots
+- Status label: "Pending" → "Reserved" globally
+- Dashboard: Building count filtered by user's zone
+- Bug fix: Active reservations no longer show past bookings
+- Security: Removed public register endpoint, auth on uploads, role-check on QR scan
+- Performance: Fixed N+1 query on buildings endpoint
+- Profile page: Created with booking preferences, accessible via header icon and mobile nav
+
 ## Prioritized Backlog
 
 ### P0 - Done
-- All core features, security, deployment, and refactoring complete
+- All core features, security, deployment, refactoring, and user-facing enhancements complete
 
 ### P1 - Enhancements
 - Email notifications (SendGrid/Resend) for no-shows and booking confirmations
@@ -135,3 +146,4 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 ### P2 - Nice-to-have
 - Advanced analytics dashboards
 - Floor layout interactive editor
+- Investigate "unhashable type: 'slice'" error (non-reproducible, low priority)
