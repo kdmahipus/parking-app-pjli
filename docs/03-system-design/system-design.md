@@ -1,0 +1,245 @@
+# System Design Document
+**Project:** Cebuana Lhuillier Parking Reservation System  
+**Version:** 1.0  
+**Date:** February 22, 2026  
+**Related:** [SRS](../02-system-requirements/SRS.md) | [Architecture Diagrams](diagrams/architecture.md) | [ERD](diagrams/erd.md) | [Sequences](diagrams/sequences.md) | [Compliance](compliance-matrix.md)
+
+---
+
+## 1. Technology Stack
+
+| Layer | Technology | Version | Purpose |
+|-------|-----------|---------|---------|
+| Frontend | React | 19.0 | SPA framework |
+| UI Components | shadcn/ui (Radix) | Latest | Accessible component library |
+| Styling | TailwindCSS | 3.x | Utility-first CSS |
+| Charts | Recharts | 3.6 | Dashboard visualizations |
+| Routing | React Router | 7.5 | Client-side navigation |
+| HTTP Client | Axios | 1.8 | API communication |
+| Backend | FastAPI | 0.110 | Async Python API framework |
+| ORM/Driver | Motor | 3.x | Async MongoDB driver |
+| Auth | PyJWT + bcrypt | Latest | Token generation + password hashing |
+| Database | MongoDB | 7.x | Document database |
+| AI | Emergent LLM SDK | 0.1 | AI insights generation |
+| QR | qrcode + Pillow | Latest | QR code generation |
+
+---
+
+## 2. High-Level Architecture
+
+See [Architecture Diagrams](diagrams/architecture.md) for visual representation.
+
+### 2.1 Component Architecture
+
+```
+[Browser/Mobile] → [Kubernetes Ingress / ALB]
+                        │
+                ┌───────┴───────┐
+                │ /api/* → :8001 │  (Backend - FastAPI)
+                │ /*     → :3000 │  (Frontend - React)
+                └───────┬───────┘
+                        │
+                  [MongoDB :27017]
+```
+
+### 2.2 Module Structure
+
+**Backend (Python/FastAPI):**
+```
+backend/
+├── server.py          # App orchestrator (middleware, startup, routes)
+├── config.py          # Environment config + logging
+├── database.py        # MongoDB connection (Motor, pooling)
+├── auth/
+│   └── security.py    # JWT, bcrypt, role guards
+├── models/            # Pydantic request/response models
+│   ├── __init__.py    # Central exports
+│   ├── enums.py       # UserRole, ReservationStatus
+│   ├── user.py        # User, BulkSetBuilding, BulkAssignZone
+│   ├── building.py    # Building, Floor, Slot models
+│   ├── reservation.py # Reservation models
+│   ├── zone.py        # Zone models
+│   ├── config.py      # ParkingConfig models
+│   └── site_content.py
+├── routes/            # API endpoint handlers
+│   ├── auth.py        # Login, logout, password, preferences
+│   ├── users.py       # CRUD, bulk upload, bulk actions
+│   ├── buildings.py   # Buildings, floors, slots, uploads
+│   ├── reservations.py # Booking, cancel, confirm, QR
+│   ├── zones.py       # Zone CRUD
+│   ├── attendant.py   # Daily reservations, no-show
+│   ├── reports.py     # Stats, AI insights
+│   ├── notifications.py
+│   ├── parking_config.py
+│   ├── site_content.py
+│   └── templates.py   # CSV template downloads
+├── services/
+│   ├── background.py  # Auto no-show marking task
+│   └── notifications.py # Notification creation service
+└── utils/
+    └── utils.py       # QR generation utility
+```
+
+**Frontend (React):**
+```
+frontend/src/
+├── App.js             # Routes, ProtectedRoute, layout
+├── context/
+│   └── AuthContext.js  # Auth state, login/logout, session
+├── services/
+│   └── api.js         # Axios instance, all API methods
+├── components/
+│   ├── ui/            # shadcn/ui components
+│   └── NotificationBell.js
+├── pages/
+│   ├── LoginPage.js
+│   ├── UserDashboard.js
+│   ├── BookingPage.js
+│   ├── VehiclesPage.js
+│   ├── ReservationsPage.js
+│   ├── ProfilePage.js
+│   ├── admin/
+│   │   ├── AdminLayout.js
+│   │   ├── AdminDashboard.jsx
+│   │   ├── UserManagement.js
+│   │   ├── BuildingManagement.jsx
+│   │   ├── ZoneManagement.js
+│   │   ├── ParkingConfig.js
+│   │   ├── Reports.js
+│   │   ├── AttendantManagement.js
+│   │   └── Settings.js
+│   └── attendant/
+│       └── AttendantDashboard.js
+└── lib/
+    └── utils.js       # cn() helper
+```
+
+---
+
+## 3. Data Architecture
+
+See [ERD](diagrams/erd.md) for entity-relationship diagram.
+
+### 3.1 Collections Summary
+
+| Collection | Records | Key Fields | Indexes |
+|-----------|---------|------------|---------|
+| users | 38 | id, email, password, role, main_building, tags, company | id (unique), email (unique) |
+| sessions | 108 | id, user_id, fingerprint, revoked | id (unique), user_id |
+| reservations | 45 | id, user_id, slot_id, building_id, date, status, qr_token | id, user_id, building_id, (slot_id+date+status), qr_token |
+| buildings | 6 | id, name, address | id (unique) |
+| floors | 12 | id, label, building_id | id (unique), building_id |
+| parking_slots | 121 | id, label, floor_id, building_id, status | id (unique), floor_id |
+| vehicles | 10 | id, user_id, plate_number, make, model, color | id (unique), user_id |
+| zones | 3 | id, name, building_ids, user_ids | id (unique) |
+| notifications | 10 | id, user_id, title, message, type, read | id (unique), (user_id+created_at) |
+| parking_configs | 3 | id, building_id, release_time, booking_window_days | building_id (unique) |
+| ai_insights | 1 | id, content, generated_by, generated_at | id, generated_at |
+| site_content | 1 | key, heading_line1, description, badges | key (unique) |
+| migrations | 1 | key, ran_at | — |
+
+### 3.2 Data Flow
+
+```
+User Action → React Component → Axios (withCredentials) 
+    → K8s Ingress (/api prefix) → FastAPI Router 
+    → Auth Middleware (JWT + Session + Fingerprint) 
+    → Route Handler → Motor (async) → MongoDB
+    → Pydantic Response Model → JSON → React State → UI Update
+```
+
+---
+
+## 4. Integration Architecture
+
+| Integration | Type | Purpose | Authentication |
+|-------------|------|---------|----------------|
+| MongoDB | Database | Primary data store | Connection string (MONGO_URL) |
+| Emergent LLM API | External AI | AI parking insights | API key (EMERGENT_LLM_KEY) |
+| File System | Storage | Floor plan images | Local disk (`/uploads/`) |
+
+### 4.1 External API Integration
+
+**AI Insights (Emergent LLM):**
+```
+Admin triggers → POST /api/reports/ai-insights
+    → Build prompt with parking stats
+    → emergentintegrations.llm.chat.LlmChat("gpt-4o-mini")
+    → Stream response → Save to ai_insights collection
+    → Return markdown to frontend
+```
+
+---
+
+## 5. Security Architecture
+
+### 5.1 Authentication Flow
+
+1. User submits credentials → `POST /api/auth/login`
+2. Backend validates password (bcrypt) → creates JWT token (30min expiry)
+3. JWT stored in HttpOnly secure cookie (not accessible via JS)
+4. Session record created in DB with device fingerprint (User-Agent hash)
+5. Every subsequent request: cookie sent automatically → JWT validated → session checked in DB → fingerprint verified
+6. On failure: 401 response → frontend redirects to login
+
+### 5.2 Authorization Model
+
+| Guard | Implementation | Routes |
+|-------|---------------|--------|
+| `get_current_user` | JWT + session + fingerprint validation | All authenticated routes |
+| `require_admin` | `get_current_user` + `role == 'admin'` check | User CRUD, reports, config, site content |
+| `require_attendant` | `get_current_user` + `role in ['attendant', 'admin']` | Daily reservations, no-show, QR scan |
+
+### 5.3 Security Headers
+
+| Header | Value |
+|--------|-------|
+| Strict-Transport-Security | max-age=31536000; includeSubDomains |
+| Content-Security-Policy | default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; ... |
+| Permissions-Policy | camera=(), microphone=(), geolocation=() |
+| X-Content-Type-Options | nosniff |
+| X-Frame-Options | DENY |
+| X-XSS-Protection | 1; mode=block |
+| Referrer-Policy | strict-origin-when-cross-origin |
+
+---
+
+## 6. Business Architecture
+
+### 6.1 Process Map
+
+```
+EMPLOYEE ONBOARDING:
+  Admin bulk uploads CSV → Users created → Zone assigned → Main building set
+  → Employee receives credentials → First login → Change password → Ready to book
+
+DAILY BOOKING FLOW:
+  Employee opens app → Dashboard → "Book Now" → Select building/floor/date/slot
+  → Confirm → QR code generated → Notification sent
+
+PARKING OPERATIONS:
+  Attendant opens daily view → Sees reservations → Car arrives → Scans QR / Confirms
+  → No-show after cutoff → Reports no-show → User notified → Slot released
+
+REPORTING:
+  Admin opens Reports → Views stats/charts → Filters by date/building
+  → Generates AI insight → Saves for history → Shares with management
+```
+
+---
+
+## 7. Diagrams Index
+
+| Diagram | Type | Location |
+|---------|------|----------|
+| Component Architecture | UML Component | [architecture.md](diagrams/architecture.md) |
+| Deployment Architecture | UML Deployment | [architecture.md](diagrams/architecture.md) |
+| Entity Relationship | ERD | [erd.md](diagrams/erd.md) |
+| Login Sequence | UML Sequence | [sequences.md](diagrams/sequences.md) |
+| Booking Sequence | UML Sequence | [sequences.md](diagrams/sequences.md) |
+| No-Show Sequence | UML Sequence | [sequences.md](diagrams/sequences.md) |
+| Compliance Matrix | Traceability | [compliance-matrix.md](compliance-matrix.md) |
+
+---
+
+*Previous: [SRS](../02-system-requirements/SRS.md) | Next: [Architecture Diagrams](diagrams/architecture.md)*
