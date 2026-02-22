@@ -273,8 +273,6 @@ const UserManagement = () => {
     }
   };
 
-  const getBuildingName = (id) => buildings.find(b => b.id === id)?.name || '-';
-
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
