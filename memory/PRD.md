@@ -138,6 +138,7 @@ Build a Parking Reservation App for a corporate group (Cebuana Lhuillier) with t
 - Changed accent color from brand red to neutral blue-gray for proper dropdown highlighting
 - Made logos clickable: Admins → `/admin`, Users → `/dashboard`, Attendants → `/attendant` (all 6 pages updated)
 - Fixed intermittent "Failed to load data" errors: Added auto-retry (1 retry with 800ms delay) to all data-fetching functions across 7 pages + AuthContext. Suppressed toast for 401 errors (handled by interceptor redirect).
+- Code Scan & Performance: Created 22 MongoDB indexes across 12 collections, added auto-index creation on server startup. Full report at `/app/CODE_SCAN_REPORT.md`.
 
 ## Prioritized Backlog
 
