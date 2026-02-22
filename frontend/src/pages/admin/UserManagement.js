@@ -299,7 +299,7 @@ const UserManagement = () => {
             <DialogContent>
               <DialogHeader><DialogTitle>Bulk Upload Users</DialogTitle></DialogHeader>
               <div className="space-y-4 mt-4">
-                <p className="text-xs text-gray-500">Upload a CSV or Excel file with columns: email, first_name, last_name, company, role.</p>
+                <p className="text-xs text-gray-500">Upload CSV/Excel with columns: <span className="font-medium">email, first_name, last_name, company, role</span>. Optional: <span className="font-medium">main_building</span> (building name), <span className="font-medium">zone</span> (zone name).</p>
                 <div className="border-2 border-dashed border-gray-200 rounded-lg p-6 text-center">
                   <FileSpreadsheet className="w-12 h-12 mx-auto text-gray-400 mb-3" />
                   <p className="text-sm text-gray-500 mb-2">Upload CSV or Excel file</p>
