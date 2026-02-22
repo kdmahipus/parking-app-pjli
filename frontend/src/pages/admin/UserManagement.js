@@ -712,6 +712,51 @@ const UserManagement = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Bulk Set Main Building Dialog */}
+      <Dialog open={bulkBuildingDialogOpen} onOpenChange={setBulkBuildingDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Set Main Building</DialogTitle></DialogHeader>
+          <div className="space-y-4 mt-2">
+            <p className="text-sm text-gray-500">Set main building for <strong>{selectedUserIds.size} selected user{selectedUserIds.size > 1 ? 's' : ''}</strong></p>
+            <Select value={bulkBuilding || 'none'} onValueChange={setBulkBuilding}>
+              <SelectTrigger data-testid="bulk-building-select"><SelectValue placeholder="Select building" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">-- Remove Main Building --</SelectItem>
+                {buildings.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <div className="flex gap-3">
+              <Button variant="outline" className="flex-1" onClick={() => setBulkBuildingDialogOpen(false)}>Cancel</Button>
+              <Button className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" onClick={handleBulkSetBuilding} disabled={submitting} data-testid="confirm-bulk-building-btn">
+                {submitting ? 'Updating...' : 'Apply'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Assign Zone Dialog */}
+      <Dialog open={bulkZoneDialogOpen} onOpenChange={setBulkZoneDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Assign to Zone</DialogTitle></DialogHeader>
+          <div className="space-y-4 mt-2">
+            <p className="text-sm text-gray-500">Add <strong>{selectedUserIds.size} selected user{selectedUserIds.size > 1 ? 's' : ''}</strong> to a zone</p>
+            <Select value={bulkZone} onValueChange={setBulkZone}>
+              <SelectTrigger data-testid="bulk-zone-select"><SelectValue placeholder="Select zone" /></SelectTrigger>
+              <SelectContent>
+                {zones.map(z => <SelectItem key={z.id} value={z.id}>{z.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <div className="flex gap-3">
+              <Button variant="outline" className="flex-1" onClick={() => setBulkZoneDialogOpen(false)}>Cancel</Button>
+              <Button className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" onClick={handleBulkAssignZone} disabled={submitting || !bulkZone} data-testid="confirm-bulk-zone-btn">
+                {submitting ? 'Assigning...' : 'Assign'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
