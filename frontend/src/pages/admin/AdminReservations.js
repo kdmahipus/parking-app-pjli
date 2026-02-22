@@ -170,7 +170,7 @@ const AdminReservations = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
+                <SelectItem value="pending">Reserved</SelectItem>
                 <SelectItem value="confirmed">Confirmed</SelectItem>
                 <SelectItem value="completed">Completed</SelectItem>
                 <SelectItem value="no_show">No Show</SelectItem>
@@ -245,7 +245,7 @@ const AdminReservations = () => {
                         <TableCell>
                           <Badge className={statusConfig.color}>
                             <StatusIcon className="w-3 h-3 mr-1" />
-                            {res.status === 'no_show' ? 'No Show' : res.status}
+                            {res.status === 'no_show' ? 'No Show' : res.status === 'pending' ? 'Reserved' : res.status}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
