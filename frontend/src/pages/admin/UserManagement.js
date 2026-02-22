@@ -118,7 +118,8 @@ const UserManagement = () => {
     setFormData({
       email: user.email, password: '', first_name: user.first_name, last_name: user.last_name,
       company: user.company || '', role: user.role,
-      assigned_buildings: user.assigned_buildings || [], main_building: user.main_building || null, tags: user.tags || []
+      assigned_buildings: user.assigned_buildings || [], main_building: user.main_building || null, tags: user.tags || [],
+      default_start_time: user.default_start_time || '', default_end_time: user.default_end_time || ''
     });
     setDialogOpen(true);
   };
