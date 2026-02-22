@@ -83,7 +83,7 @@ const BookingPage = () => {
     }
   }, [selectedBuilding, selectedDates, selectedFloor]);
 
-  const fetchInitialData = async () => {
+  const fetchInitialData = async (retryCount = 0) => {
     try {
       const [buildingsRes, vehiclesRes, zoneBuildingsRes, meRes] = await Promise.all([
         buildingsAPI.getAll(),
@@ -134,7 +134,13 @@ const BookingPage = () => {
         }
       }
     } catch (error) {
-      toast.error('Failed to load data');
+      if (retryCount < 1 && error?.response?.status !== 403) {
+        await new Promise(r => setTimeout(r, 800));
+        return fetchInitialData(retryCount + 1);
+      }
+      if (error?.response?.status !== 401) {
+        toast.error('Failed to load data');
+      }
     } finally {
       setLoading(false);
     }
