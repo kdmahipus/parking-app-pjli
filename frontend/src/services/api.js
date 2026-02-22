@@ -140,6 +140,7 @@ export const templatesAPI = {
 export const docsAPI = {
   list: () => api.get('/docs/list'),
   downloadUrl: (filename) => `${API_URL}/api/docs/download/${filename}`,
+  downloadZipUrl: (format) => `${API_URL}/api/docs/download-zip?format=${format}`,
 };
 
 // Site Content API
