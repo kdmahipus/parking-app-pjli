@@ -97,7 +97,7 @@ const AttendantDashboard = () => {
     if (noShow || status === 'no_show') return { color: 'bg-red-100 text-red-800 border-red-200', icon: XCircle, label: 'No Show' };
     switch (status) {
       case 'confirmed': return { color: 'bg-green-100 text-green-800 border-green-200', icon: CheckCircle2, label: 'Confirmed' };
-      case 'pending': return { color: 'bg-yellow-100 text-yellow-800 border-yellow-200', icon: Clock, label: 'Pending' };
+      case 'pending': return { color: 'bg-yellow-100 text-yellow-800 border-yellow-200', icon: Clock, label: 'Reserved' };
       case 'cancelled': return { color: 'bg-gray-100 text-gray-500 border-gray-200', icon: XCircle, label: 'Cancelled' };
       default: return { color: 'bg-gray-100 text-gray-800 border-gray-200', icon: Clock, label: status };
     }
