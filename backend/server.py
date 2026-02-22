@@ -8,8 +8,12 @@ from starlette.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
 
+import os
+
 from database import db, client
 from config import limiter
+
+CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "*")
 from auth.security import hash_password
 from services.background import auto_mark_no_shows
 from routes import (
