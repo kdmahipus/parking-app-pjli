@@ -1,17 +1,74 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { authAPI } from '../services/api';
 import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { 
-  User, Mail, Building2, Shield, LogOut, Home, Plus, Calendar, Car
-} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
 import { Badge } from '../components/ui/badge';
+import { toast } from 'sonner';
+import {
+  User, Building2, Shield, LogOut, Home, Plus, Calendar, Car,
+  Clock, Save, RotateCcw
+} from 'lucide-react';
 
 const ProfilePage = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setStartTime(user.default_start_time || '');
+      setEndTime(user.default_end_time || '');
+    }
+  }, [user]);
+
+  useEffect(() => {
+    const origStart = user?.default_start_time || '';
+    const origEnd = user?.default_end_time || '';
+    setHasChanges(startTime !== origStart || endTime !== origEnd);
+  }, [startTime, endTime, user]);
+
+  const handleSavePreferences = async () => {
+    if (startTime && endTime && startTime >= endTime) {
+      toast.error('End time must be after start time');
+      return;
+    }
+    setSaving(true);
+    try {
+      await authAPI.updateBookingPreferences(startTime, endTime);
+      if (refreshUser) await refreshUser();
+      toast.success('Booking preferences saved');
+      setHasChanges(false);
+    } catch (error) {
+      toast.error('Failed to save preferences');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleResetPreferences = async () => {
+    setSaving(true);
+    try {
+      await authAPI.updateBookingPreferences('', '');
+      setStartTime('');
+      setEndTime('');
+      if (refreshUser) await refreshUser();
+      toast.success('Reset to building defaults');
+      setHasChanges(false);
+    } catch (error) {
+      toast.error('Failed to reset preferences');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleLogout = () => {
     logout();
@@ -31,9 +88,9 @@ const ProfilePage = () => {
       {/* Header */}
       <header className="bg-[#08263e] text-white px-4 py-3 md:px-8">
         <div className="max-w-6xl mx-auto flex items-center gap-4">
-          <img 
-            src="/cl-logo.png" 
-            alt="Cebuana Lhuillier" 
+          <img
+            src="/cl-logo.png"
+            alt="Cebuana Lhuillier"
             className="h-8 w-auto brightness-0 invert"
           />
           <div className="hidden md:block">
@@ -58,33 +115,99 @@ const ProfilePage = () => {
                   {user?.first_name} {user?.last_name}
                 </CardTitle>
                 <Badge className={getRoleBadgeColor(user?.role)}>
-                  {user?.role === 'admin' ? 'Administrator' : 
+                  {user?.role === 'admin' ? 'Administrator' :
                    user?.role === 'attendant' ? 'Parking Attendant' : 'Employee'}
                 </Badge>
               </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            {user?.email && (
-              <div className="flex items-center gap-3 text-gray-600">
-                <Mail className="w-5 h-5 text-gray-400" />
-                <span>{user.email}</span>
-              </div>
-            )}
-            
             {user?.company && (
               <div className="flex items-center gap-3 text-gray-600">
                 <Building2 className="w-5 h-5 text-gray-400" />
                 <span>{user.company}</span>
               </div>
             )}
-            
             <div className="flex items-center gap-3 text-gray-600">
               <Shield className="w-5 h-5 text-gray-400" />
               <span>Role: {user?.role}</span>
             </div>
           </CardContent>
         </Card>
+
+        {/* Booking Preferences */}
+        {user?.role === 'user' && (
+          <Card data-testid="booking-preferences-card">
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                <Clock className="w-5 h-5 text-[#08263e]" />
+                <div>
+                  <CardTitle className="text-lg">Booking Preferences</CardTitle>
+                  <CardDescription>Set your default parking hours. These will auto-fill when you make a reservation.</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="start-time" className="text-sm font-medium">Start Time</Label>
+                  <Input
+                    id="start-time"
+                    type="time"
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    className="font-mono"
+                    data-testid="pref-start-time"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="end-time" className="text-sm font-medium">End Time</Label>
+                  <Input
+                    id="end-time"
+                    type="time"
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    className="font-mono"
+                    data-testid="pref-end-time"
+                  />
+                </div>
+              </div>
+
+              {!startTime && !endTime && (
+                <p className="text-xs text-gray-400">Using building defaults. Set your own hours to override.</p>
+              )}
+              {startTime && endTime && (
+                <div className="flex items-center gap-2 text-sm text-[#08263e] bg-[#08263e]/5 px-3 py-2 rounded-lg">
+                  <Clock className="w-4 h-4" />
+                  <span>Your bookings will default to <strong>{startTime}</strong> - <strong>{endTime}</strong></span>
+                </div>
+              )}
+
+              <div className="flex gap-2 pt-1">
+                <Button
+                  onClick={handleSavePreferences}
+                  disabled={saving || !hasChanges}
+                  className="bg-[#08263e] hover:bg-[#051a2d] text-white"
+                  data-testid="save-preferences-btn"
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  {saving ? 'Saving...' : 'Save Preferences'}
+                </Button>
+                {(startTime || endTime) && (
+                  <Button
+                    variant="outline"
+                    onClick={handleResetPreferences}
+                    disabled={saving}
+                    data-testid="reset-preferences-btn"
+                  >
+                    <RotateCcw className="w-4 h-4 mr-2" />
+                    Reset to Defaults
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Quick Actions */}
         <Card>
@@ -93,41 +216,22 @@ const ProfilePage = () => {
           </CardHeader>
           <CardContent className="space-y-2">
             {user?.role === 'admin' && (
-              <Button 
-                variant="outline" 
-                className="w-full justify-start"
-                onClick={() => navigate('/admin')}
-              >
+              <Button variant="outline" className="w-full justify-start" onClick={() => navigate('/admin')}>
                 <Shield className="w-4 h-4 mr-2" />
                 Go to Admin Dashboard
               </Button>
             )}
-            
             {user?.role === 'attendant' && (
-              <Button 
-                variant="outline" 
-                className="w-full justify-start"
-                onClick={() => navigate('/attendant')}
-              >
+              <Button variant="outline" className="w-full justify-start" onClick={() => navigate('/attendant')}>
                 <Shield className="w-4 h-4 mr-2" />
                 Go to Attendant Dashboard
               </Button>
             )}
-            
-            <Button 
-              variant="outline" 
-              className="w-full justify-start"
-              onClick={() => navigate('/vehicles')}
-            >
+            <Button variant="outline" className="w-full justify-start" onClick={() => navigate('/vehicles')}>
               <Car className="w-4 h-4 mr-2" />
               Manage My Vehicles
             </Button>
-            
-            <Button 
-              variant="outline" 
-              className="w-full justify-start"
-              onClick={() => navigate('/reservations')}
-            >
+            <Button variant="outline" className="w-full justify-start" onClick={() => navigate('/reservations')}>
               <Calendar className="w-4 h-4 mr-2" />
               View My Reservations
             </Button>
@@ -135,8 +239,8 @@ const ProfilePage = () => {
         </Card>
 
         {/* Logout */}
-        <Button 
-          variant="outline" 
+        <Button
+          variant="outline"
           className="w-full text-red-500 hover:text-red-700 hover:bg-red-50"
           onClick={handleLogout}
           data-testid="profile-logout-btn"
