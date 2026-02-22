@@ -58,7 +58,7 @@ const VehiclesPage = () => {
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button variant="ghost" className="text-white hover:bg-white/20 p-2" onClick={() => navigate('/dashboard')}><ArrowLeft className="w-5 h-5" /></Button>
-            <img src="/cl-logo.png" alt="Cebuana Lhuillier" className="h-8 w-auto brightness-0 invert" />
+            <Link to="/dashboard"><img src="/cl-logo.png" alt="Cebuana Lhuillier" className="h-8 w-auto brightness-0 invert cursor-pointer" /></Link>
             <div className="hidden md:block"><p className="text-xs text-white/70">My Vehicles</p></div>
           </div>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
