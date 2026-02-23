@@ -15,7 +15,7 @@ from config import limiter
 
 CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "*")
 from auth.security import hash_password
-from services.background import auto_mark_no_shows
+from services.background import auto_mark_no_shows, check_waitlist_expiry
 from routes import (
     auth as auth_routes,
     users as user_routes,
@@ -97,6 +97,7 @@ async def add_security_headers(request: Request, call_next):
 @app.on_event("startup")
 async def start_background_tasks():
     asyncio.create_task(auto_mark_no_shows())
+    asyncio.create_task(check_waitlist_expiry())
     # Ensure database indexes
     try:
         await db.users.create_index("id", unique=True)
