@@ -376,6 +376,11 @@ async def get_available_slots(
     # Build hourly timeline (0 to 23 = full 24 hours)
     hours = list(range(0, 24))
 
+    def time_str_to_minutes(t):
+        """Convert 'H:MM' or 'HH:MM' to minutes since midnight."""
+        parts = t.split(":")
+        return int(parts[0]) * 60 + int(parts[1])
+
     result = []
     for slot in slots:
         slot_data = ParkingSlotResponse(**slot)
@@ -385,18 +390,21 @@ async def get_available_slots(
         timeline = []
         booked_hours = 0
         for hour in hours:
-            hour_str = f"{hour:02d}:00"
-            next_hour_str = f"{hour + 1:02d}:00"
+            hour_start_min = hour * 60  # e.g., 9*60 = 540
+            hour_end_min = (hour + 1) * 60  # e.g., 10*60 = 600
             is_booked = False
             for res in slot_reservations:
-                if res["start_time"] <= hour_str and res["end_time"] > hour_str:
+                res_start = time_str_to_minutes(res.get("start_time", "0:00"))
+                res_end = time_str_to_minutes(res.get("end_time", "0:00"))
+                # Overlap check: hour block [hour_start, hour_end) overlaps with reservation [res_start, res_end)
+                if hour_start_min < res_end and hour_end_min > res_start:
                     is_booked = True
                     break
             if is_booked:
                 booked_hours += 1
             timeline.append({
                 "hour": hour,
-                "time": hour_str,
+                "time": f"{hour:02d}:00",
                 "booked": is_booked,
             })
 
