@@ -48,7 +48,11 @@ Build a comprehensive Parking Reservation App for a corporate group (Cebuana Lhu
 - **Background Expiry Task**: Auto-expires waitlist notifications after the configured window and notifies the next user.
 - **Enhanced NotificationBell**: Waitlist notifications show with animated pulse icon and "Book Now" button.
 
-## Prioritized Backlog
+### Phase 4.1: No-Show Auto-Release Logic Fix (Completed - Feb 23, 2026)
+- Changed auto-release timing from "X min after end_time" to "X min after tagged as no-show"
+- Added `no_show_at` timestamp field to reservations
+- Displayed no-show timestamp on user and admin reservation views
+- Updated admin ParkingConfig text and example
 
 ### P1 - Upcoming
 - Email notifications for waitlisted users (extend beyond in-app)
