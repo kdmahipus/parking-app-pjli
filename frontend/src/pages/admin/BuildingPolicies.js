@@ -18,6 +18,7 @@ export default function BuildingPolicies() {
   const [registrations, setRegistrations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
+  const [allVehicles, setAllVehicles] = useState([]);
   const [floors, setFloors] = useState([]);
   const [slots, setSlots] = useState([]);
   const [regDialogOpen, setRegDialogOpen] = useState(false);
