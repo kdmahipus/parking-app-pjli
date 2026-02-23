@@ -17,3 +17,8 @@ from .reservation import (
 from .zone import ZoneCreate, ZoneResponse, ZoneUpdate
 from .parking_config import ParkingConfigCreate, ParkingConfigResponse
 from .site_content import SiteContentUpdate
+from .building_policy import (
+    BuildingPolicyCreate, BuildingPolicyResponse, BuildingPolicyUpdate,
+    SlotRegistrationCreate, SlotRegistrationResponse, SlotRegistrationUpdate,
+    BulkSlotRegistrationCreate,
+)
