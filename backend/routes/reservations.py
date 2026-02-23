@@ -96,6 +96,38 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
     if vehicle["user_id"] != current_user["id"] and current_user["role"] != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="Vehicle does not belong to you")
 
+    # --- Dedicated Slot Policy Check ---
+    building_policy = await db.building_policies.find_one(
+        {"building_id": booking_building_id, "enabled": True}, {"_id": 0}
+    )
+    if building_policy and building_policy.get("policy_type") == "dedicated_slot":
+        floor_id = slot["floor_id"]
+        is_open_floor = floor_id in building_policy.get("open_floor_ids", [])
+
+        if building_policy.get("requires_sticker"):
+            has_sticker = bool(current_user.get("parking_sticker_number"))
+            has_slot_reg = await db.slot_registrations.count_documents(
+                {"user_id": current_user["id"], "building_id": booking_building_id, "status": "active"}
+            )
+            if not has_sticker and not has_slot_reg and current_user["role"] != UserRole.ADMIN:
+                raise HTTPException(
+                    status_code=403,
+                    detail="This building requires a parking sticker. You are not registered for parking in this building.",
+                )
+
+        if not is_open_floor:
+            # Strict slot assignment: user must be registered to this specific slot
+            user_reg = await db.slot_registrations.find_one({
+                "slot_id": reservation.slot_id,
+                "user_id": current_user["id"],
+                "status": "active",
+            }, {"_id": 0})
+            if not user_reg and current_user["role"] != UserRole.ADMIN:
+                raise HTTPException(
+                    status_code=403,
+                    detail="You are not registered to this parking slot. Under the dedicated slot policy, you can only book your assigned slot.",
+                )
+
     floor = await db.floors.find_one({"id": slot["floor_id"]}, {"_id": 0})
     building = await db.buildings.find_one({"id": slot["building_id"]}, {"_id": 0})
 
