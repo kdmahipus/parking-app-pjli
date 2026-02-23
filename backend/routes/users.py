@@ -60,6 +60,7 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(requir
         "tags": user_data.tags,
         "default_start_time": user_data.default_start_time,
         "default_end_time": user_data.default_end_time,
+        "parking_sticker_number": user_data.parking_sticker_number,
         "is_blocked": False,
         "must_change_password": True,
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -78,6 +79,7 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(requir
         tags=user_data.tags,
         default_start_time=user_data.default_start_time,
         default_end_time=user_data.default_end_time,
+        parking_sticker_number=user_data.parking_sticker_number,
         must_change_password=True,
         created_at=user_doc["created_at"],
     )
