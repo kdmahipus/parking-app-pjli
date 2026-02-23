@@ -118,6 +118,11 @@ async def start_background_tasks():
         await db.parking_configs.create_index("building_id", unique=True)
         await db.ai_insights.create_index("generated_at")
         await db.site_content.create_index("key", unique=True)
+        await db.building_policies.create_index("building_id", unique=True)
+        await db.slot_registrations.create_index("id", unique=True)
+        await db.slot_registrations.create_index([("slot_id", 1), ("status", 1)])
+        await db.slot_registrations.create_index([("user_id", 1), ("status", 1)])
+        await db.slot_registrations.create_index([("building_id", 1), ("status", 1)])
         logger.info("Database indexes ensured")
     except Exception as e:
         logger.error(f"Index creation error: {e}")
