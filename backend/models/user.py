@@ -14,6 +14,7 @@ class UserBase(BaseModel):
     tags: List[str] = []
     default_start_time: Optional[str] = None
     default_end_time: Optional[str] = None
+    parking_sticker_number: Optional[str] = None
 
 
 class UserCreate(BaseModel):
@@ -28,6 +29,7 @@ class UserCreate(BaseModel):
     tags: List[str] = []
     default_start_time: Optional[str] = None
     default_end_time: Optional[str] = None
+    parking_sticker_number: Optional[str] = None
 
     @field_validator('password')
     @classmethod
