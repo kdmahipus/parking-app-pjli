@@ -30,6 +30,7 @@ from routes import (
     templates as template_routes,
     site_content as site_content_routes,
     building_policies as building_policy_routes,
+    waitlist as waitlist_routes,
 )
 
 logger = logging.getLogger("parking_app")
