@@ -65,14 +65,19 @@ export default function BuildingPolicies() {
   }, [selectedBuilding, buildings]);
 
   useEffect(() => {
-    const fetchUsers = async () => {
+    const fetchUsersAndVehicles = async () => {
       try {
-        const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/users`, { credentials: 'include' });
-        const data = await res.json();
-        setUsers(Array.isArray(data) ? data : []);
+        const [usersRes, vehiclesRes] = await Promise.all([
+          fetch(`${process.env.REACT_APP_BACKEND_URL}/api/users`, { credentials: 'include' }),
+          fetch(`${process.env.REACT_APP_BACKEND_URL}/api/vehicles`, { credentials: 'include' }),
+        ]);
+        const usersData = await usersRes.json();
+        const vehiclesData = await vehiclesRes.json();
+        setUsers(Array.isArray(usersData) ? usersData : []);
+        setAllVehicles(Array.isArray(vehiclesData) ? vehiclesData : []);
       } catch {}
     };
-    fetchUsers();
+    fetchUsersAndVehicles();
   }, []);
 
   const handleTogglePolicy = async () => {
