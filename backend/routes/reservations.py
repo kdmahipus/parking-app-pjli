@@ -149,16 +149,25 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
         except ValueError:
             raise HTTPException(status_code=400, detail=f"Invalid date format: {booking_date}")
 
-        existing_slot_check = await db.reservations.find_one({
+        existing_slot_reservations = await db.reservations.find({
             "slot_id": reservation.slot_id,
             "date": booking_date,
             "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]},
-        })
-        if existing_slot_check:
+        }, {"_id": 0}).to_list(100)
+
+        slot_has_overlap = False
+        for existing_res in existing_slot_reservations:
+            existing_start = time_to_minutes(existing_res["start_time"])
+            existing_end = time_to_minutes(existing_res["end_time"])
+            if new_start < existing_end and new_end > existing_start:
+                slot_has_overlap = True
+                break
+
+        if slot_has_overlap:
             if len(reservation.dates) > 1:
                 continue
             else:
-                raise HTTPException(status_code=400, detail=f"Slot already reserved for {booking_date}")
+                raise HTTPException(status_code=400, detail=f"Slot already reserved for the selected time on {booking_date}")
 
         user_bookings = await db.reservations.find({
             "user_id": current_user["id"],
