@@ -251,6 +251,11 @@ const AdminReservations = () => {
                             <StatusIcon className="w-3 h-3 mr-1" />
                             {res.status === 'no_show' ? 'No Show' : res.status === 'pending' ? 'Reserved' : res.status}
                           </Badge>
+                          {res.status === 'no_show' && res.no_show_at && (
+                            <p className="text-[10px] text-red-500 mt-1" data-testid={`admin-no-show-time-${res.id}`}>
+                              {(() => { try { return format(new Date(res.no_show_at), 'MMM dd, h:mm a'); } catch { return ''; } })()}
+                            </p>
+                          )}
                         </TableCell>
                         <TableCell className="text-right">
                           {canCancel && (
