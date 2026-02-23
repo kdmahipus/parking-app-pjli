@@ -558,7 +558,7 @@ const BookingPage = () => {
                   <CardTitle className="text-lg">
                     {currentBuilding ? `${currentBuilding.name} - Parking Map` : 'Select a Building'}
                   </CardTitle>
-                  <div className="flex items-center gap-4 text-xs">
+                  <div className="flex items-center gap-4 text-xs flex-wrap">
                     <div className="flex items-center gap-1">
                       <div className="w-4 h-4 bg-green-100 border-2 border-green-300 rounded"></div>
                       <span>Available</span>
@@ -571,6 +571,12 @@ const BookingPage = () => {
                       <div className="w-4 h-4 bg-[#08263e]/10 border-2 border-[#08263e] rounded"></div>
                       <span>Selected</span>
                     </div>
+                    {slots.length > 0 && slots[0].is_dedicated_policy && (
+                      <div className="flex items-center gap-1">
+                        <div className="w-4 h-4 bg-indigo-50 border-2 border-indigo-400 rounded"></div>
+                        <span>Your Slot</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </CardHeader>
