@@ -277,14 +277,22 @@ async def cancel_reservation(reservation_id: str, current_user: dict = Depends(g
     if current_user["role"] == UserRole.USER:
         query["user_id"] = current_user["id"]
 
-    result = await db.reservations.find_one_and_update(
-        query,
-        {"$set": {"status": ReservationStatus.CANCELLED}},
-        return_document=True,
-        projection={"_id": 0},
-    )
-    if not result:
+    reservation = await db.reservations.find_one(query, {"_id": 0})
+    if not reservation:
         raise HTTPException(status_code=404, detail="Reservation not found")
+
+    await db.reservations.update_one(
+        {"id": reservation_id},
+        {"$set": {"status": ReservationStatus.CANCELLED}},
+    )
+
+    # Trigger waitlist notification for the building/date
+    from routes.waitlist import notify_next_waitlisted_user
+    try:
+        await notify_next_waitlisted_user(reservation["building_id"], reservation["date"])
+    except Exception:
+        pass  # Don't fail cancellation if waitlist notification fails
+
     return {"message": "Reservation cancelled"}
 
 
