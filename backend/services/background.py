@@ -32,9 +32,10 @@ async def auto_mark_no_shows():
 
             if all_no_shows:
                 ids = [r["id"] for r in all_no_shows]
+                no_show_at = now.isoformat()
                 await db.reservations.update_many(
                     {"id": {"$in": ids}},
-                    {"$set": {"status": ReservationStatus.NO_SHOW, "no_show_reported": True}},
+                    {"$set": {"status": ReservationStatus.NO_SHOW, "no_show_reported": True, "no_show_at": no_show_at}},
                 )
 
                 for res in all_no_shows:
@@ -60,11 +61,19 @@ async def auto_mark_no_shows():
                 config = await db.parking_configs.find_one({"building_id": res.get("building_id")}, {"_id": 0})
                 if config and config.get("no_show_release_enabled"):
                     release_minutes = config.get("no_show_release_minutes", 30)
-                    res_date = res.get("date", today_str)
-                    res_end = res.get("end_time", "23:59")
+                    no_show_at_str = res.get("no_show_at")
+                    if not no_show_at_str:
+                        # Legacy: if no_show_at not set, set it to now and skip this cycle
+                        await db.reservations.update_one(
+                            {"id": res["id"]},
+                            {"$set": {"no_show_at": now.isoformat()}},
+                        )
+                        continue
                     try:
-                        end_dt = datetime.strptime(f"{res_date} {res_end}", "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
-                        if now >= end_dt + timedelta(minutes=release_minutes):
+                        no_show_dt = datetime.fromisoformat(no_show_at_str.replace("Z", "+00:00"))
+                        if no_show_dt.tzinfo is None:
+                            no_show_dt = no_show_dt.replace(tzinfo=timezone.utc)
+                        if now >= no_show_dt + timedelta(minutes=release_minutes):
                             if res.get("slot_id"):
                                 await db.parking_slots.update_one(
                                     {"id": res["slot_id"]},
@@ -74,8 +83,8 @@ async def auto_mark_no_shows():
                                 {"id": res["id"]},
                                 {"$set": {"slot_released": True}},
                             )
-                            logger.info(f"Auto-released slot {res.get('slot_id')} from no-show reservation {res['id']}")
-                    except (KeyError, TypeError):
+                            logger.info(f"Auto-released slot {res.get('slot_id')} from no-show reservation {res['id']} ({release_minutes}min after no-show tag)")
+                    except (ValueError, TypeError):
                         pass
 
         except Exception as e:
