@@ -52,6 +52,7 @@ async def login(request: Request, credentials: UserLogin):
         must_change_password=user.get("must_change_password", False),
         default_start_time=user.get("default_start_time"),
         default_end_time=user.get("default_end_time"),
+        parking_sticker_number=user.get("parking_sticker_number"),
         created_at=user["created_at"],
     )
 
