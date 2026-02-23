@@ -26,6 +26,7 @@ const AdminLayout = ({ children }) => {
     { path: '/admin/buildings', icon: Building2, label: 'Buildings' },
     { path: '/admin/zones', icon: MapPinned, label: 'Zone Management' },
     { path: '/admin/config', icon: Settings, label: 'Parking Config' },
+    { path: '/admin/building-policies', icon: Shield, label: 'Building Policies' },
     { path: '/admin/reports', icon: BarChart3, label: 'Reports & Analytics' },
     { path: '/admin/attendants', icon: UserCog, label: 'Attendants' },
     { path: '/admin/settings', icon: Wrench, label: 'Settings' },
