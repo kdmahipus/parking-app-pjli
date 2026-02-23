@@ -27,7 +27,7 @@ Build a comprehensive Parking Reservation App for a corporate group (Cebuana Lhu
 - Mobile-responsive UI
 
 ### Phase 2: Documentation Suite (Completed - Feb 2026)
-- Generated 9+ markdown documentation files covering business requirements, system design, testing, user guides, deployment
+- Generated 9+ markdown documentation files
 - Mermaid diagram rendering to PNG (via Playwright)
 - DOCX and PDF conversion pipeline
 - Admin documentation page with download all (ZIP)
@@ -38,27 +38,37 @@ Build a comprehensive Parking Reservation App for a corporate group (Cebuana Lhu
 - Open parking floors vs restricted floors
 - Max users per slot enforcement
 - Admin UI for policy management
+- Zone-filtered user dropdown in registration dialog
+- Vehicle dropdown from user's registered vehicles (not free text)
 
 ### Phase 4: Waitlisting & Hourly Slot Visibility (Completed - Feb 23, 2026)
-- **Hourly Timeline View**: Booking page now shows 16 hourly blocks (6AM-9PM) for each slot. Booked hours shown in gray (no user identity), available in green, selected in dark.
-- **Hourly Booking**: Users select a slot, then click contiguous available hours. Multiple bookings per slot per day allowed (non-overlapping times).
-- **Configurable Waitlisting**: Admin can enable/disable waitlist per building and set notification window (default 15 min).
-- **Join/Leave Waitlist**: When all slots fully booked, users see waitlist banner with join button and position display.
-- **Cancellation → Notification**: When a reservation is cancelled, the next waitlisted user gets an in-app notification with "Book Now" CTA.
-- **Background Expiry Task**: Auto-expires waitlist notifications after the configured window and notifies the next user.
-- **Enhanced NotificationBell**: Waitlist notifications show with animated pulse icon and "Book Now" button.
+- **Hourly Timeline View**: Clean slot grid; clicking a slot expands a 24-hour timeline panel below. Booked hours shown as "Taken", available as green, selected as dark.
+- **Hourly Booking**: Users select contiguous hours. Multiple bookings per slot per day allowed (non-overlapping).
+- **Configurable Waitlisting**: Admin can enable/disable per building and set notification window (default 15 min).
+- **Join/Leave Waitlist**: When building fully booked, users see waitlist banner with position.
+- **Cancellation → Notification**: Triggers in-app notification to next waitlisted user with "Book Now" CTA.
+- **Background Expiry Task**: Auto-expires waitlist notifications after configured window.
 
-### Phase 4.1: No-Show Auto-Release Logic Fix (Completed - Feb 23, 2026)
-- Changed auto-release timing from "X min after end_time" to "X min after tagged as no-show"
-- Added `no_show_at` timestamp field to reservations
-- Displayed no-show timestamp on user and admin reservation views
-- Updated admin ParkingConfig text and example
+### Phase 4.1: Bug Fixes & Data Cleanup (Completed - Feb 23, 2026)
+- Fixed no-show auto-release to trigger X min after `no_show_at` (not end_time)
+- Added `no_show_at` timestamp to reservations, displayed on user and admin views
+- Fixed timeline booked-hour detection (numeric comparison instead of string)
+- Cleaned duplicate overlapping reservations (migration script)
+- Fixed Pacific Star user data mismatch (vehicle plate + sticker sync)
+- Added cleanup migration script at `/app/scripts/cleanup_overlapping_reservations.py`
+
+### Pre-Production Scan (Feb 23, 2026)
+- Full test sweep: 26 backend tests + frontend UI tests — **100% pass rate**
+- All features verified working end-to-end
+
+## Prioritized Backlog
 
 ### P1 - Upcoming
-- Email notifications for waitlisted users (extend beyond in-app)
+- Email notifications for waitlisted users
 
 ### P2 - Future
 - CSV/Excel report exports for admins
+- Waitlist Analytics dashboard widget
 
 ## Architecture
 - **Frontend**: React, React Router, TailwindCSS, shadcn/ui, Axios
@@ -68,12 +78,13 @@ Build a comprehensive Parking Reservation App for a corporate group (Cebuana Lhu
 
 ## Key API Endpoints
 - `POST /api/auth/login`, `GET /api/auth/me`
-- `GET/POST /api/buildings`, `GET /api/slots/available`
-- `GET /api/slots/timeline` - Hourly availability per slot
+- `GET/POST /api/buildings`, `GET /api/slots/available` (returns 24h timeline)
 - `POST /api/reservations`, `PUT /api/reservations/{id}/cancel`
-- `GET/POST /api/parking-config` - Includes waitlist_enabled, waitlist_notification_window_minutes
+- `GET/POST /api/parking-config` (waitlist_enabled, waitlist_notification_window_minutes)
 - `POST /api/waitlist/join`, `DELETE /api/waitlist/{id}`, `GET /api/waitlist/status`, `GET /api/waitlist/count`
 - `GET /api/notifications`, `GET /api/notifications/unread-count`
+- `GET /api/zones` (building_ids, user_ids)
+- `GET/POST /api/building-policies/{building_id}`
 
 ## Test Credentials
 | Role | Email | Password |
@@ -81,6 +92,4 @@ Build a comprehensive Parking Reservation App for a corporate group (Cebuana Lhu
 | Admin | admin.test@cebuana.com | Test123! |
 | User | user.test@cebuana.com | Test123! |
 | Attendant | attendant.test@cebuana.com | Test123! |
-| Policy User | maria.cruz@company.com | Test123! |
-| Policy User | juan.dela.cruz@clrb.com | Test123! |
-| Policy User | carlos.tan@company.com | Test123! |
+| Policy User | lgdeguzman@pjlhuillier.com | Test123! |
