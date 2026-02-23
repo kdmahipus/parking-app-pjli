@@ -125,6 +125,9 @@ async def start_background_tasks():
         await db.slot_registrations.create_index([("slot_id", 1), ("status", 1)])
         await db.slot_registrations.create_index([("user_id", 1), ("status", 1)])
         await db.slot_registrations.create_index([("building_id", 1), ("status", 1)])
+        await db.waitlist_entries.create_index("id", unique=True)
+        await db.waitlist_entries.create_index([("building_id", 1), ("preferred_date", 1), ("status", 1)])
+        await db.waitlist_entries.create_index([("user_id", 1), ("status", 1)])
         logger.info("Database indexes ensured")
     except Exception as e:
         logger.error(f"Index creation error: {e}")
