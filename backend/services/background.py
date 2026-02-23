@@ -82,3 +82,49 @@ async def auto_mark_no_shows():
             logger.error(f"Auto no-show task error: {e}")
 
         await asyncio.sleep(300)
+
+
+async def check_waitlist_expiry():
+    """Background task to expire waitlist notifications that have passed the window."""
+    while True:
+        try:
+            now = datetime.now(timezone.utc)
+
+            # Find all "notified" waitlist entries
+            notified_entries = await db.waitlist_entries.find(
+                {"status": "notified"}, {"_id": 0}
+            ).to_list(500)
+
+            for entry in notified_entries:
+                notified_at_str = entry.get("notified_at")
+                if not notified_at_str:
+                    continue
+
+                notified_at = datetime.fromisoformat(notified_at_str.replace("Z", "+00:00"))
+                if notified_at.tzinfo is None:
+                    notified_at = notified_at.replace(tzinfo=timezone.utc)
+
+                # Get the building config for expiry window
+                config = await db.parking_configs.find_one(
+                    {"building_id": entry["building_id"]}, {"_id": 0}
+                )
+                window_minutes = 15
+                if config:
+                    window_minutes = config.get("waitlist_notification_window_minutes", 15)
+
+                if now >= notified_at + timedelta(minutes=window_minutes):
+                    # Expire this entry
+                    await db.waitlist_entries.update_one(
+                        {"id": entry["id"]},
+                        {"$set": {"status": "expired"}},
+                    )
+                    logger.info(f"Waitlist entry {entry['id']} expired after {window_minutes}min window")
+
+                    # Notify next user in line
+                    from routes.waitlist import notify_next_waitlisted_user
+                    await notify_next_waitlisted_user(entry["building_id"], entry["preferred_date"])
+
+        except Exception as e:
+            logger.error(f"Waitlist expiry check error: {e}")
+
+        await asyncio.sleep(60)  # Check every minute
