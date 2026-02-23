@@ -350,13 +350,58 @@ async def get_available_slots(
     for res in reservations:
         reserved_slot_ids.add(res["slot_id"])
 
+    # Check for dedicated slot policy
+    policy = await db.building_policies.find_one(
+        {"building_id": building_id, "enabled": True}, {"_id": 0}
+    )
+    is_dedicated = policy and policy.get("policy_type") == "dedicated_slot"
+
+    user_registered_slots = set()
+    slot_reg_counts = {}
+    if is_dedicated:
+        # Get user's registered slots for this building
+        user_regs = await db.slot_registrations.find(
+            {"user_id": current_user["id"], "building_id": building_id, "status": "active"},
+            {"_id": 0}
+        ).to_list(100)
+        user_registered_slots = {r["slot_id"] for r in user_regs}
+
+        # Get registration counts per slot
+        all_regs = await db.slot_registrations.find(
+            {"building_id": building_id, "status": "active"},
+            {"_id": 0, "slot_id": 1}
+        ).to_list(5000)
+        for r in all_regs:
+            slot_reg_counts[r["slot_id"]] = slot_reg_counts.get(r["slot_id"], 0) + 1
+
     result = []
     for slot in slots:
         slot_data = ParkingSlotResponse(**slot)
         is_available = slot["id"] not in reserved_slot_ids and slot["status"] == SlotStatus.AVAILABLE
-        result.append({
-            **slot_data.model_dump(),
-            "is_available": is_available,
-        })
+
+        slot_dict = slot_data.model_dump()
+        slot_dict["is_available"] = is_available
+        slot_dict["ownership_type"] = slot.get("ownership_type")
+
+        if is_dedicated:
+            current_floor = floor_id or slot.get("floor_id")
+            is_open_floor = current_floor in policy.get("open_floor_ids", [])
+            is_user_assigned = slot["id"] in user_registered_slots
+            reg_count = slot_reg_counts.get(slot["id"], 0)
+
+            slot_dict["is_dedicated_policy"] = True
+            slot_dict["is_open_floor"] = is_open_floor
+            slot_dict["is_user_assigned"] = is_user_assigned
+            slot_dict["registered_users_count"] = reg_count
+            slot_dict["max_users_per_slot"] = policy.get("max_users_per_slot", 5)
+
+            # Override availability for non-admin users on restricted floors
+            if not is_open_floor and not is_user_assigned and current_user["role"] != "admin":
+                slot_dict["is_available"] = False
+                slot_dict["restriction_reason"] = "not_assigned"
+        else:
+            slot_dict["is_dedicated_policy"] = False
+
+        result.append(slot_dict)
 
     return result
