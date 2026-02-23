@@ -600,13 +600,27 @@ const BookingPage = () => {
                       </div>
 
                       <div className="space-y-4" data-testid="parking-map">
+                        {/* Dedicated slot policy info banner */}
+                        {slots.length > 0 && slots[0].is_dedicated_policy && (
+                          <div className="mb-4 p-3 bg-indigo-50 border border-indigo-200 rounded-lg" data-testid="dedicated-policy-banner">
+                            <p className="text-xs font-medium text-indigo-800 flex items-center gap-1.5">
+                              <Shield className="w-3.5 h-3.5 shrink-0" />
+                              Dedicated Slot Policy Active
+                              {slots[0].is_open_floor && <span className="ml-1 text-emerald-700 font-normal">— Open parking floor (any sticker holder can park)</span>}
+                              {!slots[0].is_open_floor && <span className="ml-1 font-normal">— You can only book your assigned slot</span>}
+                            </p>
+                          </div>
+                        )}
                         {groupSlotsByRow().map(([rowNum, rowSlots]) => (
                           <div key={rowNum} className="flex items-center gap-2">
                             <div className="w-8 text-center text-sm font-medium text-gray-500">
                               {String.fromCharCode(65 + Number(rowNum))}
                             </div>
                             <div className="flex-1 grid grid-cols-5 gap-2">
-                              {rowSlots.map((slot) => (
+                              {rowSlots.map((slot) => {
+                                const isAssigned = slot.is_user_assigned;
+                                const isRestricted = slot.restriction_reason === 'not_assigned';
+                                return (
                                 <button
                                   key={slot.id}
                                   onClick={() => handleSlotClick(slot)}
@@ -614,18 +628,25 @@ const BookingPage = () => {
                                   className={cn(
                                     "parking-slot",
                                     slot.is_available ? "available" : "occupied",
-                                    selectedSlot === slot.id && "selected"
+                                    selectedSlot === slot.id && "selected",
+                                    isAssigned && slot.is_available && "!border-indigo-400 !bg-indigo-50",
+                                    isRestricted && "!bg-orange-50 !border-orange-200 opacity-60",
                                   )}
+                                  title={isAssigned ? 'Your assigned slot' : isRestricted ? 'Not your assigned slot' : ''}
                                   data-testid={`slot-${slot.id}`}
                                 >
                                   <div className="text-center">
                                     <span className="font-mono text-xs font-bold">{slot.label}</span>
+                                    {isAssigned && slot.is_available && (
+                                      <span className="block text-[9px] text-indigo-600 font-medium">YOURS</span>
+                                    )}
                                     {selectedSlot === slot.id && (
                                       <Check className="w-4 h-4 mx-auto mt-1 text-[#08263e]" />
                                     )}
                                   </div>
                                 </button>
-                              ))}
+                                );
+                              })}
                             </div>
                           </div>
                         ))}
