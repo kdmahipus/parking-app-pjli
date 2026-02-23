@@ -24,6 +24,7 @@ export default function BuildingPolicies() {
   const [regDialogOpen, setRegDialogOpen] = useState(false);
   const [regForm, setRegForm] = useState({ slot_id: '', user_id: '', vehicle_plate: '', sticker_number: '' });
   const [expandedFloor, setExpandedFloor] = useState(null);
+  const [zoneUserIds, setZoneUserIds] = useState(null);
 
   const fetchData = useCallback(async () => {
     try {
