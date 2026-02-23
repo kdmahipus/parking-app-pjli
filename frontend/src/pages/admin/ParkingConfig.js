@@ -210,13 +210,12 @@ const ParkingConfig = () => {
                     onChange={(e) => setFormData({ ...formData, no_show_release_minutes: parseInt(e.target.value) || 30 })}
                     data-testid="no-show-release-minutes-input" />
                   <p className="text-xs text-gray-500">
-                    Slot will be released <strong>{formData.no_show_release_minutes} minutes</strong> after the reservation end time if marked as no-show
+                    Slot will be released <strong>{formData.no_show_release_minutes} minutes</strong> after the reservation is tagged as no-show
                   </p>
                   <div className="bg-red-50 border border-red-100 rounded-lg p-3 text-xs text-red-700">
-                    <p>Example: If a reservation ends at 18:00 and is marked as no-show, the slot will become available at {
+                    <p>Example: If a reservation is marked as no-show at 10:30, the slot will become available at {
                       (() => {
-                        const [h, m] = formData.default_end_time.split(':').map(Number);
-                        const total = h * 60 + m + formData.no_show_release_minutes;
+                        const total = 10 * 60 + 30 + formData.no_show_release_minutes;
                         const rh = Math.floor(total / 60) % 24;
                         const rm = total % 60;
                         return `${String(rh).padStart(2, '0')}:${String(rm).padStart(2, '0')}`;
