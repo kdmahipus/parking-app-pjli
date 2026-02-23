@@ -62,6 +62,7 @@ api_router.include_router(notification_routes.router)
 api_router.include_router(template_routes.router)
 api_router.include_router(site_content_routes.router)
 api_router.include_router(building_policy_routes.router)
+api_router.include_router(waitlist_routes.router)
 
 
 @api_router.get("/")
