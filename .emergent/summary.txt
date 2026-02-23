@@ -1,90 +1,91 @@
 <analysis>**original_problem_statement:**
-Build a Parking Reservation App for a corporate group with three distinct user modes: End Users, Admin Users, and Parking Attendants.
+The initial goal was to build a comprehensive Parking Reservation App for a corporate group with distinct roles (End User, Admin, Attendant).
 
-PRODUCT REQUIREMENTS:
-- **User Booking & Management**: Mobile-friendly interface for pre-defined users to register vehicles, book parking spots (multi-date, not weekly), and cancel bookings.
-- **Admin Management**: Full control over users (bulk upload, block/unblock), buildings (create, manage floors with image layouts), parking slots (alphanumeric, bulk add), and zones (grouping buildings and assigning users). Includes dashboards and reporting.
-- **Parking Attendant**: View reservations and report no-shows.
-- **Advanced Booking Logic**:
-    - Users have a main building.
-    - A zone is a group of buildings. Users can be assigned to zones.
-    - Booking in a non-main building (but within the user's zone) is for a single day only and requires a reason.
-    - VIP/Group Head users have special booking privileges.
-- **User Management Enhancements (Recent)**:
-    - Add  and  timestamps for users.
-    - Allow setting  and  during bulk CSV upload.
-    - Implement bulk modification in User Management to assign multiple users to a zone or set their main building, with filters (e.g., by company).
-- **Documentation (Recent)**:
-    - Create a comprehensive documentation suite covering business requirements, system specifications, system design (HLD/LLD with diagrams), test plans, user guides, and a deployment guide.
+The project has since evolved to include several major feature enhancements:
+1.  **Full Documentation Suite**: Generate, complete, and correct a full suite of application documentation (Business Requirements, System Design with diagrams, Test Plans, User Guides, etc.). This documentation should also be convertible to DOCX and PDF formats and be downloadable from the application itself, including options to download all files as a ZIP archive.
+2.  **Advanced Building-Specific Policies**: Implement a special policy system for specific buildings (e.g., Pacific Star). This policy should manage dedicated parking slots for certain users, enforce a maximum number of users per slot, handle parking sticker numbers, and define open parking areas on certain floors.
+3.  **Enhanced Booking Experience & Waitlisting (Current Task)**:
+    *   **Hourly Slot Visibility**: Enhance the booking UI to show available and booked time slots for each parking space in 1-hour blocks for the selected day. Booked times should be visually represented without revealing user identities.
+    *   **Configurable Waitlisting**: Implement a feature where users can join a waitlist for a fully-booked building. This should be configurable per building by an admin.
+    *   **In-App Notifications**: When a slot becomes available (e.g., due to cancellation), the first user on the waitlist for that building receives an in-app notification. The user has a configurable amount of time (default 15 mins) to book the slot before it's offered to the next person on the waitlist.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The agent has just completed a comprehensive documentation generation task, creating an entire suite of interlinked markdown documents in a new  directory. This covers business requirements, system design, test plans, user guides, and deployment instructions as requested by the user.
+The application is a functional full-stack parking reservation system with three user roles. The agent has recently completed two major features: a comprehensive documentation suite and an advanced building-specific parking policy system.
 
-Prior to this, the agent implemented several key features and fixes:
-- **User Management Overhaul**: The Admin User Management page was completely rewritten to support multi-select, bulk actions (assign to zone, set main building), and advanced filtering (company, zone, etc.). The bulk user upload was enhanced to accept  and  names in the CSV.
-- **Bug Fixes**:
-    - A critical bug allowing no-show reports for future-dated reservations was fixed on both the backend and frontend. A one-time cleanup script was also created and configured to run once on deployment.
-    - An intermittent Failed to load data race condition on dashboards was resolved by implementing a more robust  and retry logic for data fetching.
-    - A dropdown hover UI issue was fixed by applying global CSS styles targeting Radix UI's  attribute.
-- **Code Quality & Security**: A full code scan was performed, identifying and fixing multiple issues including N+1 query problems, missing database indexes, broad exception handling, and missing security headers (CSP, Permissions-Policy).
-- **UX Improvements**: A Today button was added to the Attendant Dashboard for quick navigation. All app logos were made clickable, navigating users to their respective homepages. Session timeout was made configurable and set to 30 minutes.
+The agent has just begun implementing the third major feature: waitlisting and hourly slot visibility. The backend groundwork has been laid, including:
+-   New database models for  (updated for waitlist config) and .
+-   New API routes under  for joining, leaving, and checking status.
+-   Registration of these new routes and creation of necessary database indexes in .
 
 **Last working item**:
-    - Last item agent was working: Generating a full suite of technical and user documentation for the application, as per a detailed user request. This involved creating multiple interlinked markdown files covering business requirements, system design, architecture, test plans, user guides, and deployment steps.
-    - Status: FINISHED
-    - Agent Testing Done: Y
-    - Which testing method agent to use? NA
+    - Last item agent was working: The agent was in the initial backend setup phase for the Waitlisting and Hourly Slot Visibility feature. It had just created the necessary database models (, updated ), API routes (), and added database indexes for the new collections.
+    - Status: IN PROGRESS
+    - Agent Testing Done: N
+    - Which testing method agent to use? Backend testing agent after backend logic is complete, followed by Frontend testing agent for the UI.
     - User Testing Done: N
 
 **All Pending/In progress Issue list**:
-  - There are no pending issues. The last requested task (documentation) is complete.
+  - Issue 1: Implement Waitlisting & Hourly Slot Visibility (P0)
+
+  Issues Detail:
+  - Issue 1: 
+     - Attempted fixes: N/A (Feature is in early development).
+     - Next debug checklist: This is a feature implementation, not a bug. The next steps are outlined in the In progress Task List.
+     - Why fix this issue and what will be achieved with the fix? This feature will significantly improve the user experience by providing clear visibility into slot availability and offering a fair system for users to get a parking spot in a fully booked building.
+     - Status: IN PROGRESS
+     - Is recurring issue? N
+     - Should Test frontend/backend/both after fix? both
+     - Blocked on other issue: None
 
 **In progress Task List**:
-  - There are no tasks in progress.
+  - Task 1: Complete Backend for Waitlisting & Hourly Visibility (P0)
+
+ Task Detail:
+  - Task 1: 
+     - Where to resume: The agent needs to modify the core backend logic. The next step is to update the reservation endpoints ( and ) in  and  to:
+        1.  Return hourly availability data for each slot.
+        2.  Enforce hourly booking rules.
+        3.  Implement the logic for adding users to a waitlist when a building is full.
+        4.  Update the cancellation logic to trigger a notification to the next user on the waitlist.
+     - What will be achieved with this? A complete and testable backend for the new waitlisting and hourly booking feature.
+     - Status: IN PROGRESS
+     - Should Test frontend/backend/both after fix? backend
+     - Blocked on something: None
 
 **Upcoming and Future Tasks**
-The user has not specified any new tasks. The next agent should present the completed documentation and ask the user for the next priority. Potential next steps from the user's backlog could include:
-- Email notifications
-- CSV/Excel report exports
+Upcoming Tasks:
+-   **P0**: Implement Frontend UI for Waitlisting and Hourly Slot Visibility. This includes the visual time bar for slots, the Join Waitlist button, and an in-app notification system.
+-   **P1**: Implement Admin UI for Waitlist Configuration. This will be on the Building Policies page, allowing admins to enable/disable waitlisting and set the notification expiry time for each building.
+
+Future Tasks:
+-   **P2**: Add email notifications for waitlisted users.
+-   **P3**: Implement CSV/Excel report exports for admins.
 
 **Completed work in this session**
-- **Comprehensive Documentation Suite**: Created a full documentation suite in , including:
-    - Business Requirements ()
-    - System Requirements Specification ()
-    - System Design (HLD/LLD) with diagrams ()
-    - Test Plan & Results ()
-    - User Guides for all 3 roles ()
-    - Deployment Guide for AWS ()
-    - Saved the user's documentation prompt ()
-- **User Management & Bulk Actions (P0)**:
-    - Rewrote  with filters, multi-select checkboxes, and bulk action buttons.
-    - Added backend endpoints  and .
-    - Enhanced  to process  and  from CSV.
-    - Added  and  to the user model and UI.
-- **No-Show Bug Fix (P0)**:
-    - Added a date validation check in  endpoint in .
-    - Conditionally hid Confirm and No Show buttons for future dates in .
-    - Created a one-time cleanup script  and integrated it into the server startup logic in  to fix existing bad data.
-- **Code Health & Security Overhaul (P1)**:
-    - Performed a full scan and created a report ().
-    - Fixed multiple N+1 queries (, ).
-    - Added critical MongoDB indexes and automated their creation on startup.
-    - Implemented secure HTTP headers (Content-Security-Policy, etc.) via middleware.
-    - Narrowed  blocks to specific exceptions across the backend.
-    - Configured Motor client for proper connection pooling.
-- **UI/UX Fixes and Improvements**:
-    - **Data Loading Stability**: Replaced  with  and retry logic in all dashboards to fix a Failed to load data race condition.
-    - **Attendant Today Button**: Added a button to the Attendant dashboard to jump to the current date.
-    - **Dropdown Hover Fix**: Fixed invisible hover state on dropdowns by adding global CSS for  in .
-    - **Clickable Logos**: Made all logos navigate to the user's respective dashboard.
-- **Session Timeout Configuration**: Set JWT expiration to 30 minutes and made it configurable in .
+- **Full Documentation Suite Creation & Delivery**:
+    - Completed a previously unfinished documentation suite by generating 9 missing markdown files.
+    - Implemented a script () using Playwright to convert all Mermaid diagram syntax into high-resolution PNG images, fixing an issue with low-res, pixelated diagrams.
+    - Fixed an ERD syntax error to ensure all diagrams render correctly.
+    - Created a conversion script () to compile all markdown files into styled DOCX and PDF formats.
+    - Built a Documentation page in the Admin UI for downloading all generated documents (, , ).
+    - Implemented backend endpoints () to create and download ZIP archives of all documents by type (All PDF, All Word, Download All).
+
+- **Advanced Building-Specific Parking Policy**:
+    - Implemented a new policy system allowing per-building rules for dedicated slots, max users per slot, and open parking floors.
+    - Created backend models (, ), API endpoints, and modified booking logic to enforce the rules.
+    - Built an Admin UI (Building Policies) to manage these settings.
+    - Created a seed script () to populate test data.
+    - Fully tested the feature using the testing agent, which passed all scenarios.
+
+- **Bug Fix**:
+    - Resolved a backend startup crash by changing  to  to correctly handle fractional values like .
 
 **Earlier issues found/mentioned but not fixed**
-   - **Issue 1: Unhandled backend error **
-     - Debug checklist: This is a low-priority, non-reproducible error from a much older version of the codebase. It has not been observed in recent sessions. Monitor application logs for any recurrence.
-     - Why to solve this issue and what will be achieved with this? Prevents potential API instability.
+   - Issue 1: Unhandled backend error .
+     - Debug checklist: This is a low-priority, non-reproducible error from an old session. Monitor backend logs () for any recurrence.
+     - Why to solve this issue and what will be achieved with this? Prevents potential API instability if it resurfaces.
      - Should Test frontend/backend/both after fix: backend
      - Is recurring issue? N
 
@@ -95,102 +96,96 @@ The user has not specified any new tasks. The next agent should present the comp
 
 
 **Key Technical Concepts**
-- **Frontend**: React, React Router, Axios, TailwindCSS, shadcn/ui, .
-- **Backend**: FastAPI, Motor (async MongoDB with connection pooling), PyJWT, Pydantic.
+- **Frontend**: React, React Router, Axios, TailwindCSS, shadcn/ui.
+- **Backend**: FastAPI, Motor (async MongoDB), PyJWT, Pydantic.
+- **Documentation Generation**:
+    - **Playwright**: Used for headless browser rendering of Mermaid.js diagrams to high-resolution PNGs.
+    - **Python Libraries**: , , ,  for converting Markdown to DOCX and PDF.
 - **Database**: MongoDB.
-- **Authentication**: Secure HttpOnly cookie-based sessions (JWT). Timeout set to 30 minutes.
-- **Documentation**: Markdown with Mermaid/PlantUML for diagrams.
 
 **key DB schema**
-  - **users**: (Updated with , )
-  - **migrations**: { ,  } (New collection to track one-off scripts)
-  - **ai_insights**: {, , ...}
-  - **sessions**: {, , ...}
-  - **notifications**: {, , ...}
+  - **building_policies**: 
+  - **dedicated_parking_slots**: 
+  - **waitlists**: 
+  - **users**: (updated with )
+  - **parking_slots**: (updated with )
 
 **changes in tech stack**
-  - None.
+- **New Backend Dependencies**: , 
+-----
+
+WeasyPrint could not import some external libraries. Please carefully follow the installation steps before reporting an issue:
+https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#installation
+https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#troubleshooting 
+
+-----, , ,  were installed to handle document conversion.
+- **New Environment Dependencies**: , ,  were installed for WeasyPrint functionality.  and  were used for diagram rendering.
 
 **All files of reference**
 - **New Files**:
-  - All files under .
-  - : One-time script to fix invalid no-show records.
-  - : The latest comprehensive code quality report.
-- **Modified Files**:
-  - : Major rewrite for bulk actions and filters.
-  - : Enhanced bulk upload and added new bulk action endpoints.
-  - : Added date validation for .
-  - : Added middleware for security headers and logic to run one-time migration scripts.
-  - : Added ,  to  model; added bulk action request models.
-  - : Added global styles for dropdown hover effects.
-  - : Added retry logic.
-  - All dashboard pages (user, admin, attendant) to implement robust data fetching with .
-  - : Changed  to .
+  - : Converts markdown documents to DOCX/PDF.
+  - : Renders Mermaid diagrams to PNG using Playwright.
+  - : Seeds database with test data for the new policy.
+  - , , : New Pydantic models.
+  - , , : New API route modules.
+  - , : New admin pages.
+  - All files under  were either created or updated.
 
-**Areas that need refactoring**:
-- None. The codebase is in a significantly improved state after the recent refactoring and code health overhaul.
+- **Modified Files**:
+  - : To add new routes and database indexes.
+  - , : To implement policy logic (and will be modified again for waitlisting).
+  - , : To add new routes and navigation links.
+  - : To handle dedicated slot UI.
 
 **key api endpoints**
 - **New Endpoints**:
-  - : Assigns multiple users to a specified zone.
-  - : Sets the main building for multiple users.
-- **Updated Endpoints**:
-  - : Now accepts  and  columns in the CSV file.
-  - : Now returns 400 if the reservation is in the future.
+  - , , 
+  - 
+  - 
+  - , , 
 
 **Critical Info for New Agent**
-- The main accomplishment of this session was creating a comprehensive documentation suite as requested by the user. The user also asked for the prompt to be saved, which is at .
-- The application has undergone significant hardening and feature enhancement. All user-reported bugs and feature requests from this session have been addressed.
-- The next step should be to confirm with the user that the documentation meets their needs and to ask what they would like to work on next.
-- The session timeout is now 30 minutes, which will require users (and the agent) to log in more frequently during testing.
+- The current, top-priority task is the implementation of **Waitlisting and Hourly Slot Visibility**. The user has provided clear requirements. Start by completing the backend logic before moving to the frontend.
+- The most critical files to modify next will be  and  to handle the new hourly booking logic and integrate the waitlist functionality.
+- The user has specified in-app notifications first, with email notifications as a future task.
+- Privacy is important: for the hourly view, show booked time ranges visually without revealing who booked them.
 
 **documents and test reports created in this job**
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+- All documentation files (16+ markdown, docx, and pdf) are now located in  and its subdirectories.
+-  (from testing the Building Policy feature).
 
 **Last 10 User Messages and any pending HUMAN messages** 
-- **User**: Document this whole application. (COMPLETED)
-- **User**: yes set timeout to 30min (COMPLETED)
-- **User**: whats the session timeout?" (COMPLETED)
-- **User**: "for the attendant it has to be a faster way to go to date today..." (COMPLETED)
-- **User**: "improvements in user management and upload..." (COMPLETED)
-- **User**: "yes but I only want it to run once" (COMPLETED)
-- **User**: "can you create a clean up script that can run upon deployment..." (COMPLETED)
-- **User**: "how did it happen that there are no-show records that are future date?" (COMPLETED)
-- **User**: "ill do that later. (Acknowledged, related to )
-- **User**: what value do I set in cors_origins? (Answered)
+1.  **User**: Requested  buttons for documentation (PDF, Word, All) with ZIP compression. (COMPLETED)
+2.  **User**: Requested a new, complex building-specific policy for Pacific Star building. (COMPLETED)
+3.  **User**: Clarified policy details: simple tagging, informational only, slot-level booking, 1 user/1 vehicle, co-existence with the old system. (COMPLETED)
+4.  **User**: Approved the policy implementation plan and requested test users for simulation. (COMPLETED)
+5.  **User**: Requested major improvements: hourly slot visibility, configurable waitlisting, and in-app notifications. (IN PROGRESS)
+6.  **User**: Clarified details for the new request: 1-hour blocks, 15-min default notification expiry, in-app notifications first, and privacy for booked slots. (IN PROGRESS)
 
 **Project Health Check:**
 - Broken: None
 - Mocked: None
 
 **3rd Party Integrations**
-- **pandoc**: A command-line tool for document conversion, installed in the environment.
-- **react-markdown**: Frontend library for rendering markdown.
-- **remark-gfm**: Plugin for  to support GitHub Flavored Markdown.
+- **Playwright**: For headless browser automation (used for Mermaid diagram rendering).
+- **WeasyPrint**: For HTML/CSS to PDF conversion.
+- **python-docx**: For creating and updating Microsoft Word (.docx) files.
 
 **Testing status**
-  - Testing agent used after significant changes: YES (for code scan/analysis and user management features).
+  - Testing agent used after significant changes: YES (for the Building Policy feature, which passed 100%).
   - Troubleshoot agent used after agent stuck in loop: NO
   - Test files created: []
   - Known regressions: None
 
 **Credentials to test flow:**
-| Role      | Email                     | Password   |
-|-----------|---------------------------|------------|
-| Admin     |   |  |
-| User      |    |  |
-| Attendant | |  |
+| Role      | Email                     | Password   | Notes                                    |
+|-----------|---------------------------|------------|------------------------------------------|
+| Admin     |   |  | Can manage users, buildings, policies.   |
+| User      |    |  | Standard user for non-policy buildings.  |
+| Attendant | |  | Can view reservations and report no-shows. |
+| **Policy User** |   |  | Test user for Pacific Star policy (dedicated slot B1-01). |
+| **Policy User** |  |  | Test user for Pacific Star policy (shares B1-01). |
+| **Policy User** |   |  | Test user for Pacific Star policy (dedicated slot B1-02). |
 
 **What agent forgot to execute**
-The agent successfully executed all user requests in this session, including the large, multi-part documentation task.</analysis>
+The agent has been diligent in following user requests. No tasks appear to have been overlooked.</analysis>

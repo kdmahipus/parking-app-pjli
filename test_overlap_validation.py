@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 def test_overlap_validation():
     """Test that users cannot book overlapping time slots on the same day"""
-    base_url = "https://vip-parking-app.preview.emergentagent.com"
+    base_url = "https://parking-waitlist.preview.emergentagent.com"
     
     # Register a test user
     user_data = {
