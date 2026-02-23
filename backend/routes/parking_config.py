@@ -47,6 +47,8 @@ async def save_parking_config(config: ParkingConfigCreate, current_user: dict = 
         "booking_window_days": config.booking_window_days,
         "no_show_release_enabled": config.no_show_release_enabled,
         "no_show_release_minutes": config.no_show_release_minutes,
+        "waitlist_enabled": config.waitlist_enabled,
+        "waitlist_notification_window_minutes": config.waitlist_notification_window_minutes,
     }
 
     if existing:
