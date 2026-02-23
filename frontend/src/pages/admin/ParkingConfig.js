@@ -230,6 +230,47 @@ const ParkingConfig = () => {
         </div>
       )}
 
+      {/* Waitlist Configuration */}
+      {selectedBuilding && (
+        <Card className="border-blue-100">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <ListOrdered className="w-5 h-5 text-blue-600" />
+              Waitlist Configuration
+              <HelpTip text="When enabled, users can join a waitlist when all slots are fully booked. They'll receive an in-app notification when a slot becomes available." />
+            </CardTitle>
+            <CardDescription>Allow users to queue for parking when a building is fully booked</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+              <div>
+                <p className="font-medium text-sm">Enable Waitlist</p>
+                <p className="text-xs text-gray-500">Users can join a waitlist for fully-booked buildings</p>
+              </div>
+              <Switch
+                checked={formData.waitlist_enabled}
+                onCheckedChange={(checked) => setFormData({ ...formData, waitlist_enabled: checked })}
+                data-testid="waitlist-enabled-toggle"
+              />
+            </div>
+            {formData.waitlist_enabled && (
+              <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
+                <Label>Notification Window (minutes)</Label>
+                <Input type="number" min="5" max="120" value={formData.waitlist_notification_window_minutes}
+                  onChange={(e) => setFormData({ ...formData, waitlist_notification_window_minutes: parseInt(e.target.value) || 15 })}
+                  data-testid="waitlist-window-input" />
+                <p className="text-xs text-gray-500">
+                  When a slot opens, the first waitlisted user has <strong>{formData.waitlist_notification_window_minutes} minutes</strong> to book before it's offered to the next person.
+                </p>
+                <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 text-xs text-blue-700">
+                  <p>Users are notified in order. If a user doesn't book within the window, the slot is automatically offered to the next person in line.</p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Save Button */}
       {selectedBuilding && (
         <div className="flex justify-end">
