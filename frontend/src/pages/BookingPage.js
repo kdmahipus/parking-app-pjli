@@ -1,12 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { buildingsAPI, slotsAPI, vehiclesAPI, reservationsAPI, configAPI, zonesAPI, authAPI } from '../services/api';
+import { buildingsAPI, slotsAPI, vehiclesAPI, reservationsAPI, configAPI, zonesAPI, authAPI, waitlistAPI } from '../services/api';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Calendar } from '../components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
 import { Label } from '../components/ui/label';
 import { Input } from '../components/ui/input';
 import { Badge } from '../components/ui/badge';
@@ -14,13 +13,46 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/
 import { toast } from 'sonner';
 import { 
   ArrowLeft, Calendar as CalendarIcon, Car, Building2, 
-  MapPin, Clock, Check, Home, Plus, User, AlertTriangle, Image, Shield
+  MapPin, Clock, Check, Home, Plus, User, AlertTriangle, Image, Shield, ListOrdered, Bell
 } from 'lucide-react';
 import { format, addDays } from 'date-fns';
 import { cn } from '../lib/utils';
 import { HelpTip } from '../components/ui/help-tip';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
+
+const HOURS = Array.from({ length: 16 }, (_, i) => i + 6); // 6AM to 9PM
+
+const HourlyTimeline = ({ slot, selectedHours, onToggleHour, isSelectable }) => {
+  return (
+    <div className="flex gap-px" data-testid={`timeline-${slot.id}`}>
+      {slot.timeline?.map((block) => {
+        const isSelected = selectedHours.includes(block.hour);
+        const isBooked = block.booked;
+        const canSelect = isSelectable && !isBooked;
+
+        return (
+          <button
+            key={block.hour}
+            onClick={() => canSelect && onToggleHour(block.hour)}
+            disabled={!canSelect}
+            className={cn(
+              "h-7 flex-1 text-[9px] font-mono transition-all rounded-sm relative group",
+              isBooked && "bg-gray-300 cursor-not-allowed",
+              !isBooked && !isSelected && canSelect && "bg-emerald-100 hover:bg-emerald-200 cursor-pointer",
+              !isBooked && !isSelected && !canSelect && "bg-emerald-50",
+              isSelected && "bg-[#08263e] text-white",
+            )}
+            title={`${block.time} - ${isBooked ? 'Booked' : isSelected ? 'Selected' : 'Available'}`}
+            data-testid={`hour-${slot.id}-${block.hour}`}
+          >
+            <span className="hidden sm:inline">{block.hour}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 const BookingPage = () => {
   const { user } = useAuth();
@@ -35,17 +67,21 @@ const BookingPage = () => {
   const [config, setConfig] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [allowedBuildingIds, setAllowedBuildingIds] = useState(null); // null = no restriction
-  const [freshUser, setFreshUser] = useState(null); // fresh user profile from API
+  const [allowedBuildingIds, setAllowedBuildingIds] = useState(null);
+  const [freshUser, setFreshUser] = useState(null);
+
+  // Waitlist state
+  const [waitlistStatus, setWaitlistStatus] = useState(null);
+  const [waitlistCount, setWaitlistCount] = useState(0);
+  const [joiningWaitlist, setJoiningWaitlist] = useState(false);
 
   // Form state
   const [selectedBuilding, setSelectedBuilding] = useState(preselectedBuilding || '');
   const [selectedFloor, setSelectedFloor] = useState('');
   const [selectedDates, setSelectedDates] = useState([]);
   const [selectedSlot, setSelectedSlot] = useState(null);
+  const [selectedHours, setSelectedHours] = useState([]);
   const [selectedVehicle, setSelectedVehicle] = useState('');
-  const [startTime, setStartTime] = useState('08:00');
-  const [endTime, setEndTime] = useState('18:00');
   const [reason, setReason] = useState('');
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
   const [submittingVehicle, setSubmittingVehicle] = useState(false);
@@ -57,20 +93,20 @@ const BookingPage = () => {
   const isVip = userTags.includes('vip') || userTags.includes('group_head');
   const isExternalBooking = userMainBuilding && selectedBuilding && selectedBuilding !== userMainBuilding;
 
-  const calculateDuration = (start, end) => {
-    const [startH, startM] = start.split(':').map(Number);
-    const [endH, endM] = end.split(':').map(Number);
-    const diff = (endH * 60 + endM) - (startH * 60 + startM);
-    return Math.max(0, Math.round(diff / 60 * 10) / 10);
-  };
-
   const currentBuilding = buildings.find(b => b.id === selectedBuilding);
   const currentFloor = currentBuilding?.floors?.find(f => f.id === selectedFloor);
 
-  // Filter buildings to user's zone; if no zone restriction, show all
   const visibleBuildings = allowedBuildingIds
     ? buildings.filter(b => allowedBuildingIds.has(b.id))
     : buildings;
+
+  // Compute selected time range from hours
+  const startTime = selectedHours.length > 0 ? `${String(Math.min(...selectedHours)).padStart(2, '0')}:00` : '08:00';
+  const endTime = selectedHours.length > 0 ? `${String(Math.max(...selectedHours) + 1).padStart(2, '0')}:00` : '18:00';
+
+  // Check if all slots on the floor are fully booked
+  const allSlotsFullyBooked = slots.length > 0 && slots.every(s => !s.is_available);
+  const waitlistEnabled = config?.waitlist_enabled;
 
   useEffect(() => {
     fetchInitialData();
@@ -82,6 +118,12 @@ const BookingPage = () => {
       fetchConfig();
     }
   }, [selectedBuilding, selectedDates, selectedFloor]);
+
+  useEffect(() => {
+    if (selectedBuilding && selectedDates.length > 0 && config?.waitlist_enabled) {
+      fetchWaitlistInfo();
+    }
+  }, [selectedBuilding, selectedDates, config]);
 
   const fetchInitialData = async (retryCount = 0) => {
     try {
@@ -96,15 +138,8 @@ const BookingPage = () => {
       const zoneData = zoneBuildingsRes.data;
       const hasZones = (zoneData.zones || []).length > 0;
       const freshProfile = meRes.data;
-      if (freshProfile) {
-        setFreshUser(freshProfile);
-        // Apply user-specific booking times if configured
-        if (freshProfile.default_start_time) setStartTime(freshProfile.default_start_time);
-        if (freshProfile.default_end_time) setEndTime(freshProfile.default_end_time);
-      }
+      if (freshProfile) setFreshUser(freshProfile);
 
-      // Only filter buildings if user is assigned to actual zones
-      // Main building alone doesn't restrict visibility - it affects external booking rules
       if (hasZones) {
         const zoneBuildingIds = zoneData.building_ids || [];
         if (zoneBuildingIds.length > 0) {
@@ -115,13 +150,10 @@ const BookingPage = () => {
       setBuildings(allBuildings);
       setVehicles(vehiclesRes.data);
 
-      // Auto-select default vehicle (first one)
       if (vehiclesRes.data.length > 0) {
         setSelectedVehicle(vehiclesRes.data[0].id);
       }
 
-      // Determine which building to pre-select:
-      // Priority: URL param > user's main building
       const mainBldg = freshProfile?.main_building || user?.main_building;
       const targetBuilding = preselectedBuilding || mainBldg;
       if (targetBuilding) {
@@ -148,13 +180,12 @@ const BookingPage = () => {
 
   const fetchSlots = async () => {
     if (!selectedBuilding || selectedDates.length === 0) return;
-    
     try {
       const dateStr = format(selectedDates[0], 'yyyy-MM-dd');
       const response = await slotsAPI.getAvailable(selectedBuilding, dateStr, selectedFloor || undefined);
       setSlots(response.data);
     } catch {
-      // Slots fetch failed silently - UI shows no available slots
+      // Slots fetch failed silently
     }
   };
 
@@ -163,13 +194,23 @@ const BookingPage = () => {
     try {
       const response = await configAPI.get(selectedBuilding);
       setConfig(response.data);
-      // Only apply building config defaults if user has no personal times configured
-      const userStart = freshUser?.default_start_time || user?.default_start_time;
-      const userEnd = freshUser?.default_end_time || user?.default_end_time;
-      if (!userStart && response.data.default_start_time) setStartTime(response.data.default_start_time);
-      if (!userEnd && response.data.default_end_time) setEndTime(response.data.default_end_time);
     } catch {
-      // Config fetch failed - uses default times
+      // Config fetch failed
+    }
+  };
+
+  const fetchWaitlistInfo = async () => {
+    if (!selectedBuilding || selectedDates.length === 0) return;
+    try {
+      const dateStr = format(selectedDates[0], 'yyyy-MM-dd');
+      const [statusRes, countRes] = await Promise.all([
+        waitlistAPI.status(selectedBuilding, dateStr),
+        waitlistAPI.count(selectedBuilding, dateStr),
+      ]);
+      setWaitlistStatus(statusRes.data);
+      setWaitlistCount(countRes.data.count);
+    } catch {
+      // Waitlist info fetch failed
     }
   };
 
@@ -177,7 +218,9 @@ const BookingPage = () => {
     setSelectedBuilding(buildingId);
     setSelectedFloor('');
     setSelectedSlot(null);
+    setSelectedHours([]);
     setReason('');
+    setWaitlistStatus(null);
     
     const building = buildings.find(b => b.id === buildingId);
     if (building?.floors?.length > 0) {
@@ -187,16 +230,50 @@ const BookingPage = () => {
 
   const handleSlotClick = (slot) => {
     if (slot.is_available) {
-      setSelectedSlot(slot.id === selectedSlot ? null : slot.id);
+      if (selectedSlot === slot.id) {
+        setSelectedSlot(null);
+        setSelectedHours([]);
+      } else {
+        setSelectedSlot(slot.id);
+        setSelectedHours([]);
+      }
     }
   };
+
+  const handleToggleHour = useCallback((hour) => {
+    setSelectedHours(prev => {
+      if (prev.includes(hour)) {
+        return prev.filter(h => h !== hour);
+      }
+      const newHours = [...prev, hour].sort((a, b) => a - b);
+      // Ensure contiguous selection
+      const min = Math.min(...newHours);
+      const max = Math.max(...newHours);
+      const contiguous = [];
+      for (let h = min; h <= max; h++) {
+        contiguous.push(h);
+      }
+      // Check that none of the contiguous hours are booked
+      const currentSlot = slots.find(s => s.id === selectedSlot);
+      if (currentSlot?.timeline) {
+        const blocked = contiguous.some(h => {
+          const block = currentSlot.timeline.find(t => t.hour === h);
+          return block?.booked;
+        });
+        if (blocked) {
+          toast.error('Cannot select across booked hours');
+          return prev;
+        }
+      }
+      return contiguous;
+    });
+  }, [slots, selectedSlot]);
 
   const handleDateSelect = (dates) => {
     if (!dates) { setSelectedDates([]); return; }
     
     const datesArray = Array.isArray(dates) ? dates : [dates];
     
-    // Enforce external booking limit: single date only (unless VIP)
     if (isExternalBooking && !isVip && datesArray.length > 1) {
       toast.error('External building booking is limited to a single day');
       return;
@@ -209,6 +286,38 @@ const BookingPage = () => {
     
     setSelectedDates(datesArray);
     setSelectedSlot(null);
+    setSelectedHours([]);
+  };
+
+  const handleJoinWaitlist = async () => {
+    if (!selectedBuilding || selectedDates.length === 0) return;
+    setJoiningWaitlist(true);
+    try {
+      const dateStr = format(selectedDates[0], 'yyyy-MM-dd');
+      await waitlistAPI.join({
+        building_id: selectedBuilding,
+        preferred_date: dateStr,
+        preferred_start_time: config?.default_start_time || '08:00',
+        preferred_end_time: config?.default_end_time || '18:00',
+      });
+      toast.success('You have been added to the waitlist! You will be notified when a slot opens up.');
+      fetchWaitlistInfo();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to join waitlist');
+    } finally {
+      setJoiningWaitlist(false);
+    }
+  };
+
+  const handleLeaveWaitlist = async () => {
+    if (!waitlistStatus?.entry?.id) return;
+    try {
+      await waitlistAPI.leave(waitlistStatus.entry.id);
+      toast.success('Removed from waitlist');
+      fetchWaitlistInfo();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to leave waitlist');
+    }
   };
 
   const handleSubmit = async () => {
@@ -217,8 +326,8 @@ const BookingPage = () => {
       return;
     }
 
-    if (calculateDuration(startTime, endTime) <= 0) {
-      toast.error('End time must be after start time');
+    if (selectedHours.length === 0) {
+      toast.error('Please select at least one hour on the timeline');
       return;
     }
 
@@ -365,7 +474,7 @@ const BookingPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <Select value={selectedFloor} onValueChange={setSelectedFloor}>
+                  <Select value={selectedFloor} onValueChange={(v) => { setSelectedFloor(v); setSelectedSlot(null); setSelectedHours([]); }}>
                     <SelectTrigger data-testid="floor-select">
                       <SelectValue placeholder="Choose a floor" />
                     </SelectTrigger>
@@ -398,7 +507,7 @@ const BookingPage = () => {
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <CalendarIcon className="w-5 h-5 text-[#08263e]" />
-                  Select Dates <HelpTip text="Select one or more dates for your booking. Multi-date selection allowed within the same week." />
+                  Select Dates <HelpTip text="Select one or more dates for your booking." />
                   {selectedDates.length > 0 && (
                     <Badge variant="outline" className="ml-auto text-xs">{selectedDates.length} day{selectedDates.length > 1 ? 's' : ''}</Badge>
                   )}
@@ -491,50 +600,13 @@ const BookingPage = () => {
               </CardContent>
             </Card>
 
-            {/* Booking Time */}
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-[#08263e]" />
-                  Booking Time
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs text-gray-500">Start Time</Label>
-                    <Input
-                      type="time"
-                      value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                      className="text-sm"
-                      data-testid="start-time-input"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs text-gray-500">End Time</Label>
-                    <Input
-                      type="time"
-                      value={endTime}
-                      onChange={(e) => setEndTime(e.target.value)}
-                      className="text-sm"
-                      data-testid="end-time-input"
-                    />
-                  </div>
-                </div>
-                <p className="text-xs text-gray-500">
-                  Duration: {calculateDuration(startTime, endTime)} hours
-                </p>
-              </CardContent>
-            </Card>
-
             {/* Reason for External Booking */}
             {isExternalBooking && !isVip && (
               <Card className="animate-fadeIn border-amber-200">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2 text-amber-800">
                     <AlertTriangle className="w-5 h-5" />
-                    Reason for External Booking <HelpTip text="Required when booking in a building outside your main assignment." />
+                    Reason for External Booking
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -550,30 +622,30 @@ const BookingPage = () => {
             )}
           </div>
 
-          {/* Right Column - Parking Map */}
+          {/* Right Column - Parking Map & Timeline */}
           <div className="lg:col-span-2">
             <Card className="h-full">
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between flex-wrap gap-2">
                   <CardTitle className="text-lg">
                     {currentBuilding ? `${currentBuilding.name} - Parking Map` : 'Select a Building'}
                   </CardTitle>
-                  <div className="flex items-center gap-4 text-xs flex-wrap">
+                  <div className="flex items-center gap-3 text-xs flex-wrap">
                     <div className="flex items-center gap-1">
-                      <div className="w-4 h-4 bg-green-100 border-2 border-green-300 rounded"></div>
+                      <div className="w-4 h-4 bg-emerald-100 border border-emerald-300 rounded-sm"></div>
                       <span>Available</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <div className="w-4 h-4 bg-gray-100 border-2 border-gray-300 rounded"></div>
-                      <span>Occupied</span>
+                      <div className="w-4 h-4 bg-gray-300 rounded-sm"></div>
+                      <span>Booked</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <div className="w-4 h-4 bg-[#08263e]/10 border-2 border-[#08263e] rounded"></div>
+                      <div className="w-4 h-4 bg-[#08263e] rounded-sm"></div>
                       <span>Selected</span>
                     </div>
                     {slots.length > 0 && slots[0].is_dedicated_policy && (
                       <div className="flex items-center gap-1">
-                        <div className="w-4 h-4 bg-indigo-50 border-2 border-indigo-400 rounded"></div>
+                        <div className="w-4 h-4 bg-indigo-50 border-2 border-indigo-400 rounded-sm"></div>
                         <span>Your Slot</span>
                       </div>
                     )}
@@ -594,81 +666,151 @@ const BookingPage = () => {
                 ) : slots.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-64 text-gray-400">
                     <Car className="w-16 h-16 mb-4" />
-                    <p>No parking slots available</p>
+                    <p>No parking slots found</p>
                   </div>
                 ) : (
-                  <div className="space-y-6">
-                    <div className="bg-gray-50 rounded-lg p-6">
-                      <div className="text-center mb-6">
-                        <div className="inline-block bg-[#08263e] text-white px-8 py-2 rounded-t-lg text-sm font-medium">
-                          ENTRY / EXIT
+                  <div className="space-y-4">
+                    {/* Dedicated slot policy info banner */}
+                    {slots.length > 0 && slots[0].is_dedicated_policy && (
+                      <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-lg" data-testid="dedicated-policy-banner">
+                        <p className="text-xs font-medium text-indigo-800 flex items-center gap-1.5">
+                          <Shield className="w-3.5 h-3.5 shrink-0" />
+                          Dedicated Slot Policy Active
+                          {slots[0].is_open_floor && <span className="ml-1 text-emerald-700 font-normal">- Open parking floor</span>}
+                          {!slots[0].is_open_floor && <span className="ml-1 font-normal">- You can only book your assigned slot</span>}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Waitlist Banner */}
+                    {allSlotsFullyBooked && waitlistEnabled && (
+                      <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg" data-testid="waitlist-banner">
+                        <div className="flex items-start gap-3">
+                          <ListOrdered className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-blue-800">All slots are fully booked for this date</p>
+                            <p className="text-xs text-blue-600 mt-1">
+                              {waitlistCount > 0 
+                                ? `${waitlistCount} user${waitlistCount > 1 ? 's' : ''} currently on the waitlist.`
+                                : 'Be the first to join the waitlist!'}
+                              {' '}You'll be notified when a slot becomes available.
+                            </p>
+                            <div className="mt-3">
+                              {waitlistStatus?.on_waitlist ? (
+                                <div className="flex items-center gap-3">
+                                  <Badge className="bg-blue-100 text-blue-800 border-blue-300">
+                                    <Bell className="w-3 h-3 mr-1" />
+                                    On Waitlist (Position #{waitlistStatus.entry?.position})
+                                  </Badge>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="text-red-600 border-red-200 hover:bg-red-50"
+                                    onClick={handleLeaveWaitlist}
+                                    data-testid="leave-waitlist-btn"
+                                  >
+                                    Leave Waitlist
+                                  </Button>
+                                </div>
+                              ) : (
+                                <Button
+                                  onClick={handleJoinWaitlist}
+                                  disabled={joiningWaitlist}
+                                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                                  data-testid="join-waitlist-btn"
+                                >
+                                  <ListOrdered className="w-4 h-4 mr-2" />
+                                  {joiningWaitlist ? 'Joining...' : 'Join Waitlist'}
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Hour labels */}
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="flex items-center mb-3">
+                        <div className="w-24 shrink-0"></div>
+                        <div className="w-16 shrink-0"></div>
+                        <div className="flex-1 flex gap-px">
+                          {HOURS.map(h => (
+                            <div key={h} className="flex-1 text-center text-[9px] text-gray-500 font-mono">
+                              {h}
+                            </div>
+                          ))}
                         </div>
                       </div>
 
-                      <div className="space-y-4" data-testid="parking-map">
-                        {/* Dedicated slot policy info banner */}
-                        {slots.length > 0 && slots[0].is_dedicated_policy && (
-                          <div className="mb-4 p-3 bg-indigo-50 border border-indigo-200 rounded-lg" data-testid="dedicated-policy-banner">
-                            <p className="text-xs font-medium text-indigo-800 flex items-center gap-1.5">
-                              <Shield className="w-3.5 h-3.5 shrink-0" />
-                              Dedicated Slot Policy Active
-                              {slots[0].is_open_floor && <span className="ml-1 text-emerald-700 font-normal">— Open parking floor (any sticker holder can park)</span>}
-                              {!slots[0].is_open_floor && <span className="ml-1 font-normal">— You can only book your assigned slot</span>}
-                            </p>
-                          </div>
-                        )}
+                      {/* Slot rows with timelines */}
+                      <div className="space-y-1.5" data-testid="parking-map">
                         {groupSlotsByRow().map(([rowNum, rowSlots]) => (
-                          <div key={rowNum} className="flex items-center gap-2">
-                            <div className="w-8 text-center text-sm font-medium text-gray-500">
-                              {String.fromCharCode(65 + Number(rowNum))}
-                            </div>
-                            <div className="flex-1 grid grid-cols-5 gap-2">
-                              {rowSlots.map((slot) => {
-                                const isAssigned = slot.is_user_assigned;
-                                const isRestricted = slot.restriction_reason === 'not_assigned';
-                                return (
-                                <button
-                                  key={slot.id}
-                                  onClick={() => handleSlotClick(slot)}
-                                  disabled={!slot.is_available}
-                                  className={cn(
-                                    "parking-slot",
-                                    slot.is_available ? "available" : "occupied",
-                                    selectedSlot === slot.id && "selected",
-                                    isAssigned && slot.is_available && "!border-indigo-400 !bg-indigo-50",
-                                    isRestricted && "!bg-orange-50 !border-orange-200 opacity-60",
-                                  )}
-                                  title={isAssigned ? 'Your assigned slot' : isRestricted ? 'Not your assigned slot' : ''}
-                                  data-testid={`slot-${slot.id}`}
-                                >
-                                  <div className="text-center">
+                          <React.Fragment key={rowNum}>
+                            {rowSlots.map((slot) => {
+                              const isAssigned = slot.is_user_assigned;
+                              const isRestricted = slot.restriction_reason === 'not_assigned';
+                              const isSelected = selectedSlot === slot.id;
+
+                              return (
+                                <div key={slot.id} className="flex items-center gap-1 group">
+                                  <button
+                                    onClick={() => handleSlotClick(slot)}
+                                    disabled={!slot.is_available}
+                                    className={cn(
+                                      "w-24 shrink-0 py-1.5 px-2 rounded text-left transition-all",
+                                      slot.is_available && !isSelected && "hover:bg-[#08263e]/5 cursor-pointer",
+                                      isSelected && "bg-[#08263e] text-white",
+                                      !slot.is_available && "opacity-50 cursor-not-allowed",
+                                      isAssigned && slot.is_available && !isSelected && "bg-indigo-50 border border-indigo-300",
+                                      isRestricted && "bg-orange-50 opacity-60",
+                                    )}
+                                    title={isAssigned ? 'Your assigned slot' : isRestricted ? 'Not your assigned slot' : slot.label}
+                                    data-testid={`slot-${slot.id}`}
+                                  >
                                     <span className="font-mono text-xs font-bold">{slot.label}</span>
-                                    {isAssigned && slot.is_available && (
-                                      <span className="block text-[9px] text-indigo-600 font-medium">YOURS</span>
+                                    {isAssigned && !isSelected && (
+                                      <span className="block text-[8px] text-indigo-600 font-medium leading-tight">YOURS</span>
                                     )}
-                                    {selectedSlot === slot.id && (
-                                      <Check className="w-4 h-4 mx-auto mt-1 text-[#08263e]" />
-                                    )}
+                                  </button>
+                                  <div className="w-16 shrink-0 text-center">
+                                    <span className={cn(
+                                      "text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                                      slot.available_hours > 8 && "bg-emerald-100 text-emerald-700",
+                                      slot.available_hours > 0 && slot.available_hours <= 8 && "bg-amber-100 text-amber-700",
+                                      slot.available_hours === 0 && "bg-gray-200 text-gray-500",
+                                    )}>
+                                      {slot.available_hours}h free
+                                    </span>
                                   </div>
-                                </button>
-                                );
-                              })}
-                            </div>
-                          </div>
+                                  <div className="flex-1">
+                                    <HourlyTimeline
+                                      slot={slot}
+                                      selectedHours={isSelected ? selectedHours : []}
+                                      onToggleHour={handleToggleHour}
+                                      isSelectable={isSelected}
+                                    />
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </React.Fragment>
                         ))}
                       </div>
                     </div>
 
-                    {selectedSlot && (
-                      <div className="bg-[#08263e]/5 border border-[#08263e]/20 rounded-lg p-4 animate-fadeIn">
-                        <div className="flex items-center justify-between">
+                    {/* Selected slot summary & booking */}
+                    {selectedSlot && selectedHours.length > 0 && (
+                      <div className="bg-[#08263e]/5 border border-[#08263e]/20 rounded-lg p-4 animate-fadeIn" data-testid="booking-summary">
+                        <div className="flex items-center justify-between flex-wrap gap-4">
                           <div>
-                            <p className="text-sm text-gray-500">Selected Spot</p>
+                            <p className="text-sm text-gray-500">Selected</p>
                             <p className="font-bold text-lg text-[#08263e]">
                               {slots.find(s => s.id === selectedSlot)?.label}
                             </p>
                             <p className="text-xs text-gray-500 mt-1">
-                              {selectedDates.length} day{selectedDates.length > 1 ? 's' : ''} selected
+                              <Clock className="w-3 h-3 inline mr-1" />
+                              {startTime} - {endTime} ({selectedHours.length}h) &middot; {selectedDates.length} day{selectedDates.length > 1 ? 's' : ''}
                             </p>
                           </div>
                           <Button
@@ -680,6 +822,13 @@ const BookingPage = () => {
                             {submitting ? 'Booking...' : 'Confirm Booking'}
                           </Button>
                         </div>
+                      </div>
+                    )}
+
+                    {selectedSlot && selectedHours.length === 0 && (
+                      <div className="text-center py-4 text-gray-400 text-sm">
+                        <Clock className="w-6 h-6 mx-auto mb-2" />
+                        Click on the green hours in the timeline to select your booking time
                       </div>
                     )}
                   </div>
