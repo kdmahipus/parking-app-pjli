@@ -390,7 +390,7 @@ export default function BuildingPolicies() {
             </div>
             <div>
               <Label>User</Label>
-              <Select value={regForm.user_id} onValueChange={v => setRegForm(p => ({ ...p, user_id: v }))}>
+              <Select value={regForm.user_id} onValueChange={v => setRegForm(p => ({ ...p, user_id: v, vehicle_plate: '' }))}>
                 <SelectTrigger data-testid="reg-user-select">
                   <SelectValue placeholder="Select a user" />
                 </SelectTrigger>
@@ -402,13 +402,26 @@ export default function BuildingPolicies() {
               </Select>
             </div>
             <div>
-              <Label>Vehicle Plate Number</Label>
-              <Input
-                value={regForm.vehicle_plate}
-                onChange={e => setRegForm(p => ({ ...p, vehicle_plate: e.target.value }))}
-                placeholder="e.g., ABC-1234"
-                data-testid="reg-plate-input"
-              />
+              <Label>Vehicle</Label>
+              {(() => {
+                const userVehicles = allVehicles.filter(v => v.user_id === regForm.user_id);
+                if (!regForm.user_id) return <p className="text-xs text-slate-400 mt-1">Select a user first</p>;
+                if (userVehicles.length === 0) return <p className="text-xs text-amber-600 mt-1">This user has no registered vehicles.</p>;
+                return (
+                  <Select value={regForm.vehicle_plate} onValueChange={v => setRegForm(p => ({ ...p, vehicle_plate: v }))}>
+                    <SelectTrigger data-testid="reg-vehicle-select">
+                      <SelectValue placeholder="Select a vehicle" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {userVehicles.map(v => (
+                        <SelectItem key={v.id} value={v.plate_number}>
+                          {v.plate_number} — {v.make} {v.model} {v.color ? `(${v.color})` : ''}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                );
+              })()}
             </div>
             <div>
               <Label>Parking Sticker Number (optional)</Label>
