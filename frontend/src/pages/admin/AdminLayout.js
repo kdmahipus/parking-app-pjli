@@ -3,7 +3,7 @@ import { useNavigate, Link, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { 
   LayoutDashboard, Users, Building2, MapPinned, Settings, 
-  BarChart3, UserCog, LogOut, Menu, X, Car, ChevronRight, Calendar, Wrench, FileText
+  BarChart3, UserCog, LogOut, Menu, X, Car, ChevronRight, Calendar, Wrench, FileText, Shield
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
