@@ -31,6 +31,8 @@ async def get_parking_config(building_id: str, current_user: dict = Depends(get_
         "booking_window_days": config.get("booking_window_days", 7),
         "no_show_release_enabled": config.get("no_show_release_enabled", False),
         "no_show_release_minutes": config.get("no_show_release_minutes", 30),
+        "waitlist_enabled": config.get("waitlist_enabled", False),
+        "waitlist_notification_window_minutes": config.get("waitlist_notification_window_minutes", 15),
     })
 
 
