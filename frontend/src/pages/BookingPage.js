@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/
 import { toast } from 'sonner';
 import { 
   ArrowLeft, Calendar as CalendarIcon, Car, Building2, 
-  MapPin, Clock, Check, Home, Plus, User, AlertTriangle, Image
+  MapPin, Clock, Check, Home, Plus, User, AlertTriangle, Image, Shield
 } from 'lucide-react';
 import { format, addDays } from 'date-fns';
 import { cn } from '../lib/utils';
