@@ -176,4 +176,13 @@ export const notificationsAPI = {
   markRead: (id) => api.put(`/notifications/${id}/read`)
 };
 
+// Waitlist API
+export const waitlistAPI = {
+  join: (data) => api.post('/waitlist/join', data),
+  leave: (entryId) => api.delete(`/waitlist/${entryId}`),
+  status: (buildingId, date) => api.get('/waitlist/status', { params: { building_id: buildingId, date } }),
+  count: (buildingId, date) => api.get('/waitlist/count', { params: { building_id: buildingId, date } }),
+  getTimeline: (buildingId, floorId, date) => api.get('/slots/timeline', { params: { building_id: buildingId, floor_id: floorId, date } }),
+};
+
 export default api;
