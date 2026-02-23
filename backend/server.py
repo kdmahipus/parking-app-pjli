@@ -29,6 +29,7 @@ from routes import (
     notifications as notification_routes,
     templates as template_routes,
     site_content as site_content_routes,
+    building_policies as building_policy_routes,
 )
 
 logger = logging.getLogger("parking_app")
