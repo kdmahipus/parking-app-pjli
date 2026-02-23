@@ -7,7 +7,7 @@ import { Label } from '../../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { Switch } from '../../components/ui/switch';
 import { toast } from 'sonner';
-import { Settings, Clock, Calendar, Save, Building2, AlertOctagon } from 'lucide-react';
+import { Settings, Clock, Calendar, Save, Building2, AlertOctagon, ListOrdered } from 'lucide-react';
 import { HelpTip } from '../../components/ui/help-tip';
 
 const ParkingConfig = () => {
@@ -23,7 +23,9 @@ const ParkingConfig = () => {
     default_end_time: '18:00',
     booking_window_days: 7,
     no_show_release_enabled: false,
-    no_show_release_minutes: 30
+    no_show_release_minutes: 30,
+    waitlist_enabled: false,
+    waitlist_notification_window_minutes: 15,
   });
 
   useEffect(() => { fetchBuildings(); }, []);
@@ -48,7 +50,9 @@ const ParkingConfig = () => {
         default_end_time: response.data.default_end_time,
         booking_window_days: response.data.booking_window_days,
         no_show_release_enabled: response.data.no_show_release_enabled || false,
-        no_show_release_minutes: response.data.no_show_release_minutes || 30
+        no_show_release_minutes: response.data.no_show_release_minutes || 30,
+        waitlist_enabled: response.data.waitlist_enabled || false,
+        waitlist_notification_window_minutes: response.data.waitlist_notification_window_minutes || 15,
       });
     } catch { /* Config fetch failed - uses defaults */ }
   };
