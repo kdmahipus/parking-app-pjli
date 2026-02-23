@@ -74,6 +74,7 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         must_change_password=current_user.get("must_change_password", False),
         default_start_time=current_user.get("default_start_time"),
         default_end_time=current_user.get("default_end_time"),
+        parking_sticker_number=current_user.get("parking_sticker_number"),
     )
 
 
