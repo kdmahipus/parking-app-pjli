@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from typing import Optional
 
 
 class ParkingConfigCreate(BaseModel):
@@ -9,6 +10,8 @@ class ParkingConfigCreate(BaseModel):
     booking_window_days: int = 7
     no_show_release_enabled: bool = False
     no_show_release_minutes: int = 30
+    waitlist_enabled: bool = False
+    waitlist_notification_window_minutes: int = 15
 
 
 class ParkingConfigResponse(BaseModel):
@@ -20,3 +23,5 @@ class ParkingConfigResponse(BaseModel):
     booking_window_days: int
     no_show_release_enabled: bool = False
     no_show_release_minutes: int = 30
+    waitlist_enabled: bool = False
+    waitlist_notification_window_minutes: int = 15
