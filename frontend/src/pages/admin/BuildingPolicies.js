@@ -60,6 +60,20 @@ export default function BuildingPolicies() {
           }
           setSlots(allSlots);
         }
+
+        // Load zones to get user_ids for this building
+        try {
+          const zonesRes = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/zones`, { credentials: 'include' });
+          const zones = await zonesRes.json();
+          const matchingZones = (Array.isArray(zones) ? zones : []).filter(z =>
+            (z.building_ids || []).includes(selectedBuilding)
+          );
+          const uids = new Set();
+          matchingZones.forEach(z => (z.user_ids || []).forEach(uid => uids.add(uid)));
+          setZoneUserIds(uids.size > 0 ? uids : null);
+        } catch {
+          setZoneUserIds(null);
+        }
       } catch {}
     };
     loadBuildingData();
