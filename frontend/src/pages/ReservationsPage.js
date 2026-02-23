@@ -178,6 +178,12 @@ const ReservationsPage = () => {
               <span className="font-mono">{reservation.vehicle_plate}</span>
             </span>
           </div>
+          {reservation.status === 'no_show' && reservation.no_show_at && (
+            <p className="text-[10px] text-red-500 mt-0.5 flex items-center gap-1" data-testid={`no-show-time-${reservation.id}`}>
+              <AlertTriangle className="w-3 h-3" />
+              Tagged no-show at {(() => { try { return format(parseISO(reservation.no_show_at), 'MMM dd, h:mm a'); } catch { return reservation.no_show_at; } })()}
+            </p>
+          )}
         </div>
 
         {/* Actions */}
