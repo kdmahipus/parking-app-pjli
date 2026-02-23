@@ -143,6 +143,25 @@ export const docsAPI = {
   downloadZipUrl: (format) => `${API_URL}/api/docs/download-zip?format=${format}`,
 };
 
+// Building Policy API
+export const buildingPolicyAPI = {
+  list: () => api.get('/building-policies'),
+  get: (buildingId) => api.get(`/building-policies/${buildingId}`),
+  create: (data) => api.post('/building-policies', data),
+  update: (buildingId, data) => api.put(`/building-policies/${buildingId}`, data),
+  delete: (buildingId) => api.delete(`/building-policies/${buildingId}`),
+};
+
+// Slot Registration API
+export const slotRegistrationAPI = {
+  list: (params) => api.get('/slot-registrations', { params }),
+  forUser: (userId) => api.get(`/slot-registrations/user/${userId}`),
+  create: (data) => api.post('/slot-registrations', data),
+  bulkCreate: (data) => api.post('/slot-registrations/bulk', data),
+  update: (id, data) => api.put(`/slot-registrations/${id}`, data),
+  delete: (id) => api.delete(`/slot-registrations/${id}`),
+};
+
 // Site Content API
 export const siteContentAPI = {
   get: () => api.get('/site-content'),
