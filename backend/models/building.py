@@ -17,6 +17,7 @@ class ParkingSlotResponse(BaseModel):
     status: SlotStatus
     row: int = 0
     column: int = 0
+    ownership_type: Optional[str] = None
 
 
 class FloorCreate(BaseModel):
