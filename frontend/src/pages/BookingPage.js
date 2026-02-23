@@ -20,7 +20,7 @@ import { cn } from '../lib/utils';
 import { HelpTip } from '../components/ui/help-tip';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
-const HOURS = Array.from({ length: 16 }, (_, i) => i + 6); // 6AM to 9PM
+const HOURS = Array.from({ length: 24 }, (_, i) => i); // 0 (12AM) to 23 (11PM)
 
 const formatHour = (h) => {
   if (h === 0 || h === 24) return '12 AM';

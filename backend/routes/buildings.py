@@ -373,8 +373,8 @@ async def get_available_slots(
         for r in all_regs:
             slot_reg_counts[r["slot_id"]] = slot_reg_counts.get(r["slot_id"], 0) + 1
 
-    # Build hourly timeline (6AM to 10PM = hours 6..21)
-    hours = list(range(6, 22))
+    # Build hourly timeline (0 to 23 = full 24 hours)
+    hours = list(range(0, 24))
 
     result = []
     for slot in slots:
