@@ -44,6 +44,16 @@ Backend endpoints: `GET /api/docs/list`, `GET /api/docs/download/{filename}`
 ## Bug Fix: config.py int→float (Feb 22, 2026)
 - `JWT_EXPIRATION_HOURS=0.5` was parsed with `int()` causing backend crash. Changed to `float()`.
 
+## Dedicated Slot Policy (Implemented Feb 23, 2026)
+Per-building policy for strict slot assignment:
+- **Building Policy**: Toggle dedicated slot mode per building (max users/slot, requires sticker, open floors)
+- **Slot Registrations**: Assign users + vehicle plates to specific slots (max 5 per slot)
+- **Booking Enforcement**: Regular floors - only assigned slot; Open floors - any sticker holder; No sticker - blocked
+- **Admin UI**: Building Policies page with policy config, floor management, registration CRUD
+- **Seed Data**: Pacific Star Building (B1/B2 dedicated, B3/B4 open, 23 slots, 7 test users)
+- Collections: `building_policies`, `slot_registrations`
+- Endpoints: CRUD for `/api/building-policies` and `/api/slot-registrations`
+
 ## Prioritized Backlog
 ### P1
 - Email notifications
