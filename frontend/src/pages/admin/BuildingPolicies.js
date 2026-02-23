@@ -410,7 +410,7 @@ export default function BuildingPolicies() {
                   <SelectValue placeholder="Select a user" />
                 </SelectTrigger>
                 <SelectContent>
-                  {users.filter(u => u.role === 'user').map(u => (
+                  {users.filter(u => u.role === 'user' && (!zoneUserIds || zoneUserIds.has(u.id))).map(u => (
                     <SelectItem key={u.id} value={u.id}>{u.first_name} {u.last_name} ({u.email})</SelectItem>
                   ))}
                 </SelectContent>
