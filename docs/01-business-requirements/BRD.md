@@ -158,12 +158,14 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 | BR-02 | A slot can only be booked by one user per date/time range — no double-booking. | Backend atomic check on slot+date+status |
 | BR-03 | Booking in a non-main building (within zone) is limited to single-day and requires a reason. | Backend validation on booking type |
 | BR-04 | Blocked users cannot log in or make reservations. | Auth check on login, booking endpoints |
-| BR-05 | No-show can only be reported for reservations on today or past dates. | Backend date validation, frontend button hidden for future |
+| BR-05 | No-show can only be reported for reservations on today or past dates. A `no_show_at` timestamp is recorded when the no-show is tagged. | Backend date validation, frontend button hidden for future, `no_show_at` stored |
 | BR-06 | Sessions expire after 30 minutes. | JWT expiration + cookie max-age |
 | BR-07 | VIP/Group Head users have booking priority (tag-based). | Tags stored on user, available for priority logic |
 | BR-08 | Slots in "maintenance" status cannot be booked. | Excluded from available slots query |
 | BR-09 | Advance booking is limited by building-specific booking window (default 7 days). | Config-driven validation |
 | BR-10 | Users must change their temporary password on first login. | `must_change_password` flag enforcement |
+| BR-11 | Waitlist notifications expire after a configurable window (default 15 minutes). | Background task checks `notified_at` + window; next user notified on expiry |
+| BR-12 | No-show auto-release timing is based on when the reservation is tagged as a no-show (`no_show_at`), not on the reservation end time. | `no_show_at` timestamp set on status change; background task checks elapsed time |
 
 ---
 
