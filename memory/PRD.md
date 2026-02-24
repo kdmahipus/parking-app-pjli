@@ -61,7 +61,7 @@ Build a comprehensive Parking Reservation App for a corporate group (Cebuana Lhu
 - Full test sweep: 26 backend tests + frontend UI tests — **100% pass rate**
 - All features verified working end-to-end
 
-### Documentation Update v2.0 (Completed - Feb 26, 2026)
+### Documentation Update v2.0 (Completed - Feb 24, 2026)
 - Updated all 14 markdown source files to document: Hourly Booking & Waitlisting, No-Show Logic (`no_show_at` timestamp), Job Family field, Policy UI enhancements
 - Added 16 new test cases (waitlist, timeline, job_family, no-show timestamp)
 - Regenerated all 14 DOCX + 14 PDF output files via `compile_docs.py`

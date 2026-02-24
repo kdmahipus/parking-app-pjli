@@ -1,7 +1,7 @@
 # System Design Document
 **Project:** Cebuana Lhuillier Parking Reservation System  
 **Version:** 2.0  
-**Date:** February 26, 2026  
+**Date:** February 24, 2026  
 **Related:** [SRS](../02-system-requirements/SRS.md) | [Architecture Diagrams](diagrams/architecture.md) | [ERD](diagrams/erd.md) | [Sequences](diagrams/sequences.md) | [Compliance](compliance-matrix.md)
 
 ---

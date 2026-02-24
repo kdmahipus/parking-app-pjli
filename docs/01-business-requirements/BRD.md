@@ -1,7 +1,7 @@
 # Business Requirements Document (BRD)
 **Project:** Cebuana Lhuillier Parking Reservation System  
 **Version:** 2.0  
-**Date:** February 26, 2026  
+**Date:** February 24, 2026  
 **Stakeholders:** Corporate Facilities, IT, End Users (Employees), Parking Attendants
 
 ---
