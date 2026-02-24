@@ -15,6 +15,7 @@ class UserBase(BaseModel):
     default_start_time: Optional[str] = None
     default_end_time: Optional[str] = None
     parking_sticker_number: Optional[str] = None
+    job_family: Optional[str] = None
 
 
 class UserCreate(BaseModel):
@@ -30,6 +31,7 @@ class UserCreate(BaseModel):
     default_start_time: Optional[str] = None
     default_end_time: Optional[str] = None
     parking_sticker_number: Optional[str] = None
+    job_family: Optional[str] = None
 
     @field_validator('password')
     @classmethod
@@ -65,6 +67,7 @@ class UserResponse(BaseModel):
     default_start_time: Optional[str] = None
     default_end_time: Optional[str] = None
     parking_sticker_number: Optional[str] = None
+    job_family: Optional[str] = None
     created_at: str
     updated_at: Optional[str] = None
 
@@ -82,6 +85,7 @@ class AuthMeResponse(BaseModel):
     default_start_time: Optional[str] = None
     default_end_time: Optional[str] = None
     parking_sticker_number: Optional[str] = None
+    job_family: Optional[str] = None
 
 
 class TokenResponse(BaseModel):
