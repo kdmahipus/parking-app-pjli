@@ -200,16 +200,27 @@ Configure booking policies per building.
 | Release Time | Time when slots become bookable each day | 06:00 |
 | Booking Window (days) | How many days in advance users can book | 7 |
 | Auto No-Show Release | Automatically release slots from no-show reservations | Off |
-| No-Show Release Minutes | Minutes after end time before auto-release | 30 |
+| No-Show Release Minutes | Minutes after being tagged as no-show before slot is released | 30 |
+| **Waitlist Enabled** | Allow users to join a waitlist when all slots are booked | Off |
+| **Waitlist Notification Window (min)** | Minutes a notified waitlist user has to book before the slot is offered to the next person | 15 |
 
 4. Click **Save**.
 
 ### 6.2 Auto No-Show Behavior
 When enabled, a background task runs every 5 minutes that:
 1. Marks **pending** reservations as **no-show** if the date has passed or the end time has elapsed.
-2. Sends a notification to the user about the no-show.
-3. Increments the user's no-show count.
-4. After the configured release minutes, releases the slot back to "available" status.
+2. Records a **`no_show_at` timestamp** on the reservation (the moment it was tagged as no-show).
+3. Sends a notification to the user about the no-show.
+4. Increments the user's no-show count.
+5. After the configured release minutes **from the `no_show_at` timestamp** (not from the reservation end time), releases the slot back to "available" status.
+
+### 6.3 Waitlist Behavior
+When waitlist is enabled for a building:
+1. Users who find all slots booked can **join a waitlist** for a specific building and date.
+2. When a slot becomes available (due to cancellation or no-show release), the system automatically **notifies the next person** on the waitlist via an in-app notification.
+3. The notified user has a **configurable time window** (default 15 minutes) to book a slot.
+4. If they don't book within the window, a background task marks their waitlist entry as **expired** and notifies the **next user** in line.
+5. Admins can view the full waitlist for any building via the admin waitlist management panel.
 
 ---
 
