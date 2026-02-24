@@ -186,6 +186,8 @@
 | TC-INT-05 | Admin cancellation flow | Users (admin), Reservations | Admin cancels reservation → Verify status change | Reservation cancelled, original user can see in history | P1 |
 | TC-INT-06 | Session lifecycle | Auth | Login → Use token → Logout → Reuse token | Token invalid after logout (session revoked) | P0 |
 | TC-INT-07 | Slot maintenance lifecycle | Buildings, Reservations | Set slot to maintenance → Verify not available → Remove maintenance → Verify available | Slot availability reflects status | P1 |
+| TC-INT-08 | Waitlist notification flow | Waitlist, Reservations, Notifications | Join waitlist → Cancel reservation (triggers slot available) → Verify waitlist user notified | Next waitlisted user receives notification with booking window | P1 |
+| TC-INT-09 | No-show slot release timing | Attendant, Reservations, Config | Report no-show → Check no_show_at recorded → Wait for release_minutes → Verify slot released | Slot released based on no_show_at + config minutes | P1 |
 
 ---
 
@@ -207,6 +209,9 @@
 | TC-UI-12 | Notification bell | Any authenticated page | Check header | Bell icon with unread count badge | P1 |
 | TC-UI-13 | Mobile responsive layout | `/dashboard` | Set viewport to 375px width | Layout adapts, bottom navigation visible | P1 |
 | TC-UI-14 | Force password change | `/login` | Login with `must_change_password: true` | Password change dialog appears, blocks navigation | P0 |
+| TC-UI-15 | Hourly timeline on booking | `/book` | Select building → floor → date → slot | Hourly timeline grid appears showing booked/available hours | P1 |
+| TC-UI-16 | Waitlist join button | `/book` | Navigate to fully booked building+date | "Join Waitlist" option visible | P1 |
+| TC-UI-17 | Job Family in user form | `/admin/users` | Click "Add User" or edit user | Job Family field visible in the form | P1 |
 
 ---
 
