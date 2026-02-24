@@ -61,6 +61,7 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(requir
         "default_start_time": user_data.default_start_time,
         "default_end_time": user_data.default_end_time,
         "parking_sticker_number": user_data.parking_sticker_number,
+        "job_family": user_data.job_family,
         "is_blocked": False,
         "must_change_password": True,
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -80,6 +81,7 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(requir
         default_start_time=user_data.default_start_time,
         default_end_time=user_data.default_end_time,
         parking_sticker_number=user_data.parking_sticker_number,
+        job_family=user_data.job_family,
         must_change_password=True,
         created_at=user_doc["created_at"],
     )
@@ -99,6 +101,7 @@ async def update_user(user_id: str, user_data: UserBase, current_user: dict = De
         "default_start_time": user_data.default_start_time,
         "default_end_time": user_data.default_end_time,
         "parking_sticker_number": user_data.parking_sticker_number,
+        "job_family": user_data.job_family,
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     result = await db.users.find_one_and_update(
