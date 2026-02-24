@@ -25,6 +25,7 @@
 | parking_configs | `building_id` (unique) |
 | ai_insights | `id`, `generated_at` |
 | site_content | `key` (unique) |
+| waitlist_entries | `id` (unique), compound(`building_id+preferred_date+status`) |
 
 ---
 
