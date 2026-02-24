@@ -303,6 +303,7 @@ async def bulk_upload_users(
                     "last_name": str(row['last_name']).strip(),
                     "company": str(row.get('company', '')).strip() if pd.notna(row.get('company')) else None,
                     "role": str(row.get('role', 'user')).strip().lower() if pd.notna(row.get('role')) else "user",
+                    "job_family": str(row.get('job_family', '')).strip() if pd.notna(row.get('job_family')) else None,
                     "assigned_buildings": [],
                     "main_building": main_building_id,
                     "tags": [],
