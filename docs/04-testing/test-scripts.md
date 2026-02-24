@@ -86,7 +86,7 @@
 | TC-BULK-05 | Upload CSV with invalid building name | Nonexistent building name | Error reported in response | P1 |
 | TC-BULK-06 | Upload CSV missing required column | CSV without email column | 400 "Missing required column: email" | P0 |
 | TC-BULK-07 | Upload non-CSV file | .txt file | 400 "File must be CSV or Excel" | P1 |
-| TC-BULK-08 | Download user template | GET /api/templates/users | CSV with correct columns and example rows | P2 |
+| TC-BULK-08 | Download user template | GET /api/templates/users | CSV with correct columns (`email, first_name, last_name, company, role, job_family, main_building, zone`) and example rows | P2 |
 
 ### 1.7 Building & Slot Management
 
@@ -120,7 +120,20 @@
 | TC-CFG-02 | Update config (existing) | Same building_id with new values | Config updated (upsert) | P1 |
 | TC-CFG-03 | Get config (default) | Building without config | Default values returned | P1 |
 
-### 1.10 Reports & AI Insights
+### 1.10 Waitlist & Slot Timeline
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-WL-01 | Get floor timeline | `building_id, floor_id, date` | Hourly timeline (6AM–10PM) per slot, with booked/available flags | P1 |
+| TC-WL-02 | Join waitlist | `building_id, preferred_date, start_time, end_time` | 200 OK, entry created with position | P1 |
+| TC-WL-03 | Join waitlist (disabled) | Building without waitlist enabled | 400 "Waitlist is not enabled" | P1 |
+| TC-WL-04 | Join waitlist (duplicate) | Already on waitlist for same building+date | 400 "already on the waitlist" | P1 |
+| TC-WL-05 | Leave waitlist | Valid entry_id | 200 OK, status set to cancelled | P1 |
+| TC-WL-06 | Get waitlist status | `building_id, date` for user on waitlist | `on_waitlist: true` with entry details | P1 |
+| TC-WL-07 | Get waitlist count | `building_id, date` | Count of waiting entries | P1 |
+| TC-WL-08 | Admin get building waitlist | Admin auth, building_id | List of waitlist entries with user names | P1 |
+
+### 1.11 Reports & AI Insights
 
 | TC ID | Test Case | Input | Expected Result | Priority |
 |-------|-----------|-------|-----------------|----------|
@@ -132,19 +145,19 @@
 | TC-RPT-06 | Get insights history | Admin auth | Array of past insights, sorted by date desc | P2 |
 | TC-RPT-07 | Delete insight | Valid insight_id | 200 OK, insight removed | P2 |
 
-### 1.11 Attendant Operations
+### 1.12 Attendant Operations
 
 | TC ID | Test Case | Input | Expected Result | Priority |
 |-------|-----------|-------|-----------------|----------|
 | TC-ATT-01 | Get daily reservations | `date=today, building_id=X` | Reservations for that date + building | P0 |
 | TC-ATT-02 | Confirm reservation | Valid reservation_id | Status changed to "confirmed" | P0 |
-| TC-ATT-03 | Report no-show (today) | Reservation for today | Status: no_show, no_show_count incremented, notification sent | P0 |
+| TC-ATT-03 | Report no-show (today) | Reservation for today | Status: no_show, `no_show_at` timestamp recorded, no_show_count incremented, notification sent | P0 |
 | TC-ATT-04 | Report no-show (future date) | Reservation for tomorrow | 400 "Cannot report no-show for a future reservation" | P0 |
 | TC-ATT-05 | Report no-show (already cancelled) | Cancelled reservation | 400 "Cannot report no-show for a cancelled reservation" | P1 |
 | TC-ATT-06 | QR scan lookup | Valid qr_token | Reservation details with user, vehicle, slot, building | P1 |
 | TC-ATT-07 | QR scan invalid token | Random string | 404 "Reservation not found" | P1 |
 
-### 1.12 Notifications
+### 1.13 Notifications
 
 | TC ID | Test Case | Input | Expected Result | Priority |
 |-------|-----------|-------|-----------------|----------|
@@ -153,7 +166,7 @@
 | TC-NOTIF-03 | Mark single as read | Valid notification_id | Notification.read = true | P1 |
 | TC-NOTIF-04 | Mark all as read | Authenticated user | All unread → read | P1 |
 
-### 1.13 Site Content
+### 1.14 Site Content
 
 | TC ID | Test Case | Input | Expected Result | Priority |
 |-------|-----------|-------|-----------------|----------|
