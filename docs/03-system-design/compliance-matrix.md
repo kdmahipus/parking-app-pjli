@@ -39,6 +39,8 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | US-RES-08 | Profile booking preferences | `routes/auth.py::update_booking_preferences` | `ProfilePage.js` | users | TC-RES-08 | Implemented |
 | US-RES-09 | Zone building count | `routes/zones.py::get_user_building_assignments` | `UserDashboard.js` | zones | TC-RES-09 | Implemented |
 | US-RES-10 | Notifications | `routes/notifications.py` | `NotificationBell.js` | notifications | TC-RES-10 | Implemented |
+| US-RES-11 | Hourly slot timeline | `routes/waitlist.py::get_floor_timeline` | `BookingPage.js` (timeline grid) | parking_slots, reservations | TC-RES-11 | Implemented |
+| US-RES-12 | Waitlist | `routes/waitlist.py` (join, leave, status, count) | `BookingPage.js` (waitlist button) | waitlist_entries, notifications | TC-RES-12 | Implemented |
 
 ### 1.4 Zone & Building Rules
 
@@ -62,6 +64,8 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | US-ADM-08 | Bulk modify | `routes/users.py::bulk_set_main_building, bulk_assign_zone` | `UserManagement.js` | users, zones | TC-ADM-08 | Implemented |
 | US-ADM-09 | Template download | `routes/templates.py::download_users_template` | `UserManagement.js` | — | TC-ADM-09 | Implemented |
 | US-ADM-10 | Audit timestamps | `routes/users.py` (created_at/updated_at) | `UserManagement.js` | users | TC-ADM-10 | Implemented |
+| US-ADM-11 | Waitlist configuration | `routes/parking_config.py` (waitlist_enabled, window) | `ParkingConfig.js` | parking_configs | TC-ADM-11 | Implemented |
+| US-ADM-12 | Job Family field | `routes/users.py` (CRUD + bulk upload) | `UserManagement.js` | users | TC-ADM-12 | Implemented |
 
 ### 1.6 Admin — Building & Slot Management
 
@@ -90,6 +94,7 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | US-CFG-02 | Booking window | `routes/parking_config.py` | `ParkingConfig.js` | parking_configs | TC-CFG-02 | Implemented |
 | US-CFG-03 | Release time | `routes/parking_config.py` | `ParkingConfig.js` | parking_configs | TC-CFG-03 | Implemented |
 | US-CFG-04 | Auto no-show release | `services/background.py::auto_mark_no_shows` | `ParkingConfig.js` | parking_configs, reservations | TC-CFG-04 | Implemented |
+| US-CFG-05 | Waitlist settings | `routes/parking_config.py` | `ParkingConfig.js` | parking_configs | TC-CFG-05 | Implemented |
 
 ### 1.9 Admin — Reports & Analytics
 
@@ -128,12 +133,14 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | BR-02 | No double-booking | Compound index `(slot_id, date, status)`. Backend checks existing reservations before insert | Backend (atomic) | Yes |
 | BR-03 | External booking: single-day + reason | `create_reservation` validates `is_external_booking` → enforces `len(dates) == 1` and `reason` | Backend | Yes |
 | BR-04 | Blocked users cannot access | `login` rejects blocked users; `create_reservation` checks `is_blocked` | Backend (auth + business) | Yes |
-| BR-05 | No-show only for today/past | `report_no_show` checks `reservation.date <= today`. Frontend hides buttons for future dates | Backend + Frontend | Yes |
+| BR-05 | No-show only for today/past | `report_no_show` checks `reservation.date <= today`. Records `no_show_at` timestamp. Frontend hides buttons for future dates | Backend + Frontend | Yes |
 | BR-06 | 30-min session expiry | `JWT_EXPIRATION_HOURS=0.5` in `.env`. Cookie `max-age=1800`. JWT `exp` claim validated | Backend (JWT) | Yes |
 | BR-07 | VIP/Group Head privileges | `tags` field on users. `create_reservation` skips single-day restriction for VIP | Backend | Yes |
 | BR-08 | Maintenance slots not bookable | `get_available_slots` excludes `status: maintenance`. Frontend marks as unavailable | Backend + Frontend | Yes |
 | BR-09 | Booking window enforcement | `parking_configs.booking_window_days`. Frontend limits calendar max date | Frontend + Config | Yes |
 | BR-10 | First-login password change | `must_change_password` flag. `AuthContext.js` shows `ForcePasswordChange` dialog | Backend + Frontend | Yes |
+| BR-11 | Waitlist notification expiry | `check_waitlist_expiry()` background task. `notified_at` + window minutes | Backend | Yes |
+| BR-12 | No-show release based on no_show_at | `auto_mark_no_shows()` sets `no_show_at`. Slot release = `no_show_at` + configured minutes | Backend | Yes |
 
 ---
 
