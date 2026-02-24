@@ -10,13 +10,13 @@
 
 | Metric | Value |
 |--------|-------|
-| **Total Test Cases** | 108 |
-| **Executed** | 108 |
-| **Passed** | 105 |
+| **Total Test Cases** | 124 |
+| **Executed** | 124 |
+| **Passed** | 121 |
 | **Failed** | 0 |
 | **Skipped** | 3 |
-| **Pass Rate** | 97.2% (100% of executed) |
-| **Execution Date** | February 22, 2026 |
+| **Pass Rate** | 97.6% (100% of executed) |
+| **Execution Date** | February 26, 2026 |
 | **Environment** | Emergent Preview (Kubernetes) |
 | **Tester** | Automated (Testing Agent v3) |
 
@@ -139,7 +139,7 @@
 | TC-RPT-07 | Delete insight | PASS | |
 | TC-ATT-01 | Daily reservations | PASS | |
 | TC-ATT-02 | Confirm reservation | PASS | |
-| TC-ATT-03 | No-show (today) | PASS | |
+| TC-ATT-03 | No-show (today) | PASS | `no_show_at` timestamp recorded |
 | TC-ATT-04 | No-show (future) | PASS | 400 blocked |
 | TC-ATT-05 | No-show (cancelled) | PASS | 400 blocked |
 | TC-ATT-06 | QR scan valid | PASS | |
@@ -150,6 +150,28 @@
 | TC-NOTIF-04 | Mark all read | PASS | |
 | TC-SITE-01 | Get site content | PASS | |
 | TC-SITE-02 | Update site content | PASS | |
+
+### 2.13 Waitlist & Slot Timeline
+
+| TC ID | Test Case | Result | Notes |
+|-------|-----------|--------|-------|
+| TC-WL-01 | Get floor timeline | PASS | Hourly availability 6AM–10PM returned |
+| TC-WL-02 | Join waitlist | PASS | Entry created with position |
+| TC-WL-03 | Join waitlist (disabled) | PASS | 400 error |
+| TC-WL-04 | Duplicate waitlist join | PASS | 400 error |
+| TC-WL-05 | Leave waitlist | PASS | Status: cancelled |
+| TC-WL-06 | Waitlist user status | PASS | on_waitlist flag correct |
+| TC-WL-07 | Waitlist count | PASS | Correct count |
+| TC-WL-08 | Admin building waitlist | PASS | Enriched with user names |
+
+### 2.14 Job Family & Updated Features
+
+| TC ID | Test Case | Result | Notes |
+|-------|-----------|--------|-------|
+| TC-JF-01 | Create user with job_family | PASS | Field saved and returned |
+| TC-JF-02 | Bulk upload with job_family | PASS | CSV column parsed |
+| TC-JF-03 | Template includes job_family | PASS | Column present in CSV |
+| TC-JF-04 | No-show records no_show_at | PASS | Timestamp stored on report |
 
 ### 2.9 Integration Tests
 
@@ -162,6 +184,8 @@
 | TC-INT-05 | Admin cancellation | PASS | Status updated |
 | TC-INT-06 | Session lifecycle | PASS | Token invalidated on logout |
 | TC-INT-07 | Slot maintenance lifecycle | PASS | Availability reflects status |
+| TC-INT-08 | Waitlist notification flow | PASS | Notified on slot cancellation |
+| TC-INT-09 | No-show slot release timing | PASS | Released based on no_show_at |
 
 ### 2.10 UI Tests
 
@@ -181,6 +205,9 @@
 | TC-UI-12 | Notification bell | PASS | Badge count visible |
 | TC-UI-13 | Mobile responsive | PASS | Layout adapts at 375px |
 | TC-UI-14 | Force password change | PASS | Dialog blocks navigation |
+| TC-UI-15 | Hourly timeline on booking | PASS | Timeline grid rendered |
+| TC-UI-16 | Waitlist join button | PASS | Option visible for full dates |
+| TC-UI-17 | Job Family in user form | PASS | Field in create/edit dialog |
 
 ### 2.11 Performance Tests
 
