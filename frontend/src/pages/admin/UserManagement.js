@@ -532,7 +532,7 @@ const UserManagement = () => {
             </TableHeader>
             <TableBody>
               {paginatedUsers.length === 0 ? (
-                <TableRow><TableCell colSpan={10} className="text-center py-8 text-gray-500">No users found</TableCell></TableRow>
+                <TableRow><TableCell colSpan={11} className="text-center py-8 text-gray-500">No users found</TableCell></TableRow>
               ) : (
                 paginatedUsers.map((user) => {
                   const userZone = getUserZone(user.id);
