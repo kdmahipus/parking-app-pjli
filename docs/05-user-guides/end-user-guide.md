@@ -1,6 +1,6 @@
 # End User Guide
 **Cebuana Lhuillier Parking Reservation System**  
-**Version:** 1.0 | **Last Updated:** February 22, 2026
+**Version:** 2.0 | **Last Updated:** February 26, 2026
 
 ---
 
