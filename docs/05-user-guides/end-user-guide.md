@@ -77,8 +77,9 @@ You must register at least one vehicle before making a parking reservation.
 4. **Select Date(s)** — Click on one or more dates on the calendar. You can select up to **7 individual dates** in a single booking.
 5. **Select Time** — Set your **Start Time** and **End Time**. Default times may be pre-filled based on your preferences or building configuration.
 6. **Select a Slot** — Available slots are shown in green. Taken slots are red. Maintenance slots are gray. Click an available slot.
-7. **Select a Vehicle** — Choose which of your registered vehicles you'll use.
-8. Click **"Confirm Booking"**.
+7. **Review Hourly Timeline** — After selecting a slot, an **hourly timeline** (6AM–10PM) appears showing which hours are already booked and which are available. This helps you verify your chosen time range doesn't conflict with existing bookings.
+8. **Select a Vehicle** — Choose which of your registered vehicles you'll use.
+9. Click **"Confirm Booking"**.
 
 ### 4.2 Booking Rules
 
@@ -97,6 +98,17 @@ To view your QR code:
 1. Go to your **Reservations** page.
 2. Find the reservation.
 3. Click the **QR code icon** to view and present it.
+
+### 4.4 Waitlist
+If all slots are fully booked for your desired date, you may be able to **join a waitlist** (if the building's admin has enabled it).
+
+1. On the Booking page, if no slots are available, a **"Join Waitlist"** option appears.
+2. Click it to add yourself to the queue for that building and date.
+3. When a slot becomes available (due to a cancellation or no-show), the **next person on the waitlist** is notified via the in-app notification bell.
+4. You will have a **limited time window** (configured by your admin, default 15 minutes) to go to the Booking page and reserve the available slot.
+5. If you don't book within the window, the opportunity passes to the next person on the waitlist.
+
+To leave the waitlist, go to your waitlist entry and click **Cancel**.
 
 ---
 
