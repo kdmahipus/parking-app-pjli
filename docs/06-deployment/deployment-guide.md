@@ -405,7 +405,9 @@ Both containers are configured to send logs to CloudWatch:
 ### 10.4 Application-Level Logging
 The backend uses Python's `logging` module. Key log sources:
 - `parking_app` — Main application logger
-- Background task logs (auto no-show marking)
+- Background task logs:
+  - `auto_mark_no_shows()` — Runs every 5 minutes, marks expired reservations as no-show and releases slots based on `no_show_at` timestamp
+  - `check_waitlist_expiry()` — Runs every 60 seconds, expires waitlist notifications past the configured window and notifies next user
 - Error logs for database operations
 
 ---
