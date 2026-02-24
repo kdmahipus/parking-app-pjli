@@ -40,7 +40,7 @@ const UserManagement = () => {
 
   const [formData, setFormData] = useState({
     email: '', password: 'Changeme1', first_name: '', last_name: '',
-    company: 'Cebuana Lhuillier', role: 'user',
+    company: 'Cebuana Lhuillier', role: 'user', job_family: '',
     assigned_buildings: [], main_building: null, tags: [],
     default_start_time: '', default_end_time: ''
   });
