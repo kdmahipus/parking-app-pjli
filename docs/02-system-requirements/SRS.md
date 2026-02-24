@@ -45,7 +45,9 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 | **US-RES-07** Default booking times | **Priority:** User preference → Admin per-user setting → Building config → System default (08:00-18:00). **API:** `GET /api/auth/me` returns `default_start_time`/`default_end_time`. Building config from `GET /api/parking-config/{building_id}`. |
 | **US-RES-08** Profile booking preferences | **API:** `PUT /api/auth/booking-preferences` — Updates `default_start_time`/`default_end_time` on user record. **UI:** `/profile` page with time inputs and Save/Reset buttons. |
 | **US-RES-09** Zone building count | **UI:** `UserDashboard.js` "Buildings" stat card. Calls `GET /api/zones/user-buildings` to get zone-filtered building IDs, displays count. Falls back to total if no zone. |
-| **US-RES-10** Notifications | **API:** `GET /api/notifications` (list), `GET /api/notifications/unread-count`, `PUT /api/notifications/{id}/read`, `PUT /api/notifications/read-all`. **UI:** `NotificationBell` component in header with badge count and dropdown panel. **Triggers:** Booking confirmation, cancellation, no-show notification. |
+| **US-RES-10** Notifications | **API:** `GET /api/notifications` (list), `GET /api/notifications/unread-count`, `PUT /api/notifications/{id}/read`, `PUT /api/notifications/read-all`. **UI:** `NotificationBell` component in header with badge count and dropdown panel. **Triggers:** Booking confirmation, cancellation, no-show notification, waitlist slot available. |
+| **US-RES-11** Hourly slot timeline | **API:** `GET /api/slots/timeline?building_id=X&floor_id=Y&date=Z` — Returns per-slot hourly availability (6AM–10PM). Each hour marked as booked or available based on active reservations. **UI:** Interactive hourly timeline grid on `BookingPage.js`, color-coded cells, shows after slot selection. |
+| **US-RES-12** Waitlist | **API:** `POST /api/waitlist/join` — Joins user to waitlist for building+date. `GET /api/waitlist/status` — Check if user is on waitlist. `GET /api/waitlist/count` — Count of waiting users. `DELETE /api/waitlist/{entry_id}` — Leave waitlist. **Background:** `check_waitlist_expiry()` runs every 60 seconds, expires notified entries past the configured window, and notifies the next user. **DB:** `waitlist_entries` collection with position-ordered queue. |
 
 ### 2.4 Zone & Building Rules
 
@@ -67,8 +69,10 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 | **US-ADM-06** Default booking times per user | **API:** `PUT /api/users/{id}` — Admin update includes `default_start_time`/`default_end_time`. Shown in user edit dialog. |
 | **US-ADM-07** Advanced filters | **UI:** `UserManagement.js` — Dropdown filters: Role, Company, Zone (with "No Zone"), Main Building (with "No Building"). Text search across name/email/company. Count badge shows filtered results. |
 | **US-ADM-08** Bulk modify | **API:** `POST /api/users/bulk-set-building` (body: `user_ids[]`, `main_building`), `POST /api/users/bulk-assign-zone` (body: `user_ids[]`, `zone_id`). **UI:** Checkboxes in table, bulk action bar appears on selection with "Set Main Building" and "Assign to Zone" buttons. "Select all X filtered" link for quick batch selection. |
-| **US-ADM-09** Template download | **API:** `GET /api/templates/users` — Returns CSV with columns: `email, first_name, last_name, company, role, main_building, zone` and example rows. |
+| **US-ADM-09** Template download | **API:** `GET /api/templates/users` — Returns CSV with columns: `email, first_name, last_name, company, role, job_family, main_building, zone` and example rows. |
 | **US-ADM-10** Audit timestamps | **DB:** `users.created_at` (set on creation), `users.updated_at` (set on every update). **UI:** "Created" column in table, "edited MM/DD" sub-text when updated. |
+| **US-ADM-11** Waitlist configuration | **API:** `POST /api/parking-config` — Fields: `waitlist_enabled` (boolean), `waitlist_notification_window_minutes` (default 15). **UI:** Toggle and input field in Parking Config page. **Background:** `check_waitlist_expiry()` task uses this config. |
+| **US-ADM-12** Job Family field | **API:** `POST /api/users` and `PUT /api/users/{id}` — Accepts `job_family` field (e.g., "Department Head"). `POST /api/users/bulk-upload` — CSV column `job_family` supported. **DB:** `users.job_family` (optional string). **UI:** Job Family field in user create/edit form. Template CSV includes `job_family` column. |
 
 ### 2.6 Admin — Building & Slot Management
 
@@ -96,7 +100,7 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 | **US-CFG-01** Default parking hours | **API:** `POST /api/parking-config` — Sets `default_start_time`, `default_end_time` per building. **DB:** `parking_configs` collection with unique `building_id` index. |
 | **US-CFG-02** Booking window | **API:** `POST /api/parking-config` — `booking_window_days` field (default 7). Frontend enforces max selectable date. |
 | **US-CFG-03** Release time | **API:** `POST /api/parking-config` — `release_time` field. Slots available for booking after this time. |
-| **US-CFG-04** Auto no-show release | **API:** `POST /api/parking-config` — `no_show_release_enabled` + `no_show_release_minutes`. **Background:** `auto_mark_no_shows()` async task runs every 5 minutes. |
+| **US-CFG-04** Auto no-show release | **API:** `POST /api/parking-config` — `no_show_release_enabled` + `no_show_release_minutes`. **Background:** `auto_mark_no_shows()` async task runs every 5 minutes. Marks expired reservations as no-show and records a `no_show_at` timestamp. Slot release is calculated as X minutes after `no_show_at` (not after reservation end time). |
 
 ### 2.9 Admin — Reports & Analytics
 
@@ -120,7 +124,7 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 |------------|----------------------|
 | **US-ATT-01** Daily reservations | **API:** `GET /api/attendant/daily-reservations?date=X&building_id=Y` — Returns reservations with user details, vehicle, slot, floor info. Attendant role required. |
 | **US-ATT-02** Confirm arrival | **API:** `PUT /api/reservations/{id}/confirm` — Sets status to `confirmed`. Optional: `POST /api/reservations/{id}/confirm-with-photo` for photo evidence. |
-| **US-ATT-03** Report no-show | **API:** `POST /api/attendant/reservations/{id}/report-no-show` — **Date guard:** rejects if `reservation.date > today`. Sets status to `no_show`, increments user's `no_show_count`, creates notification. **UI:** "No Show" button hidden for future dates. |
+| **US-ATT-03** Report no-show | **API:** `POST /api/attendant/reservations/{id}/report-no-show` — **Date guard:** rejects if `reservation.date > today`. Sets status to `no_show`, records `no_show_at` timestamp, increments user's `no_show_count`, creates notification. Slot release timing is based on `no_show_at` + configured release minutes. **UI:** "No Show" button hidden for future dates. |
 | **US-ATT-04** Today button | **UI:** `AttendantDashboard.js` — "Today" button appears between date display and next arrow when selected date != today. Clicking resets to current date. |
 | **US-ATT-05** QR scan | **API:** `GET /api/scan/{qr_token}` — Returns reservation details (attendant/admin only). **UI:** `/scan/:qrToken` route. |
 | **US-ATT-06** Summary cards | **UI:** Three cards showing count by status: Reserved (pending), Confirmed, No Shows for selected date. |
