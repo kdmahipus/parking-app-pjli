@@ -78,8 +78,10 @@ If a user does not arrive by their scheduled time:
 
 ### 5.1 What Happens When You Report a No-Show
 - The reservation status is set to "No Show".
+- A **`no_show_at` timestamp** is recorded (the exact time the no-show was reported).
 - The user's **no-show count** is incremented.
 - A **notification** is automatically sent to the user informing them of the no-show.
+- If the building has **auto-release** enabled, the slot is released back to "available" after a configured number of minutes **from the time of the no-show report** (not from the reservation end time).
 
 ### 5.2 Important Rules
 - You can **only** report no-shows for reservations on **today or past dates**.
@@ -111,8 +113,9 @@ The system has an automatic background process that helps manage no-shows:
 - Every **5 minutes**, the system checks for **pending** reservations where:
   - The date has passed, OR
   - The reservation's end time has elapsed for today
-- These are automatically marked as **no-show** and users are notified.
-- If the building has **auto-release** enabled, the slot is released back after the configured release period.
+- These are automatically marked as **no-show**, a `no_show_at` timestamp is recorded, and users are notified.
+- If the building has **auto-release** enabled, the slot is released back after the configured release period **from when the no-show was tagged** (based on the `no_show_at` timestamp, not the reservation end time).
+- When a slot is released and the building has **waitlist** enabled, the next user on the waitlist is automatically notified that a slot is available.
 
 > As an attendant, you can still manually report no-shows during the day — the auto system handles the ones that slip through.
 
