@@ -126,6 +126,8 @@ async def update_user(user_id: str, user_data: UserBase, current_user: dict = De
         must_change_password=result.get("must_change_password", False),
         default_start_time=result.get("default_start_time"),
         default_end_time=result.get("default_end_time"),
+        parking_sticker_number=result.get("parking_sticker_number"),
+        job_family=result.get("job_family"),
         created_at=result["created_at"],
     )
 
