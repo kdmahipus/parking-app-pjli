@@ -69,6 +69,8 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 | US-RES-08 | As a user, I want to set my preferred default booking start/end times on my profile page. | P2 | Profile page with time inputs, saved to user record |
 | US-RES-09 | As a user, I want to see how many buildings are in my zone on the dashboard so that I know my options. | P2 | Dashboard "Buildings" card shows zone-filtered count |
 | US-RES-10 | As a user, I want to be notified about booking confirmations and no-show warnings so that I stay informed. | P1 | In-app notification bell with unread count |
+| US-RES-11 | As a user, I want to see hourly slot availability on a visual timeline so that I can choose the best time to park. | P1 | Hourly timeline (6AM–10PM) per slot, color-coded booked vs. available hours |
+| US-RES-12 | As a user, I want to join a waitlist when all slots are fully booked so that I am notified when a slot becomes available. | P1 | Waitlist join, position tracking, in-app notification when slot opens, configurable booking window |
 
 ### 4.4 End User — Zone & Building Rules
 
@@ -92,6 +94,8 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 | US-ADM-08 | As an admin, I want to select multiple users and bulk-assign them to a zone or set their main building so that onboarding is efficient. | P1 | Multi-select checkboxes, bulk action bar |
 | US-ADM-09 | As an admin, I want to download a CSV template with example data including main_building and zone columns. | P2 | Template download with sample rows |
 | US-ADM-10 | As an admin, I want to see when users were created and last updated so that I can track account activity. | P2 | created_at and updated_at columns in user table |
+| US-ADM-11 | As an admin, I want to configure waitlist settings per building (enable/disable, notification window) so that I can manage parking demand. | P1 | Waitlist toggle and window minutes in parking config |
+| US-ADM-12 | As an admin, I want to record and view a user's Job Family (e.g., Department Head) so that organizational context is captured. | P1 | Job Family field on user profile, bulk upload CSV, admin user form |
 
 ### 4.6 Admin — Building & Slot Management
 
