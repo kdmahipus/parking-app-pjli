@@ -88,7 +88,7 @@ const UserManagement = () => {
       if (editingUser) {
         await usersAPI.update(editingUser.id, {
           email: formData.email, first_name: formData.first_name, last_name: formData.last_name,
-          company: formData.company, role: formData.role,
+          company: formData.company, role: formData.role, job_family: formData.job_family,
           assigned_buildings: formData.assigned_buildings, main_building: formData.main_building, tags: formData.tags
         });
         toast.success('User updated successfully');
@@ -136,7 +136,7 @@ const UserManagement = () => {
     setEditingUser(user);
     setFormData({
       email: user.email, password: '', first_name: user.first_name, last_name: user.last_name,
-      company: user.company || '', role: user.role,
+      company: user.company || '', role: user.role, job_family: user.job_family || '',
       assigned_buildings: user.assigned_buildings || [], main_building: user.main_building || null, tags: user.tags || [],
       default_start_time: user.default_start_time || '', default_end_time: user.default_end_time || ''
     });
@@ -182,7 +182,7 @@ const UserManagement = () => {
     setEditingUser(null);
     setFormData({
       email: '', password: 'Changeme1', first_name: '', last_name: '',
-      company: 'Cebuana Lhuillier', role: 'user',
+      company: 'Cebuana Lhuillier', role: 'user', job_family: '',
       assigned_buildings: [], main_building: null, tags: [],
       default_start_time: '', default_end_time: ''
     });
