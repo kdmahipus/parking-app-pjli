@@ -296,7 +296,23 @@ Click **Save** to apply changes. The login page updates immediately.
 
 ---
 
-## 11. Troubleshooting
+## 11. Building Policies
+
+Building policies allow admins to configure special parking rules for specific buildings (e.g., reserved spots for designated users).
+
+### 11.1 Policy Management
+Navigate to **Building Policies** (or the building-specific policy page) to configure:
+- **User Assignment** — Select users who are allowed to book specific slots. The user dropdown is **filtered by the building's zone**, showing only users assigned to the relevant zone.
+- **Vehicle Selection** — Instead of typing a vehicle registration manually, use the **vehicle registration dropdown** to select from the user's registered vehicles.
+
+### 11.2 Zone-Filtered User Selection
+When assigning users to a building policy:
+- The system automatically filters the user list to show only users who belong to the **same zone** as the building.
+- This prevents assigning users from unrelated zones to building-specific policies.
+
+---
+
+## 12. Troubleshooting
 
 | Issue | Solution |
 |-------|----------|
@@ -305,6 +321,7 @@ Click **Save** to apply changes. The login page updates immediately.
 | Cannot block slot (active reservations) | Cancel active reservations for the slot before setting it to maintenance. |
 | AI insights not working | Ensure the EMERGENT_LLM_KEY is configured and has sufficient balance. |
 | Zone changes not reflected | Users may need to refresh their browser to see updated zone assignments. |
+| Waitlist not available | Ensure waitlist is enabled in the building's Parking Config settings. |
 
 ---
 
