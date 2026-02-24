@@ -32,12 +32,12 @@ This document defines the testing strategy, scope, approach, and test environmen
 | Area | Details |
 |------|---------|
 | Authentication | Login, logout, session management, password change, session timeout |
-| End User Flows | Vehicle CRUD, booking flow, multi-date booking, cancellation, QR code, notifications |
-| Admin Flows | User CRUD, bulk upload, bulk modify, building/floor/slot management, zone management, parking config, reports, AI insights, site customization |
-| Attendant Flows | Daily reservations view, confirm arrival, report no-show, QR scan |
-| Business Rules | Zone restrictions, external booking rules, VIP privileges, no-show date guard |
-| API Endpoints | All 50+ REST endpoints across 13 route modules |
-| Background Tasks | Auto no-show marking, slot release |
+| End User Flows | Vehicle CRUD, booking flow, multi-date booking, hourly timeline view, cancellation, QR code, notifications, waitlist join/leave |
+| Admin Flows | User CRUD (including job_family field), bulk upload (with job_family), bulk modify, building/floor/slot management, zone management, parking config (including waitlist settings), reports, AI insights, building policies, site customization |
+| Attendant Flows | Daily reservations view, confirm arrival, report no-show (with `no_show_at` timestamp), QR scan |
+| Business Rules | Zone restrictions, external booking rules, VIP privileges, no-show date guard, waitlist expiry rules |
+| API Endpoints | All 60+ REST endpoints across 14 route modules |
+| Background Tasks | Auto no-show marking (with `no_show_at` timestamp), slot release (based on `no_show_at`), waitlist expiry |
 | Database | Index effectiveness, data consistency, migration scripts |
 
 ### 3.2 Out of Scope
@@ -93,6 +93,7 @@ This document defines the testing strategy, scope, approach, and test environmen
 | Admin | `admin.test@cebuana.com` | `Test123!` | Full system access |
 | User | `user.test@cebuana.com` | `Test123!` | Standard employee |
 | Attendant | `attendant.test@cebuana.com` | `Test123!` | Parking attendant |
+| Policy User | `lgdeguzman@pjlhuillier.com` | `Test123!` | Test user for building policy (Pacific Star) |
 
 ---
 
