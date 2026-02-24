@@ -42,6 +42,7 @@ As an Admin, you have full control over the Parking Reservation System. Your res
 ### 3.1 Viewing Users
 Navigate to **Users** in the sidebar. The user table shows:
 - Name, email, company, role
+- **Job Family** (e.g., Department Head)
 - Main building, tags (VIP/Group Head)
 - Status (Active/Blocked)
 - Created and updated timestamps
@@ -64,6 +65,7 @@ The result count updates dynamically as you apply filters.
    - Company
    - Role (User, Admin, or Attendant)
    - Password
+   - **Job Family** (optional — e.g., "Department Head", "Manager", "Staff")
    - Main Building (optional)
    - Assigned Buildings (for attendants)
    - Default Start/End Time (optional)
@@ -80,6 +82,7 @@ The user will be created with `must_change_password: true` and must change their
    - `last_name` (required)
    - `company` (optional)
    - `role` (optional, defaults to "user")
+   - `job_family` (optional — e.g., "Department Head")
    - `main_building` (optional — use the **building name**, the system resolves it to the building ID)
    - `zone` (optional — use the **zone name**, the system automatically assigns users to the zone)
 4. Set a **default password** for all new users.
