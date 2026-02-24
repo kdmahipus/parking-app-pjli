@@ -349,6 +349,17 @@ const UserManagement = () => {
                   </Select>
                 </div>
                 <div className="space-y-2">
+                  <Label>Job Family</Label>
+                  <Select value={formData.job_family || 'none'} onValueChange={(val) => setFormData({ ...formData, job_family: val === 'none' ? null : val })}>
+                    <SelectTrigger data-testid="user-job-family-select"><SelectValue placeholder="Select job family" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">-- None --</SelectItem>
+                      <SelectItem value="Department Head">Department Head</SelectItem>
+                      <SelectItem value="Division Head">Division Head</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
                   <Label>Main Building</Label>
                   <Select value={formData.main_building || 'none'} onValueChange={(val) => setFormData({ ...formData, main_building: val === 'none' ? null : val })}>
                     <SelectTrigger data-testid="user-main-building-select"><SelectValue placeholder="Select main building" /></SelectTrigger>
