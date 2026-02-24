@@ -72,9 +72,10 @@ backend/
 │   ├── notifications.py
 │   ├── parking_config.py
 │   ├── site_content.py
+│   ├── waitlist.py     # Waitlist CRUD, slot timeline, notification triggers
 │   └── templates.py   # CSV template downloads
 ├── services/
-│   ├── background.py  # Auto no-show marking task
+│   ├── background.py  # Auto no-show marking task + waitlist expiry task
 │   └── notifications.py # Notification creation service
 └── utils/
     └── utils.py       # QR generation utility
@@ -124,9 +125,9 @@ See [ERD](diagrams/erd.md) for entity-relationship diagram.
 
 | Collection | Records | Key Fields | Indexes |
 |-----------|---------|------------|---------|
-| users | 38 | id, email, password, role, main_building, tags, company | id (unique), email (unique) |
+| users | 38 | id, email, password, role, main_building, tags, company, job_family | id (unique), email (unique) |
 | sessions | 108 | id, user_id, fingerprint, revoked | id (unique), user_id |
-| reservations | 45 | id, user_id, slot_id, building_id, date, status, qr_token | id, user_id, building_id, (slot_id+date+status), qr_token |
+| reservations | 45 | id, user_id, slot_id, building_id, date, status, qr_token, no_show_at, slot_released | id, user_id, building_id, (slot_id+date+status), qr_token |
 | buildings | 6 | id, name, address | id (unique) |
 | floors | 12 | id, label, building_id | id (unique), building_id |
 | parking_slots | 121 | id, label, floor_id, building_id, status | id (unique), floor_id |
@@ -136,6 +137,7 @@ See [ERD](diagrams/erd.md) for entity-relationship diagram.
 | parking_configs | 3 | id, building_id, release_time, booking_window_days | building_id (unique) |
 | ai_insights | 1 | id, content, generated_by, generated_at | id, generated_at |
 | site_content | 1 | key, heading_line1, description, badges | key (unique) |
+| waitlist_entries | — | id, user_id, building_id, preferred_date, preferred_start_time, preferred_end_time, status, position, notified_at | id (unique), (building_id+preferred_date+status) |
 | migrations | 1 | key, ran_at | — |
 
 ### 3.2 Data Flow
@@ -215,11 +217,13 @@ EMPLOYEE ONBOARDING:
 
 DAILY BOOKING FLOW:
   Employee opens app → Dashboard → "Book Now" → Select building/floor/date/slot
-  → Confirm → QR code generated → Notification sent
+  → View hourly timeline to verify availability → Confirm → QR code generated → Notification sent
+  → (If fully booked: Join waitlist → Notified when slot opens → Book within window)
 
 PARKING OPERATIONS:
   Attendant opens daily view → Sees reservations → Car arrives → Scans QR / Confirms
-  → No-show after cutoff → Reports no-show → User notified → Slot released
+  → No-show after cutoff → Reports no-show → no_show_at timestamp recorded
+  → User notified → Slot released X min after no_show_at (per config)
 
 REPORTING:
   Admin opens Reports → Views stats/charts → Filters by date/building
