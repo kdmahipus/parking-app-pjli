@@ -521,6 +521,7 @@ const UserManagement = () => {
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Company</TableHead>
+                <TableHead>Job Family</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Main Building</TableHead>
                 <TableHead>Zone</TableHead>
@@ -554,6 +555,7 @@ const UserManagement = () => {
                     </TableCell>
                     <TableCell className="text-sm">{user.email}</TableCell>
                     <TableCell className="text-sm text-gray-600">{user.company || <span className="text-gray-400">-</span>}</TableCell>
+                    <TableCell className="text-sm text-gray-600">{user.job_family || <span className="text-gray-400">-</span>}</TableCell>
                     <TableCell><Badge className={getRoleBadgeColor(user.role)}>{user.role}</Badge></TableCell>
                     <TableCell>
                       {user.main_building ? (
