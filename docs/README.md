@@ -24,11 +24,12 @@ Complete technical and business documentation for the corporate parking reservat
 
 ## Technology Stack
 - **Frontend:** React 19, TailwindCSS, shadcn/ui, Recharts
-- **Backend:** Python FastAPI, Motor (async MongoDB)
+- **Backend:** Python FastAPI, Motor (async MongoDB), fastapi-utilities
 - **Database:** MongoDB
 - **Authentication:** HttpOnly cookie-based JWT with device fingerprinting
+- **Background Tasks:** Auto no-show marking, waitlist expiry management
 
 ## Version
-- **Application Version:** 1.0.0
-- **Documentation Date:** February 22, 2026
+- **Application Version:** 2.0.0
+- **Documentation Date:** February 26, 2026
 - **Last Updated By:** System Documentation Generator
