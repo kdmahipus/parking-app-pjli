@@ -53,6 +53,7 @@ async def login(request: Request, credentials: UserLogin):
         default_start_time=user.get("default_start_time"),
         default_end_time=user.get("default_end_time"),
         parking_sticker_number=user.get("parking_sticker_number"),
+        job_family=user.get("job_family"),
         created_at=user["created_at"],
     )
 
@@ -76,6 +77,7 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         default_start_time=current_user.get("default_start_time"),
         default_end_time=current_user.get("default_end_time"),
         parking_sticker_number=current_user.get("parking_sticker_number"),
+        job_family=current_user.get("job_family"),
     )
 
 
