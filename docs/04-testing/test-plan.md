@@ -1,7 +1,7 @@
 # Test Plan
 **Project:** Cebuana Lhuillier Parking Reservation System  
-**Version:** 1.0  
-**Date:** February 22, 2026  
+**Version:** 2.0  
+**Date:** February 26, 2026  
 **Related:** [Test Scripts](test-scripts.md) | [Test Results](test-results.md) | [SRS](../02-system-requirements/SRS.md)
 
 ---

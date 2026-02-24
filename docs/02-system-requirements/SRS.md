@@ -1,7 +1,7 @@
 # System Requirements Specification (SRS)
 **Project:** Cebuana Lhuillier Parking Reservation System  
-**Version:** 1.0  
-**Date:** February 22, 2026  
+**Version:** 2.0  
+**Date:** February 26, 2026  
 **Related:** [Business Requirements Document](../01-business-requirements/BRD.md)
 
 ---
