@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { usersAPI, buildingsAPI } from '../../services/api';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
@@ -20,10 +20,10 @@ const AttendantManagement = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingAttendant, setEditingAttendant] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const attendantPasswordRef = useRef(null);
 
   const [formData, setFormData] = useState({
     email: '',
-    password: '',
     first_name: '',
     last_name: '',
     company: 'Cebuana Lhuillier',
@@ -69,7 +69,9 @@ const AttendantManagement = () => {
         });
         toast.success('Attendant updated successfully');
       } else {
-        await usersAPI.create({ ...formData, role: 'attendant' });
+        const password = attendantPasswordRef.current?.value || '';
+        await usersAPI.create({ ...formData, password, role: 'attendant' });
+        if (attendantPasswordRef.current) attendantPasswordRef.current.value = '';
         toast.success('Attendant created successfully');
       }
       setDialogOpen(false);
@@ -98,7 +100,6 @@ const AttendantManagement = () => {
     setEditingAttendant(attendant);
     setFormData({
       email: attendant.email,
-      password: '',
       first_name: attendant.first_name,
       last_name: attendant.last_name,
       company: attendant.company || '',
@@ -110,9 +111,9 @@ const AttendantManagement = () => {
 
   const resetForm = () => {
     setEditingAttendant(null);
+    if (attendantPasswordRef.current) attendantPasswordRef.current.value = '';
     setFormData({
       email: '',
-      password: '',
       first_name: '',
       last_name: '',
       company: 'Cebuana Lhuillier',
@@ -191,8 +192,8 @@ const AttendantManagement = () => {
                   <Label>Password *</Label>
                   <Input
                     type="password"
-                    value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    ref={attendantPasswordRef}
+                    autoComplete="new-password"
                     required
                     data-testid="attendant-password-input"
                   />
