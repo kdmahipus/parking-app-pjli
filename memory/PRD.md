@@ -61,6 +61,10 @@ Build a comprehensive Parking Reservation App for a corporate group (Cebuana Lhu
 - Full test sweep: 26 backend tests + frontend UI tests — **100% pass rate**
 - All features verified working end-to-end
 
+### Security Fix: CWE-312 Plaintext Password in DOM (Fixed - Feb 24, 2026)
+- Converted all password inputs from controlled (`value={state}`) to uncontrolled (`useRef`) across LoginPage, ForcePasswordChange, and AttendantManagement
+- React no longer sets the `value` DOM attribute on password fields, preventing plaintext exposure in DevTools Inspector
+
 ### Documentation Update v2.0 (Completed - Feb 24, 2026)
 - Updated all 14 markdown source files to document: Hourly Booking & Waitlisting, No-Show Logic (`no_show_at` timestamp), Job Family field, Policy UI enhancements
 - Added 16 new test cases (waitlist, timeline, job_family, no-show timestamp)
