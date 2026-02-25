@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Input } from '../components/ui/input';
@@ -9,29 +9,39 @@ import { Lock, Eye, EyeOff } from 'lucide-react';
 
 export default function ForcePasswordChange() {
   const { completePasswordChange, logout } = useAuth();
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const newPasswordRef = useRef(null);
+  const confirmPasswordRef = useRef(null);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // Track only validation flags, never the plaintext password
+  const [strength, setStrength] = useState({ len: false, upper: false, lower: false, digit: false });
+
+  const onPasswordInput = () => {
+    const val = newPasswordRef.current?.value || '';
+    setStrength({ len: val.length >= 8, upper: /[A-Z]/.test(val), lower: /[a-z]/.test(val), digit: /[0-9]/.test(val) });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (newPassword.length < 8) { toast.error('Password must be at least 8 characters'); return; }
-    if (!/[A-Z]/.test(newPassword)) { toast.error('Password must contain an uppercase letter'); return; }
-    if (!/[a-z]/.test(newPassword)) { toast.error('Password must contain a lowercase letter'); return; }
-    if (!/[0-9]/.test(newPassword)) { toast.error('Password must contain a digit'); return; }
-    if (newPassword !== confirmPassword) { toast.error('Passwords do not match'); return; }
+    const pw = newPasswordRef.current?.value || '';
+    const cpw = confirmPasswordRef.current?.value || '';
+    if (pw.length < 8) { toast.error('Password must be at least 8 characters'); return; }
+    if (!/[A-Z]/.test(pw)) { toast.error('Password must contain an uppercase letter'); return; }
+    if (!/[a-z]/.test(pw)) { toast.error('Password must contain a lowercase letter'); return; }
+    if (!/[0-9]/.test(pw)) { toast.error('Password must contain a digit'); return; }
+    if (pw !== cpw) { toast.error('Passwords do not match'); return; }
 
     setSubmitting(true);
     try {
-      await completePasswordChange(newPassword);
-      // VULN 2 fix: Clear passwords from DOM
-      setNewPassword('');
-      setConfirmPassword('');
+      await completePasswordChange(pw);
+      if (newPasswordRef.current) newPasswordRef.current.value = '';
+      if (confirmPasswordRef.current) confirmPasswordRef.current.value = '';
+      setStrength({ len: false, upper: false, lower: false, digit: false });
       toast.success('Password changed successfully!');
     } catch (error) {
-      setNewPassword('');
-      setConfirmPassword('');
+      if (newPasswordRef.current) newPasswordRef.current.value = '';
+      if (confirmPasswordRef.current) confirmPasswordRef.current.value = '';
+      setStrength({ len: false, upper: false, lower: false, digit: false });
       toast.error(error.response?.data?.detail || 'Failed to change password');
     } finally {
       setSubmitting(false);
@@ -57,8 +67,9 @@ export default function ForcePasswordChange() {
                   id="new-password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Enter new password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
+                  ref={newPasswordRef}
+                  onChange={onPasswordInput}
+                  autoComplete="new-password"
                   required
                   data-testid="new-password-input"
                 />
@@ -73,17 +84,17 @@ export default function ForcePasswordChange() {
                 id="confirm-password"
                 type={showPassword ? 'text' : 'password'}
                 placeholder="Confirm new password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                ref={confirmPasswordRef}
+                autoComplete="new-password"
                 required
                 data-testid="confirm-password-input"
               />
             </div>
             <ul className="text-xs text-gray-500 space-y-1 pl-4 list-disc">
-              <li className={newPassword.length >= 8 ? 'text-emerald-600' : ''}>At least 8 characters</li>
-              <li className={/[A-Z]/.test(newPassword) ? 'text-emerald-600' : ''}>One uppercase letter</li>
-              <li className={/[a-z]/.test(newPassword) ? 'text-emerald-600' : ''}>One lowercase letter</li>
-              <li className={/[0-9]/.test(newPassword) ? 'text-emerald-600' : ''}>One digit</li>
+              <li className={strength.len ? 'text-emerald-600' : ''}>At least 8 characters</li>
+              <li className={strength.upper ? 'text-emerald-600' : ''}>One uppercase letter</li>
+              <li className={strength.lower ? 'text-emerald-600' : ''}>One lowercase letter</li>
+              <li className={strength.digit ? 'text-emerald-600' : ''}>One digit</li>
             </ul>
             <Button type="submit" className="w-full bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={submitting} data-testid="change-password-submit-btn">
               {submitting ? 'Changing...' : 'Set New Password'}
