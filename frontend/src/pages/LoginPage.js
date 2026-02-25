@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { siteContentAPI } from '../services/api';
@@ -14,7 +14,7 @@ const LoginPage = () => {
   const { login } = useAuth();
   const [loading, setLoading] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
+  const passwordRef = useRef(null);
   const [content, setContent] = useState({
     heading_line1: 'Reserve Your', heading_highlight: 'Parking Spot', heading_line3: 'with Ease',
     description: 'Seamlessly book, manage, and track your parking reservations across all Cebuana Lhuillier buildings.',
@@ -27,18 +27,18 @@ const LoginPage = () => {
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    const password = passwordRef.current?.value || '';
     setLoading(true);
     try {
-      const user = await login(loginEmail, loginPassword);
-      // VULN 2 fix: Clear password from DOM immediately
-      setLoginPassword('');
+      const user = await login(loginEmail, password);
+      if (passwordRef.current) passwordRef.current.value = '';
       toast.success(`Welcome back, ${user.first_name}!`);
       if (user.role === 'admin') navigate('/admin');
       else if (user.role === 'attendant') navigate('/attendant');
       else navigate('/dashboard');
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Login failed');
-      setLoginPassword('');
+      if (passwordRef.current) passwordRef.current.value = '';
     } finally { setLoading(false); }
   };
 
@@ -108,8 +108,8 @@ const LoginPage = () => {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="login-password">Password</Label>
-                  <Input id="login-password" type="password" placeholder="Enter your password" value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)} required data-testid="login-password-input" className="h-11" />
+                  <Input id="login-password" type="password" placeholder="Enter your password" ref={passwordRef}
+                    autoComplete="current-password" required data-testid="login-password-input" className="h-11" />
                 </div>
                 <Button type="submit" className="w-full h-11 bg-[#ec474e] hover:bg-[#d63a41] text-white rounded-full font-semibold"
                   disabled={loading} data-testid="login-submit-btn">
