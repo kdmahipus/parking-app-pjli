@@ -124,6 +124,7 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 | US-CFG-02 | As an admin, I want to configure how many days in advance users can book. | P1 | Booking window days setting |
 | US-CFG-03 | As an admin, I want to set a release time (when slots become bookable each day). | P1 | Release time field |
 | US-CFG-04 | As an admin, I want to enable/disable automatic no-show slot release. | P2 | Toggle for auto-release with time offset |
+| US-CFG-05 | As an admin, I want to enable main building exclusivity for a building so that only assigned employees can park there. | P1 | `main_building_exclusive` toggle in parking config |
 
 ### 4.9 Admin — Reports & Analytics
 
@@ -135,13 +136,13 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 | US-RPT-04 | As an admin, I want to view a history of previously generated insights. | P2 | Insights history tab with timestamps |
 | US-RPT-05 | As an admin, I want to view all reservations across buildings with search and filter. | P1 | Admin reservations table with status filters |
 
-### 4.10 Admin — Site Customization
+### 4.11 Admin — Site Customization
 
 | ID | User Story | Priority | Acceptance Criteria |
 |----|-----------|----------|---------------------|
 | US-SITE-01 | As an admin, I want to customize the login page heading, description, and badges so that the app reflects our brand. | P2 | Site content editor in admin settings |
 
-### 4.11 Admin — Building Policies
+### 4.12 Admin — Building Policies
 
 | ID | User Story | Priority | Acceptance Criteria |
 |----|-----------|----------|---------------------|
@@ -152,7 +153,7 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 | US-POL-05 | As an admin, I want the user selection dropdown to be filtered by the building's zone when assigning slot registrations. | P1 | Zone-filtered user list |
 | US-POL-06 | As an admin, I want to select a vehicle from the user's registered vehicles (dropdown) when assigning a slot registration. | P1 | Vehicle dropdown populated from user's vehicles |
 
-### 4.12 Parking Attendant
+### 4.13 Parking Attendant
 
 | ID | User Story | Priority | Acceptance Criteria |
 |----|-----------|----------|---------------------|
@@ -184,6 +185,11 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 | BR-13 | A vehicle plate number must be unique across the entire system. No two vehicles can share the same plate. | Backend uniqueness check on `POST /api/vehicles` before insert |
 | BR-14 | For buildings with a sticker policy, the specific vehicle used for booking must have an active slot registration in that building. User-level registration alone is not sufficient. | Backend checks `vehicle_plate` match in `slot_registrations` during reservation creation |
 | BR-15 | For non-open floors in policy buildings, the vehicle must be registered to the specific slot being booked, not just any slot in the building. | Backend checks `slot_id + user_id + vehicle_plate` in `slot_registrations` |
+| BR-16 | Admin cancellation does not require a reason and does not notify the parker. Only the waitlist is notified. | Backend skips user notification, triggers waitlist notification |
+| BR-17 | When main building exclusivity is enabled for a building, only users whose `main_building` matches can make reservations. Admins are exempt. | Backend checks `main_building_exclusive` config + user's `main_building` |
+| BR-18 | Event blocks create actual reservation records with `booking_type: "event_block"` to prevent double-booking. | Backend creates confirmed reservations per blocked slot |
+| BR-19 | Password changes require verification of the current password (except for forced first-login changes). | Backend verifies `current_password` hash match |
+| BR-20 | Forgot password requests notify all admin users. Email enumeration is prevented by always returning a success message. | Backend creates notification for each admin, same response regardless of email existence |
 
 ---
 
@@ -195,7 +201,7 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 | NFR-02 | Page load time | < 3 seconds |
 | NFR-03 | API response time | < 500ms for 95th percentile |
 | NFR-04 | Concurrent users | 200+ simultaneous |
-| NFR-05 | Data security | HttpOnly cookies, bcrypt, CSP headers |
+| NFR-05 | Data security | HttpOnly cookies, bcrypt, CSP headers, password not exposed in DOM |
 | NFR-06 | Availability | 99.9% uptime target |
 | NFR-07 | Browser support | Chrome, Firefox, Safari, Edge (latest 2 versions) |
 
