@@ -298,7 +298,7 @@ Click **Save** to apply changes. The login page updates immediately.
 
 ## 11. Building Policies
 
-Building policies allow admins to configure special parking rules for specific buildings (e.g., reserved spots for designated users).
+Building policies allow admins to configure special parking rules for specific buildings (e.g., reserved spots for designated users and vehicles).
 
 ### 11.1 Policy Management
 Navigate to **Building Policies** (or the building-specific policy page) to configure:
@@ -309,6 +309,24 @@ Navigate to **Building Policies** (or the building-specific policy page) to conf
 When assigning users to a building policy:
 - The system automatically filters the user list to show only users who belong to the **same zone** as the building.
 - This prevents assigning users from unrelated zones to building-specific policies.
+
+### 11.3 Vehicle-Level Sticker Enforcement
+For buildings with `requires_sticker` enabled:
+- During booking, the system validates the **specific vehicle** selected — not just the user. The vehicle's plate number must have an active slot registration in the building.
+- If a user has multiple vehicles but only one is registered, they can only book with the registered vehicle.
+- Error message example: *"Vehicle ABC1234 does not have a parking sticker/registration for this building."*
+
+### 11.4 Slot-Level Vehicle Enforcement
+For non-open floors in policy buildings:
+- The system validates that the **specific vehicle** is registered to the **specific slot** being booked.
+- A user may be registered to slot B1-03 with vehicle ABC1234 — they can only book B1-03 with that vehicle, not B1-01.
+- Error message example: *"Vehicle ABC1234 is not registered to this parking slot."*
+
+### 11.5 Open Floors
+Floors listed in the policy's `open_floor_ids` bypass the strict slot-assignment check. Any user with a valid building registration can book any available slot on an open floor.
+
+### 11.6 Plate Number Uniqueness
+The system enforces **global plate number uniqueness**: no two vehicles across any users can share the same plate number. If an admin or user tries to register a vehicle with a plate already in the system, it is rejected with a clear error message.
 
 ---
 
