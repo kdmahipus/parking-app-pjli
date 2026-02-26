@@ -51,7 +51,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const completePasswordChange = async (newPassword) => {
-    await authAPI.changePassword(newPassword);
+    await authAPI.forceChangePassword(newPassword);
     setMustChangePassword(false);
     setUser(prev => prev ? { ...prev, must_change_password: false } : prev);
   };
