@@ -131,12 +131,14 @@ See [ERD](diagrams/erd.md) for entity-relationship diagram.
 | buildings | 6 | id, name, address | id (unique) |
 | floors | 12 | id, label, building_id | id (unique), building_id |
 | parking_slots | 121 | id, label, floor_id, building_id, status | id (unique), floor_id |
-| vehicles | 10 | id, user_id, plate_number, make, model, color | id (unique), user_id |
+| vehicles | 10 | id, user_id, plate_number, make, model, color | id (unique), user_id, plate_number (unique) |
 | zones | 3 | id, name, building_ids, user_ids | id (unique) |
 | notifications | 10 | id, user_id, title, message, type, read | id (unique), (user_id+created_at) |
 | parking_configs | 3 | id, building_id, release_time, booking_window_days | building_id (unique) |
 | ai_insights | 1 | id, content, generated_by, generated_at | id, generated_at |
 | site_content | 1 | key, heading_line1, description, badges | key (unique) |
+| building_policies | — | id, building_id, policy_type, enabled, max_users_per_slot, open_floor_ids, requires_sticker | id (unique), building_id (unique) |
+| slot_registrations | — | id, slot_id, building_id, floor_id, user_id, vehicle_plate, sticker_number, status | id (unique), (slot_id+user_id+status) |
 | waitlist_entries | — | id, user_id, building_id, preferred_date, preferred_start_time, preferred_end_time, status, position, notified_at | id (unique), (building_id+preferred_date+status) |
 | migrations | 1 | key, ran_at | — |
 
