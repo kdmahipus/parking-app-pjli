@@ -70,6 +70,13 @@ Build a comprehensive Parking Reservation App for a corporate group (Cebuana Lhu
 - Building policy sticker check now validates at the vehicle level (not just user level)
 - Dedicated slot check now requires the specific vehicle to be registered to the slot
 
+### Documentation Update v2.1 — Building Policies & Validations (Feb 24, 2026)
+- Added full Building Policies feature to BRD (US-POL-01 through 06), SRS (section 2.11), compliance matrix (section 1.11), test scripts (TC-POL, TC-VEH-05/06, TC-INT-10/11), test results, and ERD
+- Added BR-13/14/15 business rules for plate uniqueness and vehicle-level sticker/slot validation
+- Updated end-user guide (plate uniqueness note, building policy restrictions section)
+- Updated admin guide (6 new subsections under Building Policies: vehicle-level sticker, slot-level vehicle, open floors, plate uniqueness)
+- Regenerated all 14 DOCX + 14 PDF outputs
+
 ### Documentation Update v2.0 (Completed - Feb 24, 2026)
 - Updated all 14 markdown source files to document: Hourly Booking & Waitlisting, No-Show Logic (`no_show_at` timestamp), Job Family field, Policy UI enhancements
 - Added 16 new test cases (waitlist, timeline, job_family, no-show timestamp)
