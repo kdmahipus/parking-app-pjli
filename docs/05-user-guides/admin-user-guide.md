@@ -340,6 +340,9 @@ The system enforces **global plate number uniqueness**: no two vehicles across a
 | AI insights not working | Ensure the EMERGENT_LLM_KEY is configured and has sufficient balance. |
 | Zone changes not reflected | Users may need to refresh their browser to see updated zone assignments. |
 | Waitlist not available | Ensure waitlist is enabled in the building's Parking Config settings. |
+| Duplicate plate number error | The plate is already registered to another vehicle. Check the existing vehicles list to resolve. |
+| "Vehicle does not have sticker" error | The vehicle's plate must have an active slot registration in the building. Go to Building Policies to add the registration. |
+| "Vehicle not registered to slot" error | For non-open floors, the vehicle must be assigned to the specific slot. Update the slot registration with the correct vehicle. |
 
 ---
 
