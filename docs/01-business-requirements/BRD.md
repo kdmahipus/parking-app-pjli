@@ -51,7 +51,7 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 
 | ID | User Story | Priority | Acceptance Criteria |
 |----|-----------|----------|---------------------|
-| US-VEH-01 | As a user, I want to register my vehicle(s) with plate number, make, model, and color so that I can book parking. | P0 | Vehicle CRUD with all fields stored |
+| US-VEH-01 | As a user, I want to register my vehicle(s) with plate number, make, model, and color so that I can book parking. | P0 | Vehicle CRUD with all fields stored. Plate number must be unique across the system. |
 | US-VEH-02 | As a user, I want to manage multiple vehicles so that I can book with any of my cars. | P1 | List, add, delete vehicles from profile |
 | US-VEH-03 | As a user, I want to see my vehicles listed on my dashboard for quick access. | P2 | Dashboard shows vehicle cards |
 
