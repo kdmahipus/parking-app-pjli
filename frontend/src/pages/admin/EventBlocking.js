@@ -105,7 +105,7 @@ const EventBlocking = () => {
     setFloors([]); setSlots([]);
   };
 
-  const filtered = filterBuilding ? events.filter(e => e.building_id === filterBuilding) : events;
+  const filtered = filterBuilding && filterBuilding !== 'all' ? events.filter(e => e.building_id === filterBuilding) : events;
 
   if (loading) return <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-sky-600" /></div>;
 
