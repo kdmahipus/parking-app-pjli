@@ -65,6 +65,12 @@ Build a comprehensive Parking Reservation App for a corporate group (Cebuana Lhu
 - Converted all password inputs from controlled (`value={state}`) to uncontrolled (`useRef`) across LoginPage, ForcePasswordChange, and AttendantManagement
 - React no longer sets the `value` DOM attribute on password fields, preventing plaintext exposure in DevTools Inspector
 
+### Feature: Admin Cancellation, Main Building Exclusivity, Event Blocking, Password Management (Feb 24, 2026)
+- Admin cancel: No reason required, no notification to parker, triggers waitlist notification
+- Main Building Exclusivity: Per-building toggle in Parking Config restricts reservations to matching main_building users
+- Event Blocking: New admin module to block slots for events with multi-slot booking, creates actual reservation records (booking_type='event_block')
+- Password: Change password on Profile page (requires current password), Forgot Password on login page (notifies admin)
+
 ### Validation: Plate Number Uniqueness & Vehicle-Level Policy (Feb 24, 2026)
 - Plate number uniqueness enforced on vehicle creation — no two vehicles can share the same plate
 - Building policy sticker check now validates at the vehicle level (not just user level)
