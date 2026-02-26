@@ -105,11 +105,47 @@ async def logout(request: Request):
 
 @router.post("/auth/change-password")
 async def change_password(data: ChangePasswordRequest, current_user: dict = Depends(get_current_user)):
+    # If not a forced change, verify current password
+    if not current_user.get("must_change_password"):
+        if not data.current_password:
+            raise HTTPException(status_code=400, detail="Current password is required")
+        user = await db.users.find_one({"id": current_user["id"]})
+        if not verify_password(data.current_password, user["password"]):
+            raise HTTPException(status_code=400, detail="Current password is incorrect")
     await db.users.update_one(
         {"id": current_user["id"]},
         {"$set": {"password": hash_password(data.new_password), "must_change_password": False}},
     )
     return {"message": "Password changed successfully"}
+
+
+@router.post("/auth/forgot-password")
+@limiter.limit("3/minute")
+async def forgot_password(request: Request, email: str = None):
+    """Creates a password reset request. Admin is notified to reset the user's password."""
+    from pydantic import BaseModel
+
+    class ForgotPasswordRequest(BaseModel):
+        email: str
+
+    body = await request.json()
+    user_email = body.get("email", "")
+    if not user_email:
+        raise HTTPException(status_code=400, detail="Email is required")
+
+    user = await db.users.find_one({"email": user_email}, {"_id": 0, "id": 1, "first_name": 1, "last_name": 1})
+    # Always return success to prevent email enumeration
+    if user:
+        from services.notifications import create_notification
+        admins = await db.users.find({"role": "admin"}, {"_id": 0, "id": 1}).to_list(50)
+        for admin in admins:
+            await create_notification(
+                admin["id"],
+                "Password Reset Request",
+                f"{user['first_name']} {user['last_name']} ({user_email}) has requested a password reset.",
+                "warning",
+            )
+    return {"message": "If the email exists in our system, your administrator has been notified to reset your password."}
 
 
 
