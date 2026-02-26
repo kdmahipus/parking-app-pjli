@@ -175,6 +175,19 @@
 | TC-SITE-01 | Get site content (public) | No auth required | Default or custom content | P2 |
 | TC-SITE-02 | Update site content | Admin auth, new heading/description | Content updated (upserted) | P2 |
 
+### 1.15 Building Policies
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-POL-01 | Create building policy | Admin auth, `building_id, policy_type, enabled, requires_sticker` | 200 OK, policy created | P0 |
+| TC-POL-02 | Book with registered vehicle (sticker building) | Vehicle plate matches active slot registration | 200 OK, reservation created | P0 |
+| TC-POL-03 | Book with unregistered vehicle (sticker building) | Vehicle plate has no registration in building | 403 "Vehicle X does not have a parking sticker/registration" | P0 |
+| TC-POL-04 | Book assigned slot with registered vehicle | Vehicle+user registered to specific slot | 200 OK | P0 |
+| TC-POL-05 | Book unassigned slot with registered vehicle (non-open floor) | Vehicle registered to different slot | 403 "Vehicle X is not registered to this parking slot" | P0 |
+| TC-POL-06 | Book any slot on open floor | Floor is in `open_floor_ids` | 200 OK (no strict slot check) | P1 |
+| TC-POL-07 | Create slot registration (max reached) | Slot already at max_users_per_slot | 400 "This slot already has N registered users" | P1 |
+| TC-POL-08 | Duplicate slot registration | Same user+slot already active | 400 "User is already registered to this slot" | P1 |
+
 ---
 
 ## 2. Integration Test Cases
