@@ -141,7 +141,18 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 |----|-----------|----------|---------------------|
 | US-SITE-01 | As an admin, I want to customize the login page heading, description, and badges so that the app reflects our brand. | P2 | Site content editor in admin settings |
 
-### 4.11 Parking Attendant
+### 4.11 Admin — Building Policies
+
+| ID | User Story | Priority | Acceptance Criteria |
+|----|-----------|----------|---------------------|
+| US-POL-01 | As an admin, I want to create a dedicated-slot policy for a building so that certain slots are reserved for specific users and vehicles. | P0 | Policy CRUD per building, policy_type field |
+| US-POL-02 | As an admin, I want to require parking stickers for a building so that only registered vehicles can park there. | P1 | `requires_sticker` toggle on policy |
+| US-POL-03 | As an admin, I want to register users and their vehicles to specific slots so that assignments are enforced. | P0 | Slot registration CRUD with user, vehicle_plate, sticker_number |
+| US-POL-04 | As an admin, I want to designate open floors within a policy building so that unregistered users can still park on those floors. | P1 | `open_floor_ids` list on policy |
+| US-POL-05 | As an admin, I want the user selection dropdown to be filtered by the building's zone when assigning slot registrations. | P1 | Zone-filtered user list |
+| US-POL-06 | As an admin, I want to select a vehicle from the user's registered vehicles (dropdown) when assigning a slot registration. | P1 | Vehicle dropdown populated from user's vehicles |
+
+### 4.12 Parking Attendant
 
 | ID | User Story | Priority | Acceptance Criteria |
 |----|-----------|----------|---------------------|
@@ -170,6 +181,9 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 | BR-10 | Users must change their temporary password on first login. | `must_change_password` flag enforcement |
 | BR-11 | Waitlist notifications expire after a configurable window (default 15 minutes). | Background task checks `notified_at` + window; next user notified on expiry |
 | BR-12 | No-show auto-release timing is based on when the reservation is tagged as a no-show (`no_show_at`), not on the reservation end time. | `no_show_at` timestamp set on status change; background task checks elapsed time |
+| BR-13 | A vehicle plate number must be unique across the entire system. No two vehicles can share the same plate. | Backend uniqueness check on `POST /api/vehicles` before insert |
+| BR-14 | For buildings with a sticker policy, the specific vehicle used for booking must have an active slot registration in that building. User-level registration alone is not sufficient. | Backend checks `vehicle_plate` match in `slot_registrations` during reservation creation |
+| BR-15 | For non-open floors in policy buildings, the vehicle must be registered to the specific slot being booked, not just any slot in the building. | Backend checks `slot_id + user_id + vehicle_plate` in `slot_registrations` |
 
 ---
 
