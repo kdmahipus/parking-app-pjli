@@ -52,11 +52,13 @@ You must register at least one vehicle before making a parking reservation.
 1. Navigate to **Vehicles** from the sidebar or dashboard.
 2. Click **"Add Vehicle"**.
 3. Fill in the details:
-   - **Plate Number** (required) — e.g., `ABC-1234`
+   - **Plate Number** (required) — e.g., `ABC-1234`. Must be unique across the system — no other user can have a vehicle with the same plate number.
    - **Make** — e.g., `Toyota`
    - **Model** — e.g., `Vios`
    - **Color** — e.g., `White`
 4. Click **Save**.
+
+> **Note:** If the plate number is already registered to another vehicle in the system, the registration will be rejected. Contact your administrator if you believe this is an error.
 
 ### 3.2 Deleting a Vehicle
 1. Go to the **Vehicles** page.
