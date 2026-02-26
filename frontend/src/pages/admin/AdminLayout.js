@@ -3,7 +3,7 @@ import { useNavigate, Link, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { 
   LayoutDashboard, Users, Building2, MapPinned, Settings, 
-  BarChart3, UserCog, LogOut, Menu, X, Car, ChevronRight, Calendar, Wrench, FileText, Shield
+  BarChart3, UserCog, LogOut, Menu, X, Car, ChevronRight, Calendar, Wrench, FileText, Shield, ShieldBan
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
@@ -27,6 +27,7 @@ const AdminLayout = ({ children }) => {
     { path: '/admin/zones', icon: MapPinned, label: 'Zone Management' },
     { path: '/admin/config', icon: Settings, label: 'Parking Config' },
     { path: '/admin/building-policies', icon: Shield, label: 'Building Policies' },
+    { path: '/admin/event-blocking', icon: ShieldBan, label: 'Event Blocking' },
     { path: '/admin/reports', icon: BarChart3, label: 'Reports & Analytics' },
     { path: '/admin/attendants', icon: UserCog, label: 'Attendants' },
     { path: '/admin/settings', icon: Wrench, label: 'Settings' },
