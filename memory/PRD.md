@@ -65,6 +65,11 @@ Build a comprehensive Parking Reservation App for a corporate group (Cebuana Lhu
 - Converted all password inputs from controlled (`value={state}`) to uncontrolled (`useRef`) across LoginPage, ForcePasswordChange, and AttendantManagement
 - React no longer sets the `value` DOM attribute on password fields, preventing plaintext exposure in DevTools Inspector
 
+### Validation: Plate Number Uniqueness & Vehicle-Level Policy (Feb 24, 2026)
+- Plate number uniqueness enforced on vehicle creation — no two vehicles can share the same plate
+- Building policy sticker check now validates at the vehicle level (not just user level)
+- Dedicated slot check now requires the specific vehicle to be registered to the slot
+
 ### Documentation Update v2.0 (Completed - Feb 24, 2026)
 - Updated all 14 markdown source files to document: Hourly Booking & Waitlisting, No-Show Logic (`no_show_at` timestamp), Job Family field, Policy UI enhancements
 - Added 16 new test cases (waitlist, timeline, job_family, no-show timestamp)
