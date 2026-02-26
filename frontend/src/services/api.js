@@ -27,7 +27,9 @@ export const authAPI = {
   login: (email, password) => api.post('/auth/login', { email, password }),
   getMe: () => api.get('/auth/me'),
   logout: () => api.post('/auth/logout'),
-  changePassword: (newPassword) => api.post('/auth/change-password', { new_password: newPassword }),
+  changePassword: (currentPassword, newPassword) => api.post('/auth/change-password', { current_password: currentPassword, new_password: newPassword }),
+  forceChangePassword: (newPassword) => api.post('/auth/change-password', { new_password: newPassword }),
+  forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   updateBookingPreferences: (startTime, endTime) => api.put(`/auth/booking-preferences?default_start_time=${startTime || ''}&default_end_time=${endTime || ''}`)
 };
 
