@@ -265,6 +265,32 @@ const ProfilePage = () => {
         </Card>
 
         {/* Logout */}
+        {/* Change Password */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2"><Lock className="w-4 h-4" /> Change Password</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleChangePassword} className="space-y-3">
+              <div>
+                <Label htmlFor="current-pw" className="text-sm">Current Password</Label>
+                <Input id="current-pw" type="password" ref={currentPwRef} autoComplete="current-password" required data-testid="current-password-input" />
+              </div>
+              <div>
+                <Label htmlFor="new-pw" className="text-sm">New Password</Label>
+                <Input id="new-pw" type="password" ref={newPwRef} autoComplete="new-password" required data-testid="new-password-profile-input" />
+              </div>
+              <div>
+                <Label htmlFor="confirm-pw" className="text-sm">Confirm New Password</Label>
+                <Input id="confirm-pw" type="password" ref={confirmPwRef} autoComplete="new-password" required data-testid="confirm-password-profile-input" />
+              </div>
+              <Button type="submit" disabled={changingPw} className="w-full" data-testid="change-password-btn">
+                {changingPw ? 'Changing...' : 'Change Password'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
         <Button
           variant="outline"
           className="w-full text-red-500 hover:text-red-700 hover:bg-red-50"
