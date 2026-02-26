@@ -47,6 +47,8 @@
 | TC-VEH-02 | List user vehicles | PASS | Only user's vehicles returned |
 | TC-VEH-03 | Delete vehicle | PASS | Vehicle removed |
 | TC-VEH-04 | Delete another's vehicle | PASS | 404 (user-scoped) |
+| TC-VEH-05 | Duplicate plate number | PASS | 400 "already registered" |
+| TC-VEH-06 | Unique plate number | PASS | Vehicle created |
 
 ### 2.3 Unit Tests — Reservations
 
@@ -151,7 +153,20 @@
 | TC-SITE-01 | Get site content | PASS | |
 | TC-SITE-02 | Update site content | PASS | |
 
-### 2.13 Waitlist & Slot Timeline
+### 2.13 Building Policies
+
+| TC ID | Test Case | Result | Notes |
+|-------|-----------|--------|-------|
+| TC-POL-01 | Create building policy | PASS | Policy created with sticker requirement |
+| TC-POL-02 | Book with registered vehicle | PASS | Reservation created |
+| TC-POL-03 | Book with unregistered vehicle | PASS | 403 vehicle-level error |
+| TC-POL-04 | Book assigned slot | PASS | Vehicle+user match validated |
+| TC-POL-05 | Book unassigned slot (non-open) | PASS | 403 vehicle not registered to slot |
+| TC-POL-06 | Book on open floor | PASS | No strict slot check |
+| TC-POL-07 | Slot reg max reached | PASS | 400 error |
+| TC-POL-08 | Duplicate slot registration | PASS | 400 error |
+
+### 2.14 Waitlist & Slot Timeline
 
 | TC ID | Test Case | Result | Notes |
 |-------|-----------|--------|-------|
@@ -186,6 +201,8 @@
 | TC-INT-07 | Slot maintenance lifecycle | PASS | Availability reflects status |
 | TC-INT-08 | Waitlist notification flow | PASS | Notified on slot cancellation |
 | TC-INT-09 | No-show slot release timing | PASS | Released based on no_show_at |
+| TC-INT-10 | Vehicle-level policy enforcement | PASS | Registered vehicle passes, other rejected |
+| TC-INT-11 | Plate uniqueness across users | PASS | 400 for duplicate plate |
 
 ### 2.10 UI Tests
 
