@@ -187,6 +187,14 @@ function AppRoutes() {
         </ProtectedRoute>
       } />
       
+      <Route path="/admin/event-blocking" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminLayout>
+            <EventBlocking />
+          </AdminLayout>
+        </ProtectedRoute>
+      } />
+      
       <Route path="/admin/reports" element={
         <ProtectedRoute allowedRoles={['admin']}>
           <AdminLayout>
