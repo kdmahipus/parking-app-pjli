@@ -31,6 +31,8 @@
 | TC-VEH-02 | List user vehicles | Authenticated user | Array of vehicles belonging to user only | P0 |
 | TC-VEH-03 | Delete vehicle | Valid vehicle_id owned by user | 200 OK, vehicle removed | P1 |
 | TC-VEH-04 | Delete vehicle owned by another user | Vehicle ID of another user | 403 or 404 | P1 |
+| TC-VEH-05 | Create vehicle with duplicate plate | Plate already registered to another vehicle | 400 "Plate number X is already registered to another vehicle" | P0 |
+| TC-VEH-06 | Create vehicle with unique plate | New unique plate number | 200 OK, vehicle created | P0 |
 
 ### 1.3 Reservation Management
 
