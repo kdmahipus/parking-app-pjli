@@ -19,7 +19,7 @@ class EventBlockCreate(BaseModel):
     start_time: str = "08:00"
     end_time: str = "18:00"
     reason: str
-    vehicle_plates: Optional[List[str]] = None
+    vehicle_plates: Optional[List[Optional[str]]] = None
 
 
 class EventBlockResponse(BaseModel):
@@ -31,7 +31,7 @@ class EventBlockResponse(BaseModel):
     start_time: str
     end_time: str
     reason: str
-    vehicle_plates: Optional[List[str]] = None
+    vehicle_plates: Optional[List[Optional[str]]] = None
     reservation_ids: List[str]
     created_at: str
     created_by: str
