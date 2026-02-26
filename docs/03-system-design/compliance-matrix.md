@@ -21,7 +21,7 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 
 | Req ID | Requirement | Backend Artifact | Frontend Artifact | DB Collection | Test Coverage | Status |
 |--------|------------|-----------------|-------------------|---------------|---------------|--------|
-| US-VEH-01 | Register vehicle | `routes/vehicles.py::create_vehicle` | `VehiclesPage.js` | vehicles | TC-VEH-01 | Implemented |
+| US-VEH-01 | Register vehicle | `routes/vehicles.py::create_vehicle` (with plate uniqueness check) | `VehiclesPage.js` | vehicles | TC-VEH-01 | Implemented |
 | US-VEH-02 | Manage multiple vehicles | `routes/vehicles.py::get_vehicles, delete_vehicle` | `VehiclesPage.js` | vehicles | TC-VEH-02 | Implemented |
 | US-VEH-03 | Dashboard vehicle display | — | `UserDashboard.js` | vehicles | TC-VEH-03 | Implemented |
 
@@ -112,7 +112,18 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 |--------|------------|-----------------|-------------------|---------------|---------------|--------|
 | US-SITE-01 | Login page editor | `routes/site_content.py` | `AdminSettings.js` | site_content | TC-SITE-01 | Implemented |
 
-### 1.11 Parking Attendant
+### 1.11 Admin — Building Policies
+
+| Req ID | Requirement | Backend Artifact | Frontend Artifact | DB Collection | Test Coverage | Status |
+|--------|------------|-----------------|-------------------|---------------|---------------|--------|
+| US-POL-01 | Create building policy | `routes/building_policies.py::create_building_policy` | `BuildingPolicies.js` | building_policies | TC-POL-01 | Implemented |
+| US-POL-02 | Sticker requirement | `routes/reservations.py::create_reservation` (vehicle plate check) | `BookingPage.js` | slot_registrations, vehicles | TC-POL-02 | Implemented |
+| US-POL-03 | Slot registration | `routes/building_policies.py::create_slot_registration` | `BuildingPolicies.js` | slot_registrations | TC-POL-03 | Implemented |
+| US-POL-04 | Open floors | `routes/reservations.py` (open_floor_ids bypass) | `BuildingPolicies.js` | building_policies | TC-POL-04 | Implemented |
+| US-POL-05 | Zone-filtered user selection | `routes/building_policies.py` + frontend filtering | `BuildingPolicies.js` | zones, users | TC-POL-05 | Implemented |
+| US-POL-06 | Vehicle dropdown | `routes/vehicles.py::get_vehicles` | `BuildingPolicies.js` | vehicles | TC-POL-06 | Implemented |
+
+### 1.12 Parking Attendant
 
 | Req ID | Requirement | Backend Artifact | Frontend Artifact | DB Collection | Test Coverage | Status |
 |--------|------------|-----------------|-------------------|---------------|---------------|--------|
@@ -141,6 +152,9 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | BR-10 | First-login password change | `must_change_password` flag. `AuthContext.js` shows `ForcePasswordChange` dialog | Backend + Frontend | Yes |
 | BR-11 | Waitlist notification expiry | `check_waitlist_expiry()` background task. `notified_at` + window minutes | Backend | Yes |
 | BR-12 | No-show release based on no_show_at | `auto_mark_no_shows()` sets `no_show_at`. Slot release = `no_show_at` + configured minutes | Backend | Yes |
+| BR-13 | Plate number uniqueness | `create_vehicle` checks `vehicles` collection for existing plate before insert. Returns 400 if duplicate | Backend | Yes |
+| BR-14 | Vehicle-level sticker validation | `create_reservation` checks `slot_registrations` for matching `vehicle_plate` + `building_id`. User registration alone is insufficient | Backend | Yes |
+| BR-15 | Vehicle-to-slot registration for non-open floors | `create_reservation` checks `slot_registrations` for matching `slot_id` + `user_id` + `vehicle_plate` on non-open floors | Backend | Yes |
 
 ---
 
