@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { siteContentAPI } from '../services/api';
+import { siteContentAPI, authAPI } from '../services/api';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -15,6 +15,9 @@ const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
   const passwordRef = useRef(null);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
   const [content, setContent] = useState({
     heading_line1: 'Reserve Your', heading_highlight: 'Parking Spot', heading_line3: 'with Ease',
     description: 'Seamlessly book, manage, and track your parking reservations across all Cebuana Lhuillier buildings.',
@@ -40,6 +43,20 @@ const LoginPage = () => {
       toast.error(error.response?.data?.detail || 'Login failed');
       if (passwordRef.current) passwordRef.current.value = '';
     } finally { setLoading(false); }
+  };
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    if (!forgotEmail) { return; }
+    setForgotLoading(true);
+    try {
+      const res = await authAPI.forgotPassword(forgotEmail);
+      toast.success(res.data.message);
+      setForgotMode(false);
+      setForgotEmail('');
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Something went wrong');
+    } finally { setForgotLoading(false); }
   };
 
   return (
@@ -115,8 +132,26 @@ const LoginPage = () => {
                   disabled={loading} data-testid="login-submit-btn">
                   {loading ? 'Signing in...' : 'Sign In'}
                 </Button>
-                <p className="text-xs text-center text-gray-400 mt-2">Contact your administrator if you need an account</p>
+                <div className="flex justify-between items-center mt-2">
+                  <button type="button" className="text-xs text-sky-600 hover:underline" onClick={() => setForgotMode(true)} data-testid="forgot-password-link">
+                    Forgot Password?
+                  </button>
+                  <span className="text-xs text-gray-400">Contact admin for new accounts</span>
+                </div>
               </form>
+              {forgotMode && (
+                <form onSubmit={handleForgotPassword} className="mt-4 pt-4 border-t space-y-3">
+                  <p className="text-sm text-gray-600">Enter your email and your administrator will be notified to reset your password.</p>
+                  <Input type="email" placeholder="your.email@cebuana.com" value={forgotEmail}
+                    onChange={e => setForgotEmail(e.target.value)} required data-testid="forgot-email-input" className="h-10" />
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => { setForgotMode(false); setForgotEmail(''); }}>Cancel</Button>
+                    <Button type="submit" size="sm" disabled={forgotLoading} data-testid="forgot-submit-btn" className="bg-[#ec474e] hover:bg-[#d63a41] text-white">
+                      {forgotLoading ? 'Sending...' : 'Request Reset'}
+                    </Button>
+                  </div>
+                </form>
+              )}
             </CardContent>
           </Card>
         </div>
