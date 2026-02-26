@@ -112,6 +112,15 @@ If all slots are fully booked for your desired date, you may be able to **join a
 
 To leave the waitlist, go to your waitlist entry and click **Cancel**.
 
+### 4.5 Building Policy Restrictions
+Some buildings have a **dedicated slot policy** that enforces stricter rules:
+
+- **Sticker/Registration Required:** If a building requires parking stickers, the **specific vehicle** you select for your booking must have an active registration in that building. It is not enough for you as a user to be registered — your vehicle's plate number must match a slot registration.
+- **Assigned Slots:** On non-open floors, you can only book the **specific slot** your vehicle is registered to. You cannot book someone else's assigned slot.
+- **Open Floors:** Some floors within a policy building may be marked as "open," meaning any registered user can book any available slot on that floor.
+
+If you see a 403 error when booking, check with your administrator that your vehicle is registered to the correct building and slot.
+
 ---
 
 ## 5. Managing Reservations
