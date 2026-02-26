@@ -26,6 +26,8 @@
 | ai_insights | `id`, `generated_at` |
 | site_content | `key` (unique) |
 | waitlist_entries | `id` (unique), compound(`building_id+preferred_date+status`) |
+| building_policies | `id` (unique), `building_id` (unique) |
+| slot_registrations | `id` (unique), compound(`slot_id+user_id+status`) |
 
 ---
 
