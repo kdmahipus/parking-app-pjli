@@ -105,27 +105,30 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
         is_open_floor = floor_id in building_policy.get("open_floor_ids", [])
 
         if building_policy.get("requires_sticker"):
-            has_sticker = bool(current_user.get("parking_sticker_number"))
-            has_slot_reg = await db.slot_registrations.count_documents(
-                {"user_id": current_user["id"], "building_id": booking_building_id, "status": "active"}
-            )
-            if not has_sticker and not has_slot_reg and current_user["role"] != UserRole.ADMIN:
+            # Vehicle-level check: the specific vehicle must have an active registration in this building
+            vehicle_reg = await db.slot_registrations.find_one({
+                "vehicle_plate": vehicle["plate_number"],
+                "building_id": booking_building_id,
+                "status": "active",
+            }, {"_id": 0})
+            if not vehicle_reg and current_user["role"] != UserRole.ADMIN:
                 raise HTTPException(
                     status_code=403,
-                    detail="This building requires a parking sticker. You are not registered for parking in this building.",
+                    detail=f"Vehicle {vehicle['plate_number']} does not have a parking sticker/registration for this building. Only vehicles with an active sticker can park here.",
                 )
 
         if not is_open_floor:
-            # Strict slot assignment: user must be registered to this specific slot
-            user_reg = await db.slot_registrations.find_one({
+            # Strict slot assignment: vehicle must be registered to this specific slot
+            vehicle_slot_reg = await db.slot_registrations.find_one({
                 "slot_id": reservation.slot_id,
                 "user_id": current_user["id"],
+                "vehicle_plate": vehicle["plate_number"],
                 "status": "active",
             }, {"_id": 0})
-            if not user_reg and current_user["role"] != UserRole.ADMIN:
+            if not vehicle_slot_reg and current_user["role"] != UserRole.ADMIN:
                 raise HTTPException(
                     status_code=403,
-                    detail="You are not registered to this parking slot. Under the dedicated slot policy, you can only book your assigned slot.",
+                    detail=f"Vehicle {vehicle['plate_number']} is not registered to this parking slot. Under the dedicated slot policy, only the vehicle assigned to this slot can book it.",
                 )
 
     floor = await db.floors.find_one({"id": slot["floor_id"]}, {"_id": 0})

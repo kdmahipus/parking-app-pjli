@@ -19,11 +19,17 @@ async def get_vehicles(current_user: dict = Depends(get_current_user)):
 
 @router.post("/vehicles", response_model=VehicleResponse)
 async def create_vehicle(vehicle: VehicleCreate, current_user: dict = Depends(get_current_user)):
+    plate = vehicle.plate_number.upper().strip()
+    # Plate number uniqueness: no other vehicle should have the same plate
+    existing = await db.vehicles.find_one({"plate_number": plate}, {"_id": 0, "id": 1, "user_id": 1})
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Plate number {plate} is already registered to another vehicle.")
+
     vehicle_id = str(uuid.uuid4())
     vehicle_doc = {
         "id": vehicle_id,
         "user_id": current_user["id"],
-        "plate_number": vehicle.plate_number.upper(),
+        "plate_number": plate,
         "make": vehicle.make,
         "model": vehicle.model,
         "color": vehicle.color,
