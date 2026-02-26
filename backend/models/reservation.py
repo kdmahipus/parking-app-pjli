@@ -10,6 +10,7 @@ class ReservationCreate(BaseModel):
     start_time: str = "08:00"
     end_time: str = "18:00"
     reason: Optional[str] = None
+    booking_type: Optional[str] = "daily"
 
 
 class ReservationResponse(BaseModel):

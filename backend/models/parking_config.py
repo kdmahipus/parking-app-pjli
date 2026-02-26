@@ -12,6 +12,7 @@ class ParkingConfigCreate(BaseModel):
     no_show_release_minutes: int = 30
     waitlist_enabled: bool = False
     waitlist_notification_window_minutes: int = 15
+    main_building_exclusive: bool = False
 
 
 class ParkingConfigResponse(BaseModel):
@@ -25,3 +26,4 @@ class ParkingConfigResponse(BaseModel):
     no_show_release_minutes: int = 30
     waitlist_enabled: bool = False
     waitlist_notification_window_minutes: int = 15
+    main_building_exclusive: bool = False

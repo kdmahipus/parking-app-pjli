@@ -95,6 +95,7 @@ class TokenResponse(BaseModel):
 
 
 class ChangePasswordRequest(BaseModel):
+    current_password: Optional[str] = None
     new_password: str = Field(..., min_length=8)
 
     @field_validator('new_password')
