@@ -231,6 +231,14 @@ async def admin_cancel_reservation(reservation_id: str, current_user: dict = Dep
         {"id": reservation_id},
         {"$set": {"status": ReservationStatus.CANCELLED}},
     )
+
+    # Trigger waitlist notification (no user notification sent for admin cancels)
+    from routes.waitlist import notify_next_waitlisted_user
+    try:
+        await notify_next_waitlisted_user(reservation["building_id"], reservation["date"])
+    except Exception:
+        pass
+
     return {"message": "Reservation cancelled by admin"}
 
 
