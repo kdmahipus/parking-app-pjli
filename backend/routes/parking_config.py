@@ -33,6 +33,7 @@ async def get_parking_config(building_id: str, current_user: dict = Depends(get_
         "no_show_release_minutes": config.get("no_show_release_minutes", 30),
         "waitlist_enabled": config.get("waitlist_enabled", False),
         "waitlist_notification_window_minutes": config.get("waitlist_notification_window_minutes", 15),
+        "main_building_exclusive": config.get("main_building_exclusive", False),
     })
 
 
@@ -51,6 +52,7 @@ async def save_parking_config(config: ParkingConfigCreate, current_user: dict = 
         "no_show_release_minutes": config.no_show_release_minutes,
         "waitlist_enabled": config.waitlist_enabled,
         "waitlist_notification_window_minutes": config.waitlist_notification_window_minutes,
+        "main_building_exclusive": config.main_building_exclusive,
     }
 
     if existing:
