@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../services/api';
@@ -10,7 +10,7 @@ import { Badge } from '../components/ui/badge';
 import { toast } from 'sonner';
 import {
   User, Building2, Shield, LogOut, Home, Plus, Calendar, Car,
-  Clock, Save, RotateCcw
+  Clock, Save, RotateCcw, Lock
 } from 'lucide-react';
 
 const ProfilePage = () => {
@@ -22,6 +22,30 @@ const ProfilePage = () => {
   const [endTime, setEndTime] = useState('');
   const [saving, setSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  const [changingPw, setChangingPw] = useState(false);
+  const currentPwRef = useRef(null);
+  const newPwRef = useRef(null);
+  const confirmPwRef = useRef(null);
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    const current = currentPwRef.current?.value || '';
+    const newPw = newPwRef.current?.value || '';
+    const confirm = confirmPwRef.current?.value || '';
+    if (!current) { toast.error('Current password is required'); return; }
+    if (newPw.length < 8) { toast.error('New password must be at least 8 characters'); return; }
+    if (newPw !== confirm) { toast.error('Passwords do not match'); return; }
+    setChangingPw(true);
+    try {
+      await authAPI.changePassword(current, newPw);
+      toast.success('Password changed successfully');
+      if (currentPwRef.current) currentPwRef.current.value = '';
+      if (newPwRef.current) newPwRef.current.value = '';
+      if (confirmPwRef.current) confirmPwRef.current.value = '';
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to change password');
+    } finally { setChangingPw(false); }
+  };
 
   useEffect(() => {
     if (user) {
