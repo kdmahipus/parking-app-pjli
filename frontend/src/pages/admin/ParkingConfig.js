@@ -270,6 +270,38 @@ const ParkingConfig = () => {
         </Card>
       )}
 
+      {/* Main Building Exclusivity */}
+      {selectedBuilding && (
+        <Card className="border-green-100">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Building2 className="w-5 h-5 text-green-600" />
+              Main Building Exclusivity
+              <HelpTip text="When enabled, only employees whose main building is set to this building can make parking reservations here. Users from other buildings will be blocked." />
+            </CardTitle>
+            <CardDescription>Restrict reservations to employees assigned to this building</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+              <div>
+                <p className="font-medium text-sm">Enable Main Building Restriction</p>
+                <p className="text-xs text-gray-500">Only users whose main building is this location can reserve here</p>
+              </div>
+              <Switch
+                checked={formData.main_building_exclusive}
+                onCheckedChange={(checked) => setFormData({ ...formData, main_building_exclusive: checked })}
+                data-testid="main-building-exclusive-toggle"
+              />
+            </div>
+            {formData.main_building_exclusive && (
+              <div className="bg-green-50 border border-green-100 rounded-lg p-3 text-xs text-green-700">
+                <p>Users from other buildings will see an error when trying to reserve parking here. This does not affect admin users.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Save Button */}
       {selectedBuilding && (
         <div className="flex justify-end">
