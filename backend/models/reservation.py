@@ -17,7 +17,7 @@ class ReservationResponse(BaseModel):
     id: str
     user_id: str
     slot_id: str
-    vehicle_id: str
+    vehicle_id: Optional[str] = None
     building_id: str
     floor_id: str
     date: str
