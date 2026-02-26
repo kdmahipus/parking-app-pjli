@@ -203,6 +203,8 @@
 | TC-INT-07 | Slot maintenance lifecycle | Buildings, Reservations | Set slot to maintenance → Verify not available → Remove maintenance → Verify available | Slot availability reflects status | P1 |
 | TC-INT-08 | Waitlist notification flow | Waitlist, Reservations, Notifications | Join waitlist → Cancel reservation (triggers slot available) → Verify waitlist user notified | Next waitlisted user receives notification with booking window | P1 |
 | TC-INT-09 | No-show slot release timing | Attendant, Reservations, Config | Report no-show → Check no_show_at recorded → Wait for release_minutes → Verify slot released | Slot released based on no_show_at + config minutes | P1 |
+| TC-INT-10 | Vehicle-level policy enforcement | Vehicles, Building Policies, Reservations | Register vehicle → Create slot registration → Book with registered vehicle (pass) → Book with different vehicle (fail) | Only the specific registered vehicle can book the slot | P0 |
+| TC-INT-11 | Plate uniqueness across users | Vehicles, Auth | User A registers plate X → User B tries to register same plate X | 400 error for User B, plate uniqueness enforced | P0 |
 
 ---
 
