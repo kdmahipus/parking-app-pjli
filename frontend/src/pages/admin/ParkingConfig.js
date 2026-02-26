@@ -26,6 +26,7 @@ const ParkingConfig = () => {
     no_show_release_minutes: 30,
     waitlist_enabled: false,
     waitlist_notification_window_minutes: 15,
+    main_building_exclusive: false,
   });
 
   useEffect(() => { fetchBuildings(); }, []);
@@ -53,6 +54,7 @@ const ParkingConfig = () => {
         no_show_release_minutes: response.data.no_show_release_minutes || 30,
         waitlist_enabled: response.data.waitlist_enabled || false,
         waitlist_notification_window_minutes: response.data.waitlist_notification_window_minutes || 15,
+        main_building_exclusive: response.data.main_building_exclusive || false,
       });
     } catch { /* Config fetch failed - uses defaults */ }
   };
