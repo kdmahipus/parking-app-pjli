@@ -185,4 +185,11 @@ export const waitlistAPI = {
   getTimeline: (buildingId, floorId, date) => api.get('/slots/timeline', { params: { building_id: buildingId, floor_id: floorId, date } }),
 };
 
+// Event Blocks API
+export const eventBlocksAPI = {
+  list: (params) => api.get('/event-blocks', { params }),
+  create: (data) => api.post('/event-blocks', data),
+  delete: (id) => api.delete(`/event-blocks/${id}`),
+};
+
 export default api;
