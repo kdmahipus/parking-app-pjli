@@ -71,6 +71,7 @@ backend/
 │   ├── reports.py     # Stats, AI insights
 │   ├── notifications.py
 │   ├── parking_config.py
+│   ├── building_policies.py # Policy CRUD, slot registration CRUD
 │   ├── site_content.py
 │   ├── waitlist.py     # Waitlist CRUD, slot timeline, notification triggers
 │   └── templates.py   # CSV template downloads
