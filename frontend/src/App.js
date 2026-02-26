@@ -26,6 +26,7 @@ import AdminReservations from "./pages/admin/AdminReservations";
 import AdminSettings from "./pages/admin/AdminSettings";
 import Documentation from "./pages/admin/Documentation";
 import BuildingPolicies from "./pages/admin/BuildingPolicies";
+import EventBlocking from "./pages/admin/EventBlocking";
 
 // Attendant Pages
 import AttendantDashboard from "./pages/attendant/AttendantDashboard";
