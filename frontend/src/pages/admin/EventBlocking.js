@@ -38,6 +38,13 @@ const EventBlocking = () => {
   const selectedBuilding = buildings.find(b => b.id === form.building_id);
   const floors = selectedBuilding?.floors || [];
 
+  // Auto-select first floor when building changes
+  useEffect(() => {
+    if (form.building_id && floors.length > 0 && !floors.find(f => f.id === form.floor_id)) {
+      setForm(f => ({ ...f, floor_id: floors[0].id, slot_ids: [], vehicle_plates: {} }));
+    }
+  }, [form.building_id, floors, form.floor_id]);
+
   const fetchSlots = useCallback(async () => {
     if (!form.building_id || !form.date || !form.floor_id) { setSlots([]); return; }
     try {
@@ -132,9 +139,7 @@ const EventBlocking = () => {
                 <div>
                   <Label>Building *</Label>
                   <Select value={form.building_id} onValueChange={v => {
-                    const bld = buildings.find(b => b.id === v);
-                    const firstFloor = bld?.floors?.[0]?.id || '';
-                    setForm(f => ({ ...f, building_id: v, floor_id: firstFloor, slot_ids: [], vehicle_plates: {} }));
+                    setForm(f => ({ ...f, building_id: v, floor_id: '', slot_ids: [], vehicle_plates: {} }));
                   }}>
                     <SelectTrigger data-testid="event-building-select"><SelectValue placeholder="Select building" /></SelectTrigger>
                     <SelectContent>{buildings.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
