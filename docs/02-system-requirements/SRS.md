@@ -28,7 +28,7 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 
 | User Story | System Implementation |
 |------------|----------------------|
-| **US-VEH-01** Register vehicle | **API:** `POST /api/vehicles` — Creates vehicle with `plate_number`, `make`, `model`, `color`, `building_id`. Auto-links to authenticated user via `user_id`. **DB:** `vehicles` collection. **Validation:** Required fields enforced by Pydantic `VehicleCreate` model. |
+| **US-VEH-01** Register vehicle | **API:** `POST /api/vehicles` — Creates vehicle with `plate_number`, `make`, `model`, `color`, `building_id`. Auto-links to authenticated user via `user_id`. **Validation:** Plate number is normalized to uppercase and checked for uniqueness across the entire `vehicles` collection. Duplicate plates are rejected with 400 error. **DB:** `vehicles` collection. |
 | **US-VEH-02** Manage multiple vehicles | **API:** `GET /api/vehicles` (list), `DELETE /api/vehicles/{id}` (remove). Filtered by authenticated user's ID. **UI:** `/vehicles` page with vehicle cards, add/delete functionality. |
 | **US-VEH-03** Dashboard vehicle display | **UI:** `UserDashboard.js` "My Vehicles" section shows first vehicle card with "Manage >" link. |
 
@@ -36,7 +36,7 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 
 | User Story | System Implementation |
 |------------|----------------------|
-| **US-RES-01** Book parking slot | **API:** `POST /api/reservations` — Accepts `building_id`, `floor_id`, `slot_id`, `vehicle_id`, `dates[]`, `start_time`, `end_time`, `booking_type`, `reason`. Creates one reservation per date. Validates slot availability atomically (checks `slot_id+date+status` compound index). Generates QR token. **UI:** `/book` page with building→floor→date→slot→vehicle flow. **DB:** `reservations` collection with compound index on `(slot_id, date, status)`. |
+| **US-RES-01** Book parking slot | **API:** `POST /api/reservations` — Accepts `building_id`, `floor_id`, `slot_id`, `vehicle_id`, `dates[]`, `start_time`, `end_time`, `booking_type`, `reason`. Creates one reservation per date. Validates slot availability atomically (checks `slot_id+date+status` compound index). Generates QR token. **Policy enforcement:** For buildings with a `requires_sticker` policy, validates that the selected vehicle's plate has an active `slot_registration` in the building. For non-open floors, the vehicle must be registered to the specific slot being booked. **UI:** `/book` page with building→floor→date→slot→vehicle flow. **DB:** `reservations` collection with compound index on `(slot_id, date, status)`. |
 | **US-RES-02** Multi-date booking | **API:** `POST /api/reservations` accepts `dates: List[str]`. Backend loops over each date, creates individual reservation documents. **UI:** Calendar picker allows selecting multiple discrete dates (not range). |
 | **US-RES-03** View available slots | **API:** `GET /api/slots/available?floor_id=X&date=Y` — Returns slots not booked for that date (excludes maintenance status). **UI:** Slot grid on booking page, color-coded (available=green, taken=red, maintenance=gray). |
 | **US-RES-04** QR code | **API:** `GET /api/reservations/{id}/qr` — Returns QR code image (base64 PNG). Generated using `qrcode` library with reservation `qr_token`. **API:** `GET /api/scan/{qr_token}` — Returns reservation details (attendant/admin only). |
