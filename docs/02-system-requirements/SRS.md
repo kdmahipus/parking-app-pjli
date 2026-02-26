@@ -118,7 +118,18 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 |------------|----------------------|
 | **US-SITE-01** Login page editor | **API:** `GET /api/site-content` (public), `PUT /api/admin/site-content` (admin-only). Fields: `heading_line1`, `heading_highlight`, `heading_line3`, `description`, `badge1_text`, `badge2_text`, `announcement`. **UI:** Admin Settings page with live preview. |
 
-### 2.11 Parking Attendant
+### 2.11 Admin — Building Policies
+
+| User Story | System Implementation |
+|------------|----------------------|
+| **US-POL-01** Create building policy | **API:** `POST /api/building-policies` — Creates policy with `building_id`, `policy_type` (e.g., `dedicated_slot`), `enabled`, `max_users_per_slot`, `open_floor_ids`, `requires_sticker`. **DB:** `building_policies` collection. |
+| **US-POL-02** Sticker requirement | **API:** `requires_sticker` field on policy. During reservation creation (`POST /api/reservations`), if enabled, the selected vehicle's plate must match an active `slot_registration` in the building. Rejects with 403 if no matching vehicle registration found. |
+| **US-POL-03** Slot registration | **API:** `POST /api/slot-registrations` — Registers a user + vehicle to a specific slot. Fields: `slot_id`, `user_id`, `vehicle_plate`, `sticker_number`. Checks `max_users_per_slot` limit. `GET /api/slot-registrations` — Lists registrations with user names and slot labels. `DELETE /api/slot-registrations/{id}` — Revokes registration. **DB:** `slot_registrations` collection. |
+| **US-POL-04** Open floors | **API:** `open_floor_ids` array on policy. Floors in this list bypass the strict slot-assignment check, allowing any registered user to book any slot on those floors. |
+| **US-POL-05** Zone-filtered user selection | **API:** `GET /api/slot-registrations` + frontend filtering. The user dropdown in the policy management UI is filtered to only show users assigned to the building's zone. |
+| **US-POL-06** Vehicle dropdown | **Frontend:** When assigning a slot registration, the admin selects a vehicle from the user's registered vehicles (dropdown) instead of typing a plate number manually. Populated via `GET /api/vehicles?user_id=X`. |
+
+### 2.12 Parking Attendant
 
 | User Story | System Implementation |
 |------------|----------------------|
