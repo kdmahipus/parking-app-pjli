@@ -62,6 +62,16 @@ async def create_reservation(reservation: ReservationCreate, current_user: dict 
     is_vip = "vip" in user_tags or "group_head" in user_tags
     is_external_booking = user_main_building and booking_building_id != user_main_building
 
+    # Main Building Exclusivity check
+    if current_user["role"] != UserRole.ADMIN:
+        building_config = await db.parking_configs.find_one({"building_id": booking_building_id}, {"_id": 0})
+        if building_config and building_config.get("main_building_exclusive"):
+            if user_main_building != booking_building_id:
+                raise HTTPException(
+                    status_code=403,
+                    detail="This building is restricted to employees whose main building is set to this location.",
+                )
+
     if current_user["role"] != UserRole.ADMIN:
         user_zones = await db.zones.find({"user_ids": current_user["id"]}, {"_id": 0}).to_list(100)
         zone_building_ids = set()
