@@ -171,7 +171,7 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | NFR-02 | Page load < 3s | < 3 sec | React SPA, `Promise.allSettled` parallel fetching, retry logic | Yes |
 | NFR-03 | API response < 500ms | < 500ms (p95) | 25 MongoDB indexes, Motor async driver, connection pooling (maxPool=50) | Yes |
 | NFR-04 | 200+ concurrent users | 200+ | Stateless JWT, async I/O, DB connection pooling | Designed |
-| NFR-05 | Data security | Multi-layer | HttpOnly cookies, bcrypt, CSP/HSTS/X-Frame headers, rate limiting, device fingerprinting, RBAC | Yes |
+| NFR-05 | Data security | Multi-layer | HttpOnly cookies, bcrypt, CSP/HSTS/X-Frame headers, rate limiting, device fingerprinting, RBAC. Password inputs use uncontrolled components (`useRef`) to prevent plaintext credential exposure in the DOM (CWE-312 mitigation) | Yes |
 | NFR-06 | 99.9% uptime | 99.9% | Container orchestration, health checks, graceful shutdown, supervisor auto-restart | Designed |
 | NFR-07 | Browser support | Latest 2 versions | React 19, ES2020 target, no browser-specific APIs | Yes |
 
