@@ -237,6 +237,23 @@
 | TC-UI-15 | Hourly timeline on booking | `/book` | Select building → floor → date → slot | Hourly timeline grid appears showing booked/available hours | P1 |
 | TC-UI-16 | Waitlist join button | `/book` | Navigate to fully booked building+date | "Join Waitlist" option visible | P1 |
 | TC-UI-17 | Job Family in user form | `/admin/users` | Click "Add User" or edit user | Job Family field visible in the form | P1 |
+| TC-UI-18 | Change password on profile | `/profile` | Login → Navigate to Profile → Fill change password form with current + new password → Submit | Password updated, success toast shown | P1 |
+| TC-UI-19 | Forgot password link on login | `/login` | Click "Forgot Password?" | ForgotPassword modal/form appears; submit email | P1 |
+| TC-UI-20 | Event blocking admin page | `/admin/event-blocking` | Login as admin → Navigate to Event Blocking | Slot map and event block form visible; existing blocks listed | P0 |
+| TC-UI-21 | Admin cancellation reason dialog | `/admin/reservations` | Click Cancel on a reservation | Modal prompts for cancellation reason; reason required before submit | P0 |
+| TC-UI-22 | Main building exclusivity toggle | `/admin/parking-config` | Select building with exclusivity → Toggle on | Toggle saved; info text about restriction appears | P1 |
+
+---
+
+### 1.16 Event Blocking
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-EVT-01 | Create event block | Admin auth, `event_name, reason, building_id, floor_id, slot_ids: [slot1, slot2], date, start_time, end_time` | 200 OK, event_block created with reservation_ids for each slot; reservations have `booking_type: event_block` | P0 |
+| TC-EVT-02 | List event blocks | Admin auth | Array of event blocks with enriched slot/building/floor info | P1 |
+| TC-EVT-03 | Delete event block | Valid event_block_id | 200 OK; event block removed; all associated reservations deleted; slots freed | P0 |
+| TC-EVT-04 | Create event block for already-booked slot | Slot with active reservation | 400 "Slot X is already reserved for the selected date/time" | P1 |
+| TC-EVT-05 | Non-admin creates event block | User role auth | 403 Forbidden | P0 |
 
 ---
 
