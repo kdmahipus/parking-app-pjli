@@ -180,9 +180,30 @@ Navigate to **Profile** from the sidebar. Your profile shows your name, email, c
 These times will auto-fill when you create new bookings, saving you time.
 
 ### 7.3 Changing Your Password
+
+You can change your password at any time from the Profile page.
+
 1. Go to your **Profile** page.
-2. Enter your **New Password**.
-3. Click **Save**.
+2. Scroll to the **Change Password** section.
+3. Enter your **Current Password**.
+4. Enter your **New Password**.
+5. Enter your new password again in **Confirm New Password**.
+6. Click **Change Password**.
+
+> **Note:** You must provide your current password to verify your identity before setting a new one. If you have forgotten your current password, use the **Forgot Password** option on the login page.
+
+### 7.4 Forgot Password
+
+If you cannot log in because you have forgotten your password:
+
+1. Go to the **Login** page.
+2. Click the **"Forgot Password?"** link below the login form.
+3. Enter your **corporate email address**.
+4. Click **Submit**.
+
+A notification will be sent to your administrator. Your admin will reset your password and provide you with a temporary one. You will be prompted to change it again on your next login.
+
+> **Note:** For security reasons, the system always shows a success message regardless of whether the email you entered exists in the system.
 
 ---
 
