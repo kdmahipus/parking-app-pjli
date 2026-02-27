@@ -103,6 +103,7 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 | **US-CFG-02** Booking window | **API:** `POST /api/parking-config` — `booking_window_days` field (default 7). Frontend enforces max selectable date. |
 | **US-CFG-03** Release time | **API:** `POST /api/parking-config` — `release_time` field. Slots available for booking after this time. |
 | **US-CFG-04** Auto no-show release | **API:** `POST /api/parking-config` — `no_show_release_enabled` + `no_show_release_minutes`. **Background:** `auto_mark_no_shows()` async task runs every 5 minutes. Marks expired reservations as no-show and records a `no_show_at` timestamp. Slot release is calculated as X minutes after `no_show_at` (not after reservation end time). |
+| **US-CFG-05** Main building exclusivity | **API:** `POST /api/parking-config` — `main_building_exclusive` (boolean, default `false`). When enabled, `POST /api/reservations` checks if the authenticated user's `main_building` matches the booking building. Admins are always exempt. **UI:** Toggle switch in Parking Config page labeled "Main Building Exclusive." **DB:** `parking_configs.main_building_exclusive` field. |
 
 ### 2.9 Admin — Reports & Analytics
 
