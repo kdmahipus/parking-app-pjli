@@ -16,6 +16,8 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | US-AUTH-03 | 30-min session timeout | `auth/security.py::create_access_token` | `AuthContext.js` (401 handler) | sessions | TC-AUTH-03 | Implemented |
 | US-AUTH-04 | Secure logout | `routes/auth.py::logout` | `AuthContext.js::logout` | sessions | TC-AUTH-04 | Implemented |
 | US-AUTH-05 | Admin password reset | `routes/users.py::admin_reset_password` | `UserManagement.js` | users | TC-AUTH-05 | Implemented |
+| US-AUTH-06 | Self-service password change | `routes/auth.py::change_password` (verifies current password, not first-login) | `ProfilePage.js` (change password section) | users | TC-AUTH-11 | Implemented |
+| US-AUTH-07 | Forgot password | `routes/auth.py::forgot_password` (notifies admins, prevents enumeration) | `ForgotPassword.jsx`, `LoginPage.js` | notifications | TC-AUTH-12, TC-AUTH-13 | Implemented |
 
 ### 1.2 Vehicle Management
 
