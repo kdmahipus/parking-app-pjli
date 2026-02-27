@@ -387,6 +387,9 @@ All reservation records associated with the event block are removed, freeing the
 | Duplicate plate number error | The plate is already registered to another vehicle. Check the existing vehicles list to resolve. |
 | "Vehicle does not have sticker" error | The vehicle's plate must have an active slot registration in the building. Go to Building Policies to add the registration. |
 | "Vehicle not registered to slot" error | For non-open floors, the vehicle must be assigned to the specific slot. Update the slot registration with the correct vehicle. |
+| Users cannot book in exclusive building | Ensure their `main_building` is set correctly. Or disable Main Building Exclusive in Parking Config. |
+| Event block slot not visible | Ensure the correct building, floor, and date are selected. Already-booked slots are shown in red and cannot be blocked. |
+| Event block delete not releasing slots | Only event-block-type reservations are removed. Regular user reservations are not affected. |
 
 ---
 
