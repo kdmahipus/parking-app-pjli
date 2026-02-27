@@ -57,23 +57,27 @@ backend/
 │   ├── enums.py       # UserRole, ReservationStatus
 │   ├── user.py        # User, BulkSetBuilding, BulkAssignZone
 │   ├── building.py    # Building, Floor, Slot models
-│   ├── reservation.py # Reservation models
+│   ├── reservation.py # Reservation models (vehicle_id Optional for event blocks)
 │   ├── zone.py        # Zone models
-│   ├── config.py      # ParkingConfig models
+│   ├── config.py      # ParkingConfig models (includes main_building_exclusive)
+│   ├── event_block.py # EventBlock models (NEW)
 │   └── site_content.py
 ├── routes/            # API endpoint handlers
-│   ├── auth.py        # Login, logout, password, preferences
+│   ├── auth.py        # Login, logout, password, preferences, forgot-password
 │   ├── users.py       # CRUD, bulk upload, bulk actions
 │   ├── buildings.py   # Buildings, floors, slots, uploads
-│   ├── reservations.py # Booking, cancel, confirm, QR
+│   ├── reservations.py # Booking, cancel, confirm, QR, exclusivity + sticker checks
 │   ├── zones.py       # Zone CRUD
 │   ├── attendant.py   # Daily reservations, no-show
+│   ├── admin.py       # Admin reservations, cancel with reason+notification
 │   ├── reports.py     # Stats, AI insights
 │   ├── notifications.py
 │   ├── parking_config.py
 │   ├── building_policies.py # Policy CRUD, slot registration CRUD
+│   ├── event_blocks.py # Event blocking CRUD (NEW)
 │   ├── site_content.py
 │   ├── waitlist.py     # Waitlist CRUD, slot timeline, notification triggers
+│   ├── vehicles.py     # Vehicle CRUD with plate uniqueness check
 │   └── templates.py   # CSV template downloads
 ├── services/
 │   ├── background.py  # Auto no-show marking task + waitlist expiry task
