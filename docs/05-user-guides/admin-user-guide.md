@@ -249,7 +249,14 @@ Filter by:
 - **Search** (user name, email)
 
 ### 8.3 Admin Cancellation
-Click **Cancel** on any active reservation to cancel it on behalf of a user. The user will see the reservation as cancelled in their history.
+
+Click **Cancel** on any active reservation to cancel it on behalf of a user.
+
+1. A **Cancellation Reason** dialog will appear. You **must** provide a reason before confirming.
+2. Click **Confirm Cancellation**.
+3. The reservation status changes to **Cancelled**.
+4. The parker automatically receives an **in-app notification** containing your cancellation reason.
+5. If waitlist is enabled for the building, the next person on the waitlist is notified that a slot has become available.
 
 ---
 
