@@ -31,14 +31,15 @@ This document defines the testing strategy, scope, approach, and test environmen
 
 | Area | Details |
 |------|---------|
-| Authentication | Login, logout, session management, password change, session timeout |
+| Authentication | Login, logout, session management, password change (with current password verification), forgot password, session timeout |
 | End User Flows | Vehicle CRUD (with plate uniqueness), booking flow, multi-date booking, hourly timeline view, cancellation, QR code, notifications, waitlist join/leave |
-| Admin Flows | User CRUD (including job_family field), bulk upload (with job_family), bulk modify, building/floor/slot management, zone management, parking config (including waitlist settings), reports, AI insights, building policies (sticker/vehicle validation, slot registration, open floors), site customization |
+| Admin Flows | User CRUD (including job_family field), bulk upload (with job_family), bulk modify, building/floor/slot management, zone management, parking config (including waitlist settings and main_building_exclusive toggle), reports, AI insights, building policies (sticker/vehicle validation, slot registration, open floors), site customization, **event blocking (create/list/delete)**, **admin cancellation with mandatory reason + user notification** |
 | Attendant Flows | Daily reservations view, confirm arrival, report no-show (with `no_show_at` timestamp), QR scan |
-| Business Rules | Zone restrictions, external booking rules, VIP privileges, no-show date guard, waitlist expiry rules, plate number uniqueness, vehicle-level sticker/slot validation |
-| API Endpoints | All 65+ REST endpoints across 15 route modules |
+| Business Rules | Zone restrictions, external booking rules, VIP privileges, no-show date guard, waitlist expiry rules, plate number uniqueness, vehicle-level sticker/slot validation, **main building exclusivity**, **event block double-booking prevention** |
+| API Endpoints | All 70+ REST endpoints across 16 route modules |
 | Background Tasks | Auto no-show marking (with `no_show_at` timestamp), slot release (based on `no_show_at`), waitlist expiry |
 | Database | Index effectiveness, data consistency, migration scripts |
+| Security | DOM password exposure prevention (CWE-312), HttpOnly cookies, RBAC, rate limiting |
 
 ### 3.2 Out of Scope
 
