@@ -339,7 +339,42 @@ The system enforces **global plate number uniqueness**: no two vehicles across a
 
 ---
 
-## 12. Troubleshooting
+## 12. Event Blocking
+
+The **Event Blocking** module allows you to reserve multiple parking slots for corporate events, preventing regular users from booking those slots during the event period.
+
+### 12.1 Creating an Event Block
+
+1. Navigate to **Event Blocking** in the admin sidebar.
+2. Select a **Building** and **Floor**.
+3. Set the **Event Date**, **Start Time**, and **End Time** for the event.
+4. The **slot map** will appear, showing available (green) and already-booked (red) slots. Click one or more available slots to select them.
+5. Enter an **Event Name** (e.g., "Board Meeting") and a **Reason** (e.g., "Reserved for executive parking").
+6. Click **Block Slots**.
+
+The selected slots are immediately blocked — they will appear as unavailable in the regular booking interface for that date and time.
+
+### 12.2 Viewing Event Blocks
+
+The page displays a list of all active event blocks with:
+- Event name and reason
+- Building, floor, and slot count
+- Date and time range
+- Number of slots blocked
+
+### 12.3 Deleting an Event Block
+
+1. Find the event block in the list.
+2. Click the **Delete** button.
+3. Confirm deletion.
+
+All reservation records associated with the event block are removed, freeing the slots back to regular users.
+
+> **Note:** Deleting an event block does **not** cancel individual user reservations. It only removes the event-block-type reservations that were created specifically for the event.
+
+---
+
+## 13. Troubleshooting
 
 | Issue | Solution |
 |-------|----------|
