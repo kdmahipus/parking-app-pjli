@@ -204,6 +204,7 @@ Configure booking policies per building.
 | No-Show Release Minutes | Minutes after being tagged as no-show before slot is released | 30 |
 | **Waitlist Enabled** | Allow users to join a waitlist when all slots are booked | Off |
 | **Waitlist Notification Window (min)** | Minutes a notified waitlist user has to book before the slot is offered to the next person | 15 |
+| **Main Building Exclusive** | Restrict reservations in this building to only users for whom it is their assigned main building. Admins are always exempt. | Off |
 
 4. Click **Save**.
 
