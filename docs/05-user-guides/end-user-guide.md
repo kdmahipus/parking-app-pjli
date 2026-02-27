@@ -160,8 +160,9 @@ The **notification bell** in the top-right of the header shows your unread notif
 
 Click the bell to see recent notifications. You'll receive notifications for:
 - Booking confirmations
-- Reservation cancellations
+- Reservation cancellations (including admin-initiated cancellations with the reason provided by the admin)
 - No-show warnings
+- Waitlist slot available alerts
 
 Click **"Mark all as read"** to clear the unread count.
 
