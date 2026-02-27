@@ -29,9 +29,10 @@ As an Admin, you have full control over the Parking Reservation System. Your res
 | Users | `/admin/users` | User management with bulk actions |
 | Buildings | `/admin/buildings` | Building, floor, and slot management |
 | Zones | `/admin/zones` | Zone grouping and user assignment |
-| Parking Config | `/admin/parking-config` | Per-building booking rules |
+| Parking Config | `/admin/parking-config` | Per-building booking rules and exclusivity |
 | Attendants | `/admin/attendants` | Attendant management |
-| Reservations | `/admin/reservations` | View/cancel all reservations |
+| Reservations | `/admin/reservations` | View/cancel all reservations (with reason) |
+| Event Blocking | `/admin/event-blocking` | Block parking slots for events |
 | Reports | `/admin/reports` | Analytics and AI insights |
 | Settings | `/admin/settings` | Login page customization |
 
