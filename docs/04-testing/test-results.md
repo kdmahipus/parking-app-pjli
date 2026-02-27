@@ -304,6 +304,10 @@
 | DEF-004 | Medium | N+1 queries on reports and buildings | Batch fetch with `$in` queries | Fixed |
 | DEF-005 | Low | Missing database indexes for common queries | Added 25 indexes on startup | Fixed |
 | DEF-006 | Low | Broad `except Exception` blocks | Narrowed to specific exceptions | Fixed |
+| DEF-007 | High | Plaintext password exposure in DOM (CWE-312) | Refactored all password inputs to use uncontrolled components (`useRef`) | Fixed |
+| DEF-008 | Medium | Backend error on `None` vehicle_id in event block reservations | Made `vehicle_id` Optional in Reservation model | Fixed |
+| DEF-009 | High | Admin cancellation did not notify the parker | Added mandatory reason field and user notification to admin cancel endpoint | Fixed |
+| DEF-010 | Medium | Event blocking UI did not show slot map | Rebuilt EventBlocking.jsx with visual slot map mirroring the user booking experience | Fixed |
 
 ---
 
