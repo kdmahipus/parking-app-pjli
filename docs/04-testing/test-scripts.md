@@ -204,7 +204,7 @@
 | TC-INT-02 | No-show notification flow | Attendant, Reservations, Notifications | Create reservation → Report no-show → Check user notifications | Notification created with correct message | P0 |
 | TC-INT-03 | Bulk upload with zone assignment | Users, Zones | Create zone → Upload CSV with zone column → Verify zone.user_ids updated | Users created and added to zone | P1 |
 | TC-INT-04 | External booking with zone enforcement | Auth, Zones, Reservations | Assign user to zone → Book in non-main building → Verify single-day + reason enforced | Business rule enforced correctly | P0 |
-| TC-INT-05 | Admin cancellation flow | Users (admin), Reservations | Admin cancels reservation → Verify status change | Reservation cancelled, original user can see in history | P1 |
+| TC-INT-05 | Admin cancellation flow (with reason + notification) | Users (admin), Reservations, Notifications | Admin cancels reservation with reason field → Verify status change → Verify user receives notification with reason | Reservation cancelled, parker receives in-app notification containing cancellation reason | P0 |
 | TC-INT-06 | Session lifecycle | Auth | Login → Use token → Logout → Reuse token | Token invalid after logout (session revoked) | P0 |
 | TC-INT-07 | Slot maintenance lifecycle | Buildings, Reservations | Set slot to maintenance → Verify not available → Remove maintenance → Verify available | Slot availability reflects status | P1 |
 | TC-INT-08 | Waitlist notification flow | Waitlist, Reservations, Notifications | Join waitlist → Cancel reservation (triggers slot available) → Verify waitlist user notified | Next waitlisted user receives notification with booking window | P1 |
