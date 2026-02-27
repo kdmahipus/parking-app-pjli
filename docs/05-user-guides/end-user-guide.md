@@ -217,8 +217,10 @@ A notification will be sent to your administrator. Your admin will reset your pa
 | "Slot already reserved" | Another user booked the slot first. Try a different slot or date. |
 | "limited to a single day only" | You're booking outside your main building. Select only one date. |
 | "A reason is required" | When booking outside your main building, you must provide a reason for the visit. |
+| "This building is restricted to its assigned employees only" | Your main building is not set to this building. Contact your admin to update your assignment. |
 | Session keeps expiring | Sessions expire after 30 minutes of inactivity. This is a security feature. |
 | QR code not showing | Ensure you have a stable internet connection and try refreshing the page. |
+| Cannot change password | Make sure you enter your current password correctly. If forgotten, use "Forgot Password?" on the login page. |
 
 ---
 
