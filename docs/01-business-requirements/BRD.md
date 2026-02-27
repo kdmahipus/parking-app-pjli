@@ -138,6 +138,14 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 | US-RPT-04 | As an admin, I want to view a history of previously generated insights. | P2 | Insights history tab with timestamps |
 | US-RPT-05 | As an admin, I want to view all reservations across buildings with search and filter. | P1 | Admin reservations table with status filters |
 
+### 4.10 Admin — Event Blocking
+
+| ID | User Story | Priority | Acceptance Criteria |
+|----|-----------|----------|---------------------|
+| US-EVT-01 | As an admin, I want to block multiple parking slots for a specific date and time range for an event, so that those slots are unavailable to regular users during the event. | P0 | Visual slot map for selecting slots; blocked slots become confirmed reservations with `booking_type: event_block`; slots appear as taken in the booking grid |
+| US-EVT-02 | As an admin, I want to name an event block and provide a reason, so that the purpose of the blocked slots is documented. | P0 | Event name and reason fields required |
+| US-EVT-03 | As an admin, I want to view all active event blocks and delete them when no longer needed, so that slots are released back to users. | P1 | Event block list with name, date, time, slot count; delete action removes all associated reservation records |
+
 ### 4.11 Admin — Site Customization
 
 | ID | User Story | Priority | Acceptance Criteria |
