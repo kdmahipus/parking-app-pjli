@@ -289,7 +289,8 @@
 |-------|--------|--------|
 | TC-RPT-04 | AI insight generation requires active EMERGENT_LLM_KEY with balance | Low — error handling path verified (TC-RPT-05) |
 | TC-SEC-11 | NoSQL injection testing requires specialized tooling | Low — Pydantic input validation prevents injection at schema level |
-| TC-CFG-04 | Auto no-show background task runs on 5-minute cycle; difficult to test deterministically | Low — verified via log inspection and manual trigger |
+| TC-CFG-04-BG | Auto no-show background task runs on 5-minute cycle; difficult to test deterministically | Low — verified via log inspection and manual trigger |
+| TC-CFG-04 | Building exclusivity background config requires restart to pick up; tested via API directly | Low — config persisted and read correctly at request time |
 
 ---
 
