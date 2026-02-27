@@ -94,7 +94,7 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | US-CFG-02 | Booking window | `routes/parking_config.py` | `ParkingConfig.js` | parking_configs | TC-CFG-02 | Implemented |
 | US-CFG-03 | Release time | `routes/parking_config.py` | `ParkingConfig.js` | parking_configs | TC-CFG-03 | Implemented |
 | US-CFG-04 | Auto no-show release | `services/background.py::auto_mark_no_shows` | `ParkingConfig.js` | parking_configs, reservations | TC-CFG-04 | Implemented |
-| US-CFG-05 | Waitlist settings | `routes/parking_config.py` | `ParkingConfig.js` | parking_configs | TC-CFG-05 | Implemented |
+| US-CFG-05 | Main building exclusivity | `routes/parking_config.py` (`main_building_exclusive` field); `routes/reservations.py::create_reservation` (exclusivity check) | `ParkingConfig.js` (toggle) | parking_configs | TC-CFG-05 | Implemented |
 
 ### 1.9 Admin — Reports & Analytics
 
@@ -104,9 +104,17 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | US-RPT-02 | Date/building filter | `routes/reports.py::get_stats` (query params) | `Reports.js` | reservations | TC-RPT-02 | Implemented |
 | US-RPT-03 | AI insights | `routes/reports.py::generate_ai_insights` | `Reports.js` | ai_insights | TC-RPT-03 | Implemented |
 | US-RPT-04 | Insights history | `routes/reports.py::get_insights_history` | `Reports.js` | ai_insights | TC-RPT-04 | Implemented |
-| US-RPT-05 | Admin reservations | `routes/users.py::get_admin_reservations` | `AdminReservations.js` | reservations | TC-RPT-05 | Implemented |
+| US-RPT-05 | Admin reservations + cancellation with reason | `routes/admin.py::get_admin_reservations, admin_cancel_reservation` (requires reason, sends notification) | `AdminReservations.jsx` | reservations, notifications | TC-RPT-05, TC-INT-05 | Implemented |
 
-### 1.10 Admin — Site Customization
+### 1.10 Admin — Event Blocking
+
+| Req ID | Requirement | Backend Artifact | Frontend Artifact | DB Collection | Test Coverage | Status |
+|--------|------------|-----------------|-------------------|---------------|---------------|--------|
+| US-EVT-01 | Block slots for event | `routes/event_blocks.py::create_event_block` | `EventBlocking.jsx` | event_blocks, reservations | TC-EVT-01 | Implemented |
+| US-EVT-02 | List event blocks | `routes/event_blocks.py::get_event_blocks` | `EventBlocking.jsx` | event_blocks | TC-EVT-02 | Implemented |
+| US-EVT-03 | Delete event block | `routes/event_blocks.py::delete_event_block` | `EventBlocking.jsx` | event_blocks, reservations | TC-EVT-03 | Implemented |
+
+### 1.11 Admin — Site Customization
 
 | Req ID | Requirement | Backend Artifact | Frontend Artifact | DB Collection | Test Coverage | Status |
 |--------|------------|-----------------|-------------------|---------------|---------------|--------|
