@@ -124,6 +124,9 @@
 | TC-CFG-01 | Save config (new) | `building_id, default_start_time, default_end_time, booking_window_days` | Config created | P0 |
 | TC-CFG-02 | Update config (existing) | Same building_id with new values | Config updated (upsert) | P1 |
 | TC-CFG-03 | Get config (default) | Building without config | Default values returned | P1 |
+| TC-CFG-04 | Enable main building exclusivity | `main_building_exclusive: true` for building X | Config saved; non-assigned users get 403 on `POST /api/reservations` | P1 |
+| TC-CFG-05 | Non-assigned user books exclusive building | User's `main_building` != building X (exclusivity enabled) | 403 "This building is restricted to its assigned employees only" | P1 |
+| TC-CFG-06 | Admin books exclusive building | Admin user, building X (exclusivity enabled) | 200 OK (admins are exempt) | P1 |
 
 ### 1.10 Waitlist & Slot Timeline
 
