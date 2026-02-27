@@ -113,7 +113,7 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 | **US-RPT-02** Date/building filter | **API:** `GET /api/reports/stats?start_date=X&end_date=Y&building_id=Z`. Frontend date picker + building dropdown. |
 | **US-RPT-03** AI insights | **API:** `POST /api/reports/ai-insights` — Sends parking stats to Emergent LLM (GPT), returns markdown analysis. Saved to `ai_insights` collection. **UI:** Markdown-rendered insights with `react-markdown` + `remark-gfm`. |
 | **US-RPT-04** Insights history | **API:** `GET /api/reports/ai-insights/history` — Lists all saved insights with timestamps. `DELETE /api/reports/ai-insights/{id}` for cleanup. |
-| **US-RPT-05** Admin reservations | **API:** `GET /api/admin/reservations?status=X&building_id=Y&date=Z` — Full reservation list with user details. `PUT /api/admin/reservations/{id}/cancel` for admin cancellation. |
+| **US-RPT-05** Admin reservations | **API:** `GET /api/admin/reservations?status=X&building_id=Y&date=Z` — Full reservation list with user details. `DELETE /api/admin/reservations/{id}` — Admin cancels reservation; requires `reason` body field; sends in-app notification to the parker containing the reason; then triggers waitlist notification for the freed slot. |
 
 ### 2.10 Admin — Site Customization
 
