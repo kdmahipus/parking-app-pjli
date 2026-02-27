@@ -211,6 +211,8 @@
 | TC-INT-09 | No-show slot release timing | Attendant, Reservations, Config | Report no-show → Check no_show_at recorded → Wait for release_minutes → Verify slot released | Slot released based on no_show_at + config minutes | P1 |
 | TC-INT-10 | Vehicle-level policy enforcement | Vehicles, Building Policies, Reservations | Register vehicle → Create slot registration → Book with registered vehicle (pass) → Book with different vehicle (fail) | Only the specific registered vehicle can book the slot | P0 |
 | TC-INT-11 | Plate uniqueness across users | Vehicles, Auth | User A registers plate X → User B tries to register same plate X | 400 error for User B, plate uniqueness enforced | P0 |
+| TC-INT-12 | Event block prevents double-booking | Event Blocks, Reservations | Admin creates event block for slot S → Regular user tries to book slot S for same time | Slot appears as unavailable; booking rejected | P0 |
+| TC-INT-13 | Main building exclusivity enforcement | Parking Config, Users, Reservations | Enable exclusivity for building B → User without B as main_building tries to book → Verify rejection | 403 error for non-assigned user; admin can still book | P1 |
 
 ---
 
