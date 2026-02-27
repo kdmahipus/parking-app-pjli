@@ -239,6 +239,23 @@ PARKING OPERATIONS:
   → No-show after cutoff → Reports no-show → no_show_at timestamp recorded
   → User notified → Slot released X min after no_show_at (per config)
 
+EVENT BLOCKING:
+  Admin navigates to Event Blocking → Selects building/floor/date/time/slots
+  → Names the event + provides reason → Submits → System creates confirmed reservations
+  → Blocked slots appear as unavailable to regular users during the event period
+  → Admin can delete event block to release slots when event is over
+
+ADMIN CANCELLATION:
+  Admin views reservations → Clicks Cancel → Modal prompts for cancellation reason
+  → Admin submits reason → Reservation cancelled → Parker notified with reason
+  → Waitlist triggered for freed slot
+
+PASSWORD MANAGEMENT:
+  User forgets password → Clicks "Forgot Password?" on login → Enters email → Admin notified
+  → Admin resets password → User logs in with new password → Prompted to change again
+  OR
+  User wants to change password → Profile page → Enters current + new password → Saved
+
 REPORTING:
   Admin opens Reports → Views stats/charts → Filters by date/building
   → Generates AI insight → Saves for history → Shares with management
