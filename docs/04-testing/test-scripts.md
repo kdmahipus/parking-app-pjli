@@ -19,9 +19,12 @@
 | TC-AUTH-05 | Get current user (/auth/me) | Valid auth cookie | 200 OK with user profile (id, role, main_building, tags) | P0 |
 | TC-AUTH-06 | Get current user without auth | No cookie | 401 Unauthorized | P0 |
 | TC-AUTH-07 | Logout | Valid auth cookie | 200 OK, cookie cleared, session revoked in DB | P0 |
-| TC-AUTH-08 | Change password | `new_password: NewPass123!` | 200 OK, `must_change_password` cleared | P0 |
+| TC-AUTH-08 | Change password (with current password verification) | `current_password: Test123!, new_password: NewPass123!` | 200 OK, `must_change_password` cleared, new password hash stored | P0 |
 | TC-AUTH-09 | Session expiry after 30 minutes | Token with expired `exp` claim | 401 Unauthorized | P1 |
 | TC-AUTH-10 | Device fingerprint mismatch | Valid token but different User-Agent | 401 Session fingerprint mismatch | P1 |
+| TC-AUTH-11 | Change password with wrong current password | `current_password: WrongPass!, new_password: NewPass123!` | 400 "Current password is incorrect" | P0 |
+| TC-AUTH-12 | Forgot password (existing email) | `email: user.test@cebuana.com` | 200 OK (always), admin notification created | P1 |
+| TC-AUTH-13 | Forgot password (non-existent email) | `email: noone@nowhere.com` | 200 OK (prevents email enumeration), no notification created | P1 |
 
 ### 1.2 Vehicle Management
 
