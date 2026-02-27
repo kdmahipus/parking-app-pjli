@@ -89,31 +89,37 @@ backend/
 **Frontend (React):**
 ```
 frontend/src/
-├── App.js             # Routes, ProtectedRoute, layout
+├── App.js             # Routes, ProtectedRoute, layout (includes /admin/event-blocking)
 ├── context/
 │   └── AuthContext.js  # Auth state, login/logout, session
 ├── services/
-│   └── api.js         # Axios instance, all API methods
+│   ├── api.js         # Axios instance, all API methods
+│   └── eventBlocksAPI.js  # Event blocks API methods (NEW)
 ├── components/
 │   ├── ui/            # shadcn/ui components
-│   └── NotificationBell.js
+│   ├── NotificationBell.js
+│   └── ForgotPassword.jsx  # Forgot password modal (NEW)
 ├── pages/
-│   ├── LoginPage.js
+│   ├── LoginPage.js   # Login with forgot password link + uncontrolled password inputs
 │   ├── UserDashboard.js
 │   ├── BookingPage.js
 │   ├── VehiclesPage.js
 │   ├── ReservationsPage.js
-│   ├── ProfilePage.js
+│   ├── ProfilePage.js  # Includes change password section
 │   ├── admin/
 │   │   ├── AdminLayout.js
 │   │   ├── AdminDashboard.jsx
 │   │   ├── UserManagement.js
 │   │   ├── BuildingManagement.jsx
 │   │   ├── ZoneManagement.js
-│   │   ├── ParkingConfig.js
-│   │   ├── Reports.js
+│   │   ├── ParkingConfig.js   # Includes main_building_exclusive toggle
+│   │   ├── AdminReservations.jsx  # Includes cancellation reason dialog
+│   │   ├── EventBlocking.jsx  # Event blocking management (NEW)
 │   │   ├── AttendantManagement.js
+│   │   ├── Reports.js
 │   │   └── Settings.js
+│   ├── auth/
+│   │   └── ForcePasswordChange.jsx  # Uncontrolled password inputs (CWE-312 fix)
 │   └── attendant/
 │       └── AttendantDashboard.js
 └── lib/
