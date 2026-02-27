@@ -155,6 +155,11 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | BR-13 | Plate number uniqueness | `create_vehicle` checks `vehicles` collection for existing plate before insert. Returns 400 if duplicate | Backend | Yes |
 | BR-14 | Vehicle-level sticker validation | `create_reservation` checks `slot_registrations` for matching `vehicle_plate` + `building_id`. User registration alone is insufficient | Backend | Yes |
 | BR-15 | Vehicle-to-slot registration for non-open floors | `create_reservation` checks `slot_registrations` for matching `slot_id` + `user_id` + `vehicle_plate` on non-open floors | Backend | Yes |
+| BR-16 | Admin cancellation requires reason; parker notified | `routes/admin.py::admin_cancel_reservation` requires `reason` body field; creates in-app notification for parker containing reason; triggers waitlist | Backend + Notifications | Yes |
+| BR-17 | Main building exclusivity (admins exempt) | `routes/reservations.py::create_reservation` checks `parking_configs.main_building_exclusive`; compares `user.main_building` vs `building_id`; admin role bypasses check | Backend | Yes |
+| BR-18 | Event blocks create confirmed reservations | `routes/event_blocks.py::create_event_block` creates one reservation per slot with `booking_type: "event_block"`, `status: "confirmed"` to prevent double-booking | Backend | Yes |
+| BR-19 | Self-service password change requires current password | `routes/auth.py::change_password` verifies `current_password` hash via bcrypt before updating. Returns 400 if incorrect | Backend | Yes |
+| BR-20 | Forgot password notifies admins; prevents email enumeration | `routes/auth.py::forgot_password` looks up user, creates notification for all admins if found. Always returns 200 regardless of email existence | Backend | Yes |
 
 ---
 
