@@ -46,6 +46,8 @@ Cebuana Lhuillier requires a corporate parking reservation system to manage limi
 | US-AUTH-03 | As a user, I want my session to expire after 30 minutes of inactivity so that unauthorized access is prevented. | P1 | JWT token expires after 30 minutes, automatic redirect to login |
 | US-AUTH-04 | As a user, I want to log out securely so that my session is terminated. | P0 | Cookie cleared, session revoked in DB |
 | US-AUTH-05 | As an admin, I want to reset a user's password so that I can help employees who are locked out. | P1 | Admin can set new password for any user |
+| US-AUTH-06 | As a user, I want to change my own password from my profile page by verifying my current password first, so that my account remains secure. | P1 | Change password form with current/new/confirm fields; current password verified before update |
+| US-AUTH-07 | As a user who forgot my password, I want to submit my email on the login page to notify an admin, so that I can regain access to my account. | P1 | "Forgot Password" link on login page; admin notified via in-app notification; email enumeration prevented (always returns success) |
 
 ### 4.2 End User — Vehicle Management
 
