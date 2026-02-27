@@ -114,13 +114,13 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | US-EVT-02 | List event blocks | `routes/event_blocks.py::get_event_blocks` | `EventBlocking.jsx` | event_blocks | TC-EVT-02 | Implemented |
 | US-EVT-03 | Delete event block | `routes/event_blocks.py::delete_event_block` | `EventBlocking.jsx` | event_blocks, reservations | TC-EVT-03 | Implemented |
 
-### 1.11 Admin — Site Customization
+### 1.12 Admin — Site Customization
 
 | Req ID | Requirement | Backend Artifact | Frontend Artifact | DB Collection | Test Coverage | Status |
 |--------|------------|-----------------|-------------------|---------------|---------------|--------|
 | US-SITE-01 | Login page editor | `routes/site_content.py` | `AdminSettings.js` | site_content | TC-SITE-01 | Implemented |
 
-### 1.11 Admin — Building Policies
+### 1.13 Admin — Building Policies
 
 | Req ID | Requirement | Backend Artifact | Frontend Artifact | DB Collection | Test Coverage | Status |
 |--------|------------|-----------------|-------------------|---------------|---------------|--------|
@@ -131,7 +131,7 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | US-POL-05 | Zone-filtered user selection | `routes/building_policies.py` + frontend filtering | `BuildingPolicies.js` | zones, users | TC-POL-05 | Implemented |
 | US-POL-06 | Vehicle dropdown | `routes/vehicles.py::get_vehicles` | `BuildingPolicies.js` | vehicles | TC-POL-06 | Implemented |
 
-### 1.12 Parking Attendant
+### 1.14 Parking Attendant
 
 | Req ID | Requirement | Backend Artifact | Frontend Artifact | DB Collection | Test Coverage | Status |
 |--------|------------|-----------------|-------------------|---------------|---------------|--------|
