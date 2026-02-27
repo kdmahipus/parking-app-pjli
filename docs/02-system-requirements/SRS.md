@@ -161,7 +161,7 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 | **NFR-02** Page load < 3s | React SPA with code-splitting via `React.lazy`. API calls use `Promise.all` for parallel fetching. Auto-retry on failure. |
 | **NFR-03** API < 500ms | MongoDB indexes on all queried fields (25 indexes). Motor async driver. Connection pooling (maxPool=50). |
 | **NFR-04** 200+ users | Stateless JWT auth (no session affinity needed). Horizontal scaling via container replicas. DB connection pooling. |
-| **NFR-05** Security | HttpOnly cookies, bcrypt hashing, JWT with no fallback secret, CSP/HSTS/X-Frame headers, rate limiting (5/min on login), device fingerprinting, role-based access control. See [Compliance Matrix](../03-system-design/compliance-matrix.md). |
+| **NFR-05** Security | HttpOnly cookies, bcrypt hashing, JWT with no fallback secret, CSP/HSTS/X-Frame headers, rate limiting (5/min on login), device fingerprinting, role-based access control. Password inputs use uncontrolled components (`useRef`) to prevent plaintext credential exposure in the DOM (mitigates CWE-312). See [Compliance Matrix](../03-system-design/compliance-matrix.md). |
 | **NFR-06** 99.9% uptime | Container orchestration (K8s/ECS), health checks, graceful shutdown, auto-restart via supervisor. |
 | **NFR-07** Browser support | Standard React 19 + ES2020 target. No browser-specific APIs used. |
 
