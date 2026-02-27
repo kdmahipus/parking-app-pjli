@@ -143,6 +143,14 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 | **US-ATT-05** QR scan | **API:** `GET /api/scan/{qr_token}` — Returns reservation details (attendant/admin only). **UI:** `/scan/:qrToken` route. |
 | **US-ATT-06** Summary cards | **UI:** Three cards showing count by status: Reserved (pending), Confirmed, No Shows for selected date. |
 
+### 2.13 Admin — Event Blocking
+
+| User Story | System Implementation |
+|------------|----------------------|
+| **US-EVT-01** Block slots for event | **API:** `POST /api/event-blocks/` — Admin-only. Accepts `event_name`, `reason`, `building_id`, `floor_id`, `slot_ids[]`, `date`, `start_time`, `end_time`. Creates an `event_block` document and one `reservation` record per slot with `booking_type: "event_block"` and `status: "confirmed"`. These reservations block the slots from being booked by regular users. **DB:** `event_blocks` collection + `reservations` collection. |
+| **US-EVT-02** List event blocks | **API:** `GET /api/event-blocks/` — Returns all event blocks. Optional `building_id` filter. Returns enriched data including building name, floor label, slot labels. **UI:** Event Blocking admin page with a list of active blocks. |
+| **US-EVT-03** Delete event block | **API:** `DELETE /api/event-blocks/{id}` — Removes the event block record and all associated reservation records (frees the slots). **UI:** Delete button on each event block card. |
+
 ---
 
 ## 3. Non-Functional Requirements Implementation
