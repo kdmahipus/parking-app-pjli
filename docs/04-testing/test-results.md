@@ -188,6 +188,32 @@
 | TC-JF-03 | Template includes job_family | PASS | Column present in CSV |
 | TC-JF-04 | No-show records no_show_at | PASS | Timestamp stored on report |
 
+### 2.15 Admin Cancellation, Event Blocking, Password Management & Building Exclusivity
+
+| TC ID | Test Case | Result | Notes |
+|-------|-----------|--------|-------|
+| TC-AUTH-11 | Change password with wrong current password | PASS | 400 "Current password is incorrect" |
+| TC-AUTH-12 | Forgot password (existing email) | PASS | 200 OK, admin notification created |
+| TC-AUTH-13 | Forgot password (non-existent email) | PASS | 200 OK (email enumeration prevented) |
+| TC-CFG-04 | Enable main building exclusivity | PASS | Toggle saved, config updated |
+| TC-CFG-05 | Non-assigned user books exclusive building | PASS | 403 returned |
+| TC-CFG-06 | Admin books exclusive building (exempt) | PASS | 200 OK |
+| TC-EVT-01 | Create event block | PASS | Event block created, reservation records generated |
+| TC-EVT-02 | List event blocks | PASS | Enriched list returned |
+| TC-EVT-03 | Delete event block | PASS | Block and all associated reservations removed |
+| TC-EVT-04 | Create event block for already-booked slot | PASS | 400 error returned |
+| TC-EVT-05 | Non-admin creates event block | PASS | 403 Forbidden |
+| TC-UI-18 | Change password on profile | PASS | Password updated, success shown |
+| TC-UI-19 | Forgot password link on login | PASS | Form appears and submits |
+| TC-UI-20 | Event blocking admin page | PASS | Slot map and list rendered |
+| TC-UI-21 | Admin cancellation reason dialog | PASS | Reason field required before submit |
+| TC-UI-22 | Main building exclusivity toggle | PASS | Toggle visible and saves |
+| TC-INT-05 | Admin cancellation (with reason + notification) | PASS | Parker notified with reason text |
+| TC-INT-12 | Event block prevents double-booking | PASS | Slot unavailable after block |
+| TC-INT-13 | Main building exclusivity enforcement | PASS | Non-assigned user rejected, admin allowed |
+| TC-INT-05-SEC | DOM password exposure prevention (CWE-312) | PASS | Password inputs use useRef; value not in DOM |
+| TC-CFG-04-BG | Auto no-show with new config fields | SKIP | Background task; verified via log inspection |
+
 ### 2.9 Integration Tests
 
 | TC ID | Test Case | Result | Notes |
