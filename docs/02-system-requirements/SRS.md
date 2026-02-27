@@ -23,6 +23,8 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 | **US-AUTH-03** Session timeout (30min) | **Config:** `JWT_EXPIRATION_HOURS=0.5` in `.env`. **Implementation:** JWT `exp` claim set to `now + 30min`. Cookie `max-age=1800`. Backend validates `exp` on every authenticated request via `get_current_user` dependency. Returns 401 on expiry. |
 | **US-AUTH-04** Logout | **API:** `POST /api/auth/logout` — Revokes session in DB, clears auth cookie. **UI:** Logout button in sidebar/header calls API and redirects to `/login`. |
 | **US-AUTH-05** Admin password reset | **API:** `PUT /api/users/{user_id}/reset-password` — Admin-only. Hashes new password, sets `must_change_password=true`. **UI:** Reset Password dialog in User Management actions dropdown. |
+| **US-AUTH-06** Self-service password change | **API:** `POST /api/auth/change-password` — Authenticated user submits `current_password` + `new_password`. Backend verifies current password hash (bcrypt), rejects with 400 if incorrect, hashes and saves new password. Not required to have `must_change_password` flag set. **UI:** "Change Password" section on `/profile` page with current/new/confirm fields. **DB:** `users.password` updated. |
+| **US-AUTH-07** Forgot password | **API:** `POST /api/auth/forgot-password` — Accepts `email`. Looks up user; if found, creates an in-app notification for all admin users. Always returns 200 regardless of whether the email exists (prevents email enumeration). **UI:** "Forgot Password?" link on login page opens `ForgotPassword.jsx` form. **DB:** `notifications` collection (admin notification created). |
 
 ### 2.2 Vehicle Management
 
