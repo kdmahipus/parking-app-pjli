@@ -172,6 +172,12 @@ const BookingPage = () => {
         // Available only if free on ALL selected dates
         const isAvailableOnAll = allVersions.every(s => s.is_available);
 
+        // Per-date availability breakdown for tooltip
+        const dateAvailability = selectedDates.map((d, idx) => ({
+          label: format(d, 'EEE, MMM d'),
+          available: allSlotMaps[idx]?.[baseSlot.id]?.is_available ?? false,
+        }));
+
         // Timeline: an hour is booked if booked on ANY date
         const mergedTimeline = baseSlot.timeline?.map(block => {
           const isBookedOnAnyDate = allVersions.some(s => {
