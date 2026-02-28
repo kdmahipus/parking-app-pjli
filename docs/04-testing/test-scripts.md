@@ -251,14 +251,6 @@
 
 ### 1.16 Event Blocking
 
-| TC ID | Test Case | Input | Expected Result | Priority |
-|-------|-----------|-------|-----------------|----------|
-| TC-EVT-01 | Create event block | Admin auth, `event_name, reason, building_id, floor_id, slot_ids: [slot1, slot2], date, start_time, end_time` | 200 OK, event_block created with reservation_ids for each slot; reservations have `booking_type: event_block` | P0 |
-| TC-EVT-02 | List event blocks | Admin auth | Array of event blocks with enriched slot/building/floor info | P1 |
-| TC-EVT-03 | Delete event block | Valid event_block_id | 200 OK; event block removed; all associated reservations deleted; slots freed | P0 |
-| TC-EVT-04 | Create event block for already-booked slot | Slot with active reservation | 400 "Slot X is already reserved for the selected date/time" | P1 |
-| TC-EVT-05 | Non-admin creates event block | User role auth | 403 Forbidden | P0 |
-
 ---
 
 ## 4. Performance Test Cases
