@@ -62,10 +62,13 @@ async def get_stats(
     building_stats = {}
     for res in reservations:
         bid = res["building_id"]
+        building_name = building_name_map.get(bid)
+        if not building_name:
+            continue  # Skip reservations for deleted/unknown buildings
         if bid not in building_stats:
             building_stats[bid] = {
                 "building_id": bid,
-                "building_name": building_name_map.get(bid, "Unknown"),
+                "building_name": building_name,
                 "total": 0,
                 "confirmed": 0,
             }
