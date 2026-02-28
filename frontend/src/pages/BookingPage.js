@@ -208,6 +208,7 @@ const BookingPage = () => {
   const fetchWaitlistInfo = async () => {
     if (!selectedBuilding || selectedDates.length === 0) return;
     try {
+      // Use the first selected date for waitlist status (waitlist is per-date)
       const dateStr = format(selectedDates[0], 'yyyy-MM-dd');
       const [statusRes, countRes] = await Promise.all([
         waitlistAPI.status(selectedBuilding, dateStr),
