@@ -203,9 +203,11 @@ const UserManagement = () => {
   const companies = [...new Set(users.map(u => u.company).filter(Boolean))].sort();
 
   const filteredUsers = users.filter(user => {
+    const fullName = `${user.first_name} ${user.last_name}`.toLowerCase();
     const matchesSearch = !searchTerm || user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      fullName.includes(searchTerm.toLowerCase()) ||
       (user.company || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesRole = roleFilter === 'all' || user.role === roleFilter;
     const matchesCompany = companyFilter === 'all' || user.company === companyFilter;
