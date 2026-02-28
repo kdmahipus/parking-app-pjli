@@ -125,9 +125,15 @@ const AttendantDashboard = () => {
               <p className="text-xs text-white/70">Attendant: {user?.first_name} {user?.last_name}</p>
             </div>
           </div>
-          <Button variant="ghost" className="text-white hover:bg-white/20" onClick={handleLogout} data-testid="attendant-logout-btn">
-            <LogOut className="w-5 h-5" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" className="text-white hover:bg-white/20" onClick={() => setQrScanOpen(true)} data-testid="scan-qr-btn">
+              <QrCode className="w-5 h-5 mr-1" />
+              <span className="text-sm hidden sm:inline">Scan QR</span>
+            </Button>
+            <Button variant="ghost" className="text-white hover:bg-white/20" onClick={handleLogout} data-testid="attendant-logout-btn">
+              <LogOut className="w-5 h-5" />
+            </Button>
+          </div>
         </div>
       </header>
 
