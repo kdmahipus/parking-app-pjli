@@ -31,6 +31,8 @@ const AttendantDashboard = () => {
   const [noShowDialogOpen, setNoShowDialogOpen] = useState(false);
   const [selectedReservation, setSelectedReservation] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [qrScanOpen, setQrScanOpen] = useState(false);
+  const [qrToken, setQrToken] = useState('');
 
   useEffect(() => {
     reservationsAPI.getAttendantBuildings()
