@@ -115,6 +115,14 @@ async def change_password(data: ChangePasswordRequest, current_user: dict = Depe
         user = await db.users.find_one({"id": current_user["id"]})
         if not verify_password(data.current_password, user["password"]):
             raise HTTPException(status_code=400, detail="Current password is incorrect")
+        # Prevent reusing the same password
+        if verify_password(data.new_password, user["password"]):
+            raise HTTPException(status_code=400, detail="New password cannot be the same as your current password")
+    else:
+        # Forced change: also prevent reusing the same password
+        user = await db.users.find_one({"id": current_user["id"]})
+        if user and verify_password(data.new_password, user["password"]):
+            raise HTTPException(status_code=400, detail="New password cannot be the same as your current password")
     await db.users.update_one(
         {"id": current_user["id"]},
         {"$set": {"password": hash_password(data.new_password), "must_change_password": False}},
