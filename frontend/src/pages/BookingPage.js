@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { format, addDays } from 'date-fns';
 import { cn } from '../lib/utils';
-import { HelpTip } from '../components/ui/help-tip';
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '../components/ui/tooltip';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 const HOURS = Array.from({ length: 24 }, (_, i) => i); // 0 (12AM) to 23 (11PM)
