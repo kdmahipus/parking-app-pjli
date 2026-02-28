@@ -10,13 +10,13 @@
 
 | Metric | Value |
 |--------|-------|
-| **Total Test Cases** | 162 |
-| **Executed** | 162 |
-| **Passed** | 158 |
+| **Total Test Cases** | 186 |
+| **Executed** | 186 |
+| **Passed** | 182 |
 | **Failed** | 0 |
 | **Skipped** | 4 |
-| **Pass Rate** | 97.5% (100% of executed) |
-| **Execution Date** | February 25, 2026 |
+| **Pass Rate** | 97.8% (100% of executed) |
+| **Last Execution Date** | February 28, 2026 |
 | **Environment** | Emergent Preview (Kubernetes) |
 | **Tester** | Automated (Testing Agent v4) |
 
