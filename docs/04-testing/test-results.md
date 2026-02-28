@@ -306,8 +306,13 @@
 | DEF-006 | Low | Broad `except Exception` blocks | Narrowed to specific exceptions | Fixed |
 | DEF-007 | High | Plaintext password exposure in DOM (CWE-312) | Refactored all password inputs to use uncontrolled components (`useRef`) | Fixed |
 | DEF-008 | Medium | Backend error on `None` vehicle_id in event block reservations | Made `vehicle_id` Optional in Reservation model | Fixed |
-| DEF-009 | High | Admin cancellation did not notify the parker | Added mandatory reason field and user notification to admin cancel endpoint | Fixed |
-| DEF-010 | Medium | Event blocking UI did not show slot map | Rebuilt EventBlocking.jsx with visual slot map mirroring the user booking experience | Fixed |
+| DEF-011 | Critical | Blocked users could still log in — `is_blocked` flag not checked on login | Added `is_blocked` check in `routes/auth.py::login` before issuing session token | Fixed |
+| DEF-012 | High | Users could reuse current password as new password in change-password flow | Added same-password check in `routes/auth.py::change_password` | Fixed |
+| DEF-013 | Medium | Parking Config sidebar URL was `/admin/config` instead of `/admin/parking-config` | Updated `AdminLayout.js` and `App.js` to use `/admin/parking-config` | Fixed |
+| DEF-014 | Medium | Login form submitted with empty fields returned "Invalid credentials" instead of field error | Added JS validation in `LoginPage.js::handleLogin` before API call | Fixed |
+| DEF-015 | Medium | Full-name search (e.g. "Juan Dela Cruz") returned no results in User Management | Added `fullName = first_name + last_name` combination check in `UserManagement.js` | Fixed |
+| DEF-016 | Medium | Some buildings displayed as "Unknown" in admin reports/charts | Filtered out reservations with no matching building in `reports.py` | Fixed |
+| DEF-017 | Medium | No QR scan option visible in Attendant dashboard | Added "Scan QR" button in `AttendantDashboard.js` header with token-entry dialog | Fixed |
 
 ---
 
