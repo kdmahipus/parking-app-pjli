@@ -287,7 +287,7 @@ class TestBulkUpload:
     def test_bulk_upload_skip_existing_emails(self, admin_token):
         """BLOCKED-12: Re-uploading same CSV should skip existing users"""
         # Upload the same CSV again - should skip
-        csv_content = "email,first_name,last_name,company,role\nTEST_bulk_user1@test-parking.com,TEST,BulkUser1,TestCo,user\nTEST_bulk_user2@test-parking.com,TEST,BulkUser2,TestCo,user\n"
+        csv_content = "email,first_name,last_name,company,role\ntest_blocked12_user1@test-parking.com,TEST,BulkUser1,TestCo,user\ntest_blocked12_user2@test-parking.com,TEST,BulkUser2,TestCo,user\n"
 
         files = {"file": ("test_users.csv", csv_content.encode(), "text/csv")}
         data = {"default_password": "Changeme1"}
