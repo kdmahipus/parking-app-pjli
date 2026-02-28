@@ -25,6 +25,10 @@
 | TC-AUTH-11 | Change password with wrong current password | `current_password: WrongPass!, new_password: NewPass123!` | 400 "Current password is incorrect" | P0 |
 | TC-AUTH-12 | Forgot password (existing email) | `email: user.test@cebuana.com` | 200 OK (always), admin notification created | P1 |
 | TC-AUTH-13 | Forgot password (non-existent email) | `email: noone@nowhere.com` | 200 OK (prevents email enumeration), no notification created | P1 |
+| TC-AUTH-14 | Same-password prevention (self-service change) | `current_password: Test123!, new_password: Test123!` | 400 "New password cannot be the same as your current password" | P0 |
+| TC-AUTH-15 | Blocked user login attempt | Block user via admin → attempt login with valid credentials | 403 "Your account has been blocked. Please contact your administrator." | P0 |
+| TC-AUTH-16 | Empty email on login | Submit login form with blank email field | Browser field validation or toast "Please enter your email address"; form does not submit to API | P1 |
+| TC-AUTH-17 | Empty password on login | Submit login form with blank password field | Browser field validation or toast "Please enter your password"; form does not submit to API | P1 |
 
 ### 1.2 Vehicle Management
 
