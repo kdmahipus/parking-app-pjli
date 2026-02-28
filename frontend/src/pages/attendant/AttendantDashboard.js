@@ -291,6 +291,34 @@ const AttendantDashboard = () => {
         </div>
       </main>
 
+      {/* QR Scan Dialog */}
+      <Dialog open={qrScanOpen} onOpenChange={setQrScanOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Scan QR Code</DialogTitle></DialogHeader>
+          <form onSubmit={handleQrScan} className="space-y-4 mt-2">
+            <div className="text-sm text-gray-500">
+              Ask the parker to show their QR code, then enter the token below to confirm their reservation.
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">QR Token</label>
+              <Input
+                placeholder="Enter QR token from the parker's screen"
+                value={qrToken}
+                onChange={e => setQrToken(e.target.value)}
+                autoFocus
+                data-testid="qr-token-input"
+              />
+            </div>
+            <div className="flex gap-3">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => { setQrScanOpen(false); setQrToken(''); }}>Cancel</Button>
+              <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" data-testid="qr-scan-submit-btn">
+                <QrCode className="w-4 h-4 mr-2" /> Look Up
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* Confirm Dialog */}
       <Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
         <DialogContent>
