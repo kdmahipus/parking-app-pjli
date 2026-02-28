@@ -572,6 +572,14 @@ const BookingPage = () => {
                   </div>
                 ) : (
                   <div className="space-y-4">
+                  {/* Multi-date availability note */}
+                    {selectedDates.length > 1 && (
+                      <div className="flex items-center gap-2 p-2.5 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-700" data-testid="multidate-availability-note">
+                        <CalendarIcon className="w-3.5 h-3.5 shrink-0" />
+                        Showing combined availability across all <strong>{selectedDates.length} selected dates</strong>. A slot is available only if it's free on every date.
+                      </div>
+                    )}
+
                     {/* Policy banner */}
                     {slots[0]?.is_dedicated_policy && (
                       <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-lg" data-testid="dedicated-policy-banner">
