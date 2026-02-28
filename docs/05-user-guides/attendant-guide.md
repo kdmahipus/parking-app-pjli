@@ -92,18 +92,25 @@ If a user does not arrive by their scheduled time:
 
 ## 6. QR Code Scanning
 
-Each reservation has a unique QR code that the user can present.
+Each reservation has a unique QR code that the user can present at the parking entrance.
 
-### 6.1 How to Verify a QR Code
-1. The user shows their QR code on their phone.
-2. Navigate to the QR scan page (via the scan icon or URL).
-3. The system looks up the reservation and displays:
+### 6.1 How to Initiate a QR Scan
+
+The attendant dashboard has a **Scan QR** button in the top-right of the header.
+
+1. Click the **Scan QR** button (QR icon) in the dashboard header.
+2. A dialog appears prompting for a **QR Token**.
+3. Ask the parker to show their QR code. The token is displayed below the QR image on their booking confirmation screen.
+4. Enter the token and click **Look Up**.
+5. The system loads the reservation detail page showing:
    - User name
    - Vehicle plate number
    - Building, floor, and slot
    - Date and time
    - Current status
-4. If valid, click **"Confirm"** to mark the arrival.
+6. If valid, click **"Confirm"** to mark the arrival.
+
+> **Tip:** If the parker can show their phone, you can read the token directly from the QR confirmation page or ask them to read it aloud.
 
 ---
 
