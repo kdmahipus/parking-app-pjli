@@ -456,10 +456,17 @@ class TestSidebarNavigation:
         print(f"PASS: Zones API accessible, found {len(resp.json())} zones")
 
     def test_parking_config_accessible(self, admin_client):
-        """BLOCKED-15: Parking Config API accessible"""
-        resp = admin_client.get(f"{BASE_URL}/api/parking-config")
+        """BLOCKED-15: Parking Config API accessible (requires building_id)"""
+        # Get a building ID first
+        buildings_resp = admin_client.get(f"{BASE_URL}/api/buildings")
+        assert buildings_resp.status_code == 200
+        buildings = buildings_resp.json()
+        if not buildings:
+            pytest.skip("No buildings to test parking config")
+        building_id = buildings[0]["id"]
+        resp = admin_client.get(f"{BASE_URL}/api/parking-config/{building_id}")
         assert resp.status_code in [200, 404], f"Parking config API: {resp.status_code}"
-        print(f"PASS BLOCKED-15: Parking Config API returned: {resp.status_code}")
+        print(f"PASS BLOCKED-15: Parking Config API returned: {resp.status_code} for building {building_id}")
 
     def test_reservations_api_accessible(self, admin_client):
         """BLOCKED-20: Reservations module accessible"""
