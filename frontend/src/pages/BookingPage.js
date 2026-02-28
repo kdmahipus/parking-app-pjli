@@ -141,9 +141,59 @@ const BookingPage = () => {
   const fetchSlots = async () => {
     if (!selectedBuilding || selectedDates.length === 0) return;
     try {
-      const dateStr = format(selectedDates[0], 'yyyy-MM-dd');
-      const response = await slotsAPI.getAvailable(selectedBuilding, dateStr, selectedFloor || undefined);
-      setSlots(response.data);
+      if (selectedDates.length === 1) {
+        const dateStr = format(selectedDates[0], 'yyyy-MM-dd');
+        const response = await slotsAPI.getAvailable(selectedBuilding, dateStr, selectedFloor || undefined);
+        setSlots(response.data);
+        return;
+      }
+
+      // Multiple dates: fetch all in parallel, then merge conservatively
+      const responses = await Promise.all(
+        selectedDates.map(d =>
+          slotsAPI.getAvailable(selectedBuilding, format(d, 'yyyy-MM-dd'), selectedFloor || undefined)
+            .catch(() => ({ data: [] }))
+        )
+      );
+
+      const allSlotMaps = responses.map(r => {
+        const map = {};
+        r.data.forEach(s => { map[s.id] = s; });
+        return map;
+      });
+
+      const baseSlots = responses[0].data;
+
+      const mergedSlots = baseSlots.map(baseSlot => {
+        const allVersions = allSlotMaps.map(m => m[baseSlot.id]).filter(Boolean);
+        if (allVersions.length === 0) return { ...baseSlot, is_available: false };
+
+        // Available only if free on ALL selected dates
+        const isAvailableOnAll = allVersions.every(s => s.is_available);
+
+        // Timeline: an hour is booked if booked on ANY date
+        const mergedTimeline = baseSlot.timeline?.map(block => {
+          const isBookedOnAnyDate = allVersions.some(s => {
+            const match = s.timeline?.find(t => t.hour === block.hour);
+            return match?.booked;
+          });
+          return { ...block, booked: isBookedOnAnyDate };
+        });
+
+        // Use most restrictive availability hours
+        const minAvailableHours = Math.min(...allVersions.map(s => s.available_hours ?? 24));
+        const maxBookedHours = Math.max(...allVersions.map(s => s.booked_hours ?? 0));
+
+        return {
+          ...baseSlot,
+          is_available: isAvailableOnAll,
+          available_hours: minAvailableHours,
+          booked_hours: maxBookedHours,
+          timeline: mergedTimeline,
+        };
+      });
+
+      setSlots(mergedSlots);
     } catch {}
   };
 
