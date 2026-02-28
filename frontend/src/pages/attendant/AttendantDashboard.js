@@ -60,6 +60,15 @@ const AttendantDashboard = () => {
   const goToPreviousDay = () => setSelectedDate(subDays(selectedDate, 1));
   const goToNextDay = () => setSelectedDate(addDays(selectedDate, 1));
 
+  const handleQrScan = (e) => {
+    e.preventDefault();
+    const token = qrToken.trim();
+    if (!token) { toast.error('Please enter a QR token'); return; }
+    setQrScanOpen(false);
+    setQrToken('');
+    navigate(`/scan/${token}`);
+  };
+
   const handleConfirmReservation = async () => {
     if (!selectedReservation) return;
     setSubmitting(true);
