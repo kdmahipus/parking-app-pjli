@@ -634,6 +634,7 @@ const BookingPage = () => {
                         <div className="inline-block bg-[#08263e] text-white px-8 py-2 rounded-t-lg text-sm font-medium">ENTRY / EXIT</div>
                       </div>
                       <div className="space-y-4" data-testid="parking-map">
+                        <TooltipProvider delayDuration={250}>
                         {groupSlotsByRow().map(([rowNum, rowSlots]) => (
                           <div key={rowNum} className="flex items-center gap-2">
                             <div className="w-8 text-center text-sm font-medium text-gray-500">
@@ -644,19 +645,20 @@ const BookingPage = () => {
                                 const isAssigned = slot.is_user_assigned;
                                 const isRestricted = slot.restriction_reason === 'not_assigned';
                                 const isSelected = selectedSlot === slot.id;
-                                return (
+                                const showDateTooltip = selectedDates.length > 1 && slot.dateAvailability?.length > 0;
+                                const slotBtn = (
                                   <button
-                                    key={slot.id}
                                     onClick={() => handleSlotClick(slot)}
                                     disabled={!slot.is_available}
                                     className={cn(
-                                      "parking-slot relative",
+                                      "parking-slot relative w-full",
                                       slot.is_available ? "available" : "occupied",
                                       isSelected && "selected ring-2 ring-[#08263e] ring-offset-1",
                                       isAssigned && slot.is_available && !isSelected && "!border-indigo-400 !bg-indigo-50",
                                       isRestricted && "!bg-orange-50 !border-orange-200 opacity-60",
                                     )}
-                                    title={isAssigned ? 'Your assigned slot' : isRestricted ? 'Not your assigned slot' : slot.label}
+                                    style={showDateTooltip && !slot.is_available ? { pointerEvents: 'none' } : undefined}
+                                    title={!showDateTooltip ? (isAssigned ? 'Your assigned slot' : isRestricted ? 'Not your assigned slot' : slot.label) : undefined}
                                     data-testid={`slot-${slot.id}`}
                                   >
                                     <div className="text-center">
@@ -671,10 +673,52 @@ const BookingPage = () => {
                                     </div>
                                   </button>
                                 );
+                                if (!showDateTooltip) {
+                                  return <React.Fragment key={slot.id}>{slotBtn}</React.Fragment>;
+                                }
+                                return (
+                                  <Tooltip key={slot.id}>
+                                    <TooltipTrigger asChild>
+                                      <span className={cn("block", !slot.is_available ? "cursor-default" : "cursor-pointer")}>
+                                        {slotBtn}
+                                      </span>
+                                    </TooltipTrigger>
+                                    <TooltipContent
+                                      side="top"
+                                      sideOffset={6}
+                                      className="bg-white text-gray-800 border border-gray-200 shadow-xl p-2.5 text-left min-w-[148px] z-50"
+                                      data-testid={`slot-tooltip-${slot.id}`}
+                                    >
+                                      <p className="font-semibold text-xs mb-1.5 text-[#08263e]">
+                                        {slot.label} — per date
+                                      </p>
+                                      <div className="space-y-1">
+                                        {slot.dateAvailability.map((d, i) => (
+                                          <div
+                                            key={i}
+                                            className={cn(
+                                              "flex items-center gap-1.5 text-[11px] font-medium",
+                                              d.available ? "text-emerald-600" : "text-red-500"
+                                            )}
+                                          >
+                                            {d.available
+                                              ? <Check className="w-3 h-3 flex-shrink-0" />
+                                              : <X className="w-3 h-3 flex-shrink-0" />}
+                                            <span className="flex-1">{d.label}</span>
+                                            <span className="text-[10px] opacity-60 ml-1">
+                                              {d.available ? 'free' : 'booked'}
+                                            </span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                );
                               })}
                             </div>
                           </div>
                         ))}
+                        </TooltipProvider>
                       </div>
                     </div>
                   </div>
