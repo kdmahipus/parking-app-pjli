@@ -203,7 +203,7 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | Rate Limiting | Abuse Prevention | 5 requests/minute on login endpoint | Backend |
 | Input Validation | Data Integrity | Pydantic models for all request bodies | Backend |
 | File Upload Validation | Data Integrity | Extension whitelist, size limit (10MB), content-type check | Backend |
-| Path Traversal Prevention | Data Integrity | Regex sanitization + `resolve().is_relative_to()` check | Backend |
+| Blocked Account Enforcement | Authentication | `routes/auth.py::login` — checks `is_blocked` flag before issuing session token; returns 403 if `True`. Admin block/unblock via `PUT /api/users/{id}/block|unblock` | Backend | Yes |
 | Permission Boundary | Privacy | Camera, microphone, geolocation disabled via Permissions-Policy | Middleware |
 | Blocked Account Enforcement | Authentication | Login endpoint checks `is_blocked` flag before issuing session token. Blocked users receive 403 regardless of credential validity | Backend |
 | DOM Password Exposure Prevention (CWE-312) | Data Protection | All password inputs use uncontrolled React components (`useRef`); password values are never stored in component state or accessible in the DOM | Frontend |
