@@ -31,6 +31,16 @@ const LoginPage = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
     const password = passwordRef.current?.value || '';
+
+    if (!loginEmail.trim()) {
+      toast.error('Please enter your email address');
+      return;
+    }
+    if (!password) {
+      toast.error('Please enter your password');
+      return;
+    }
+
     setLoading(true);
     try {
       const user = await login(loginEmail, password);
