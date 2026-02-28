@@ -82,7 +82,11 @@ Build a comprehensive corporate Parking Reservation System for Cebuana Lhuillier
 | compliance-matrix.md | Updated — BR-16–20 added, US-EVT-01-03 added, DOM security control added | Feb 25, 2026 |
 | test-plan.md | Updated — scope extended for new features | Feb 25, 2026 |
 | test-scripts.md | Updated — TC-AUTH-11-13, TC-CFG-04-06, TC-EVT-01-05, TC-UI-18-22, TC-INT-12-13 added | Feb 25, 2026 |
-| test-results.md | Updated — section 2.15 added, summary updated to 162 tests, defects table updated | Feb 25, 2026 |
+| test-results.md | Updated — section 2.16 added (iterations 28+29), total updated to 186, coverage matrix updated | Feb 28, 2026 |
+| test-scripts.md | Updated — TC-AUTH-14-17, TC-USR-FLT-01-07, TC-DASH-01-04, TC-ATT-QR-01-02 added | Feb 28, 2026 |
+| SRS.md | Updated — US-AUTH-01 now documents is_blocked check + empty field validation; US-AUTH-06 documents same-password prevention | Feb 28, 2026 |
+| compliance-matrix.md | Updated — "Blocked Account Enforcement" security control added | Feb 28, 2026 |
+| attendant-guide.md | Updated — Section 6 revised to document new "Scan QR" header button + token-entry dialog | Feb 28, 2026 |
 | admin-user-guide.md | Updated — Event Blocking section (12), cancellation updated, config table updated | Feb 25, 2026 |
 | end-user-guide.md | Updated — 7.3 change password updated, 7.4 forgot password added | Feb 25, 2026 |
 | output/ (DOCX + PDF) | 14 DOCX + 14 PDF regenerated | Feb 25, 2026 |
