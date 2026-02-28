@@ -257,6 +257,46 @@
 | TC-SEC-11 | NoSQL injection | SKIP | Pydantic validates; manual injection blocked |
 | TC-SEC-12 | Blocked user login | PASS | Rejected |
 
+### 2.16 Bug Fixes & Blocked Test Verification (February 28, 2026)
+
+#### 2.16.1 Bug Fix Verification (Iteration 28)
+
+| TC ID | Test Case | Result | Notes |
+|-------|-----------|--------|-------|
+| TC-AUTH-14 | Same-password prevention (self-service change) | PASS | 400 "New password cannot be the same as your current password" |
+| TC-AUTH-15 | Blocked user login attempt | PASS | 403 "Your account has been blocked. Please contact your administrator." |
+| TC-AUTH-16 | Empty email field on login | PASS | Browser native validation; form does not reach API |
+| TC-AUTH-17 | Empty password field on login | PASS | Browser native validation; form does not reach API |
+| TC-DASH-04 | No "Unknown" buildings in reports | PASS | Orphaned building_id references skipped in reports.py |
+| TC-USR-FLT-06 | Full-name search ("Test User") | PASS | 3 users found |
+| TC-ATT-QR-01 | Attendant Scan QR button + dialog | PASS | Button in header, token input dialog opens |
+| TC-DASH-NAV-01 | Parking Config sidebar URL | PASS | /admin/parking-config confirmed |
+
+#### 2.16.2 Previously Blocked Test Cases Verified (Iteration 29)
+
+| TC ID | Test Case | Result | Notes |
+|-------|-----------|--------|-------|
+| TC-USR-FLT-01 | Filter users by Role | PASS | Role dropdown works correctly |
+| TC-USR-FLT-02 | Filter users by Company | PASS | Company dropdown works correctly |
+| TC-USR-FLT-03 | Filter users by Zone | PASS | Zone dropdown works correctly |
+| TC-USR-FLT-04 | Filter users by Main Building | PASS | Main Building dropdown works correctly |
+| TC-USR-FLT-05 | Multiple filters simultaneously | PASS | Combined Role + Company filter works |
+| TC-USR-FLT-07 | Search by partial name ("Test") | PASS | 33 results returned |
+| TC-USR-CREATE-01 | Create user (all required fields) | PASS | User created, success toast shown |
+| TC-USR-CREATE-02 | Create user — duplicate email | PASS | 400 "Email already registered" |
+| TC-USR-CREATE-03 | Create user — empty required field | PASS | HTML5 validation prevents submission |
+| TC-USR-CREATE-04 | Create user — optional fields omitted | PASS | User created with required fields only |
+| TC-USR-CSV-01 | Download CSV template | PASS | users_template.csv downloaded |
+| TC-USR-CSV-02 | Bulk upload via CSV | PASS | Users created; duplicate emails skipped |
+| TC-RES-SLOT-01 | Slot released after reservation cancellation | PASS | Slot available_hours restored after cancel |
+| TC-DASH-01 | Dashboard total users accuracy | PASS | Count (38) matches DB count |
+| TC-DASH-02 | Dashboard total buildings accuracy | PASS | Count (7) matches DB count |
+| TC-DASH-03 | Dashboard loads without auth error | PASS | All stat cards visible, no errors |
+| TC-DASH-NAV-02 | All 11 sidebar module URLs correct | PASS | All links verified correct |
+| TC-ATT-QR-02 | QR scan dialog look-up navigation | PASS | Token input + Look Up navigates to /scan/{token} |
+| SKIP-OFFLINE-01 | Filter users during internet disconnect | SKIP | Cannot simulate in automated environment |
+| SKIP-OFFLINE-02 | Create user during internet disconnect | SKIP | Cannot simulate in automated environment |
+
 ---
 
 ## 3. Skipped Tests
@@ -267,6 +307,8 @@
 | TC-SEC-11 | NoSQL injection testing requires specialized tooling | Low — Pydantic input validation prevents injection at schema level |
 | TC-CFG-04-BG | Auto no-show background task runs on 5-minute cycle; difficult to test deterministically | Low — verified via log inspection and manual trigger |
 | TC-CFG-04 | Building exclusivity background config requires restart to pick up; tested via API directly | Low — config persisted and read correctly at request time |
+| SKIP-OFFLINE-01 | Offline filter test requires simulated network disconnect | Low — Pydantic/axios error handling verified via code review |
+| SKIP-OFFLINE-02 | Offline create user test requires simulated network disconnect | Low — Axios network error handling verified via code review |
 
 ---
 
