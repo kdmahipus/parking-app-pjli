@@ -314,89 +314,68 @@ class TestBulkUpload:
 class TestReservationCancellation:
     """BLOCKED-13: Reservation slot release after cancellation"""
 
-    def test_reservation_cancellation_releases_slot(self, admin_client, user_client):
-        """BLOCKED-13: Cancel reservation, then verify slot is available again"""
-        # First get available buildings
-        buildings_resp = admin_client.get(f"{BASE_URL}/api/buildings")
-        assert buildings_resp.status_code == 200
-        buildings = buildings_resp.json()
-        if not buildings:
-            pytest.skip("No buildings available for reservation test")
+    def test_reservation_cancellation_releases_slot(self, admin_client):
+        """BLOCKED-13: Cancel existing confirmed reservation, verify slot available_hours increases"""
+        # Get all admin reservations
+        res_resp = admin_client.get(f"{BASE_URL}/api/admin/reservations")
+        assert res_resp.status_code == 200, f"Admin reservations failed: {res_resp.status_code}"
+        reservations = res_resp.json()
 
-        building = buildings[0]
-        print(f"Testing with building: {building['name']}")
+        # Find a confirmed reservation to cancel
+        confirmed = [r for r in reservations if r.get("status") == "confirmed"]
+        if not confirmed:
+            pytest.skip("No confirmed reservations available to test cancellation")
 
-        # Get user info
-        me_resp = user_client.get(f"{BASE_URL}/api/auth/me")
-        assert me_resp.status_code == 200, f"Auth me failed: {me_resp.status_code}"
+        res = confirmed[0]
+        slot_id = res.get("slot_id")
+        building_id = res["building_id"]
+        date = res["date"]
+        res_id = res["id"]
+        print(f"Testing cancellation: res_id={res_id[:20]}, slot_id={slot_id[:20] if slot_id else 'N/A'}, date={date}")
 
-        # Get available slots for next business day
-        import datetime
-        test_date = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
-
-        avail_resp = user_client.get(
-            f"{BASE_URL}/api/buildings/{building['id']}/availability",
-            params={"date": test_date}
+        # Get availability before cancellation
+        avail_before_resp = admin_client.get(
+            f"{BASE_URL}/api/slots/available",
+            params={"building_id": building_id, "date": date}
         )
-        if avail_resp.status_code != 200:
-            pytest.skip(f"Cannot get availability: {avail_resp.status_code} {avail_resp.text}")
+        if avail_before_resp.status_code != 200:
+            pytest.skip(f"Cannot get slot availability: {avail_before_resp.status_code}")
 
-        avail_data = avail_resp.json()
-        available_count_before = avail_data.get("available_slots", avail_data.get("available", 0))
-        print(f"Available slots before reservation: {available_count_before}")
+        slots_before = avail_before_resp.json()
+        target_slot_before = next((s for s in slots_before if s["id"] == slot_id), None)
+        if not target_slot_before:
+            pytest.skip(f"Slot {slot_id} not found in availability data")
 
-        if available_count_before == 0:
-            pytest.skip("No available slots for reservation test")
+        before_booked = target_slot_before.get("booked_hours", 0)
+        before_available = target_slot_before.get("available_hours", 0)
+        print(f"Before cancel: booked_hours={before_booked}, available_hours={before_available}")
 
-        # Make a reservation
-        reservation_data = {
-            "building_id": building["id"],
-            "date": test_date,
-            "start_time": "08:00",
-            "end_time": "17:00"
-        }
-        reserve_resp = user_client.post(f"{BASE_URL}/api/reservations", json=reservation_data)
-        if reserve_resp.status_code not in [200, 201]:
-            pytest.skip(f"Cannot create reservation: {reserve_resp.status_code} {reserve_resp.text}")
+        # Cancel the reservation (admin cancel)
+        cancel_resp = admin_client.put(f"{BASE_URL}/api/admin/reservations/{res_id}/cancel")
+        assert cancel_resp.status_code == 200, f"Cancel failed: {cancel_resp.status_code} {cancel_resp.text}"
+        print(f"Reservation cancelled: {cancel_resp.json().get('message')}")
 
-        reservation = reserve_resp.json()
-        reservation_id = reservation.get("id")
-        print(f"Created reservation: {reservation_id}")
-
-        # Check availability decreased
-        avail_after_resp = user_client.get(
-            f"{BASE_URL}/api/buildings/{building['id']}/availability",
-            params={"date": test_date}
+        # Get availability after cancellation
+        avail_after_resp = admin_client.get(
+            f"{BASE_URL}/api/slots/available",
+            params={"building_id": building_id, "date": date}
         )
-        if avail_after_resp.status_code == 200:
-            avail_after = avail_after_resp.json()
-            available_after_reservation = avail_after.get("available_slots", avail_after.get("available", 0))
-            print(f"Available slots after reservation: {available_after_reservation}")
+        assert avail_after_resp.status_code == 200
 
-        # Cancel the reservation
-        cancel_resp = user_client.delete(f"{BASE_URL}/api/reservations/{reservation_id}")
-        if cancel_resp.status_code not in [200, 204]:
-            # Try admin cancel
-            cancel_resp = admin_client.put(f"{BASE_URL}/api/admin/reservations/{reservation_id}/cancel")
+        slots_after = avail_after_resp.json()
+        target_slot_after = next((s for s in slots_after if s["id"] == slot_id), None)
+        assert target_slot_after is not None, "Slot not found after cancellation"
 
-        assert cancel_resp.status_code in [200, 204], f"Cancel failed: {cancel_resp.status_code} {cancel_resp.text}"
-        print(f"Reservation {reservation_id} cancelled successfully")
+        after_booked = target_slot_after.get("booked_hours", 0)
+        after_available = target_slot_after.get("available_hours", 0)
+        print(f"After cancel: booked_hours={after_booked}, available_hours={after_available}")
 
-        # Check availability restored
-        avail_restored_resp = user_client.get(
-            f"{BASE_URL}/api/buildings/{building['id']}/availability",
-            params={"date": test_date}
+        # Verify slot was released: available_hours should increase or booked_hours should decrease
+        assert after_available > before_available or after_booked < before_booked, (
+            f"Slot not released after cancel: "
+            f"booked {before_booked}->{after_booked}, available {before_available}->{after_available}"
         )
-        if avail_restored_resp.status_code == 200:
-            avail_restored = avail_restored_resp.json()
-            available_restored = avail_restored.get("available_slots", avail_restored.get("available", 0))
-            print(f"Available slots after cancellation: {available_restored}")
-            assert available_restored >= available_count_before, (
-                f"Slots not restored: before={available_count_before}, after_cancel={available_restored}"
-            )
-            print(f"PASS BLOCKED-13: Slot released after cancellation: {available_count_before} -> {available_restored}")
-        else:
-            print(f"WARN: Cannot verify availability restoration: {avail_restored_resp.status_code}")
+        print(f"PASS BLOCKED-13: Slot released - available_hours: {before_available} -> {after_available}")
 
 
 class TestBlockedUserLogin:
