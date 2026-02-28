@@ -171,7 +171,7 @@ function AppRoutes() {
         </ProtectedRoute>
       } />
       
-      <Route path="/admin/config" element={
+      <Route path="/admin/parking-config" element={
         <ProtectedRoute allowedRoles={['admin']}>
           <AdminLayout>
             <ParkingConfig />
