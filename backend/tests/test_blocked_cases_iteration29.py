@@ -270,7 +270,8 @@ class TestBulkUpload:
 
     def test_bulk_upload_valid_csv(self, admin_token):
         """BLOCKED-12: Upload valid CSV creates users"""
-        csv_content = "email,first_name,last_name,company,role\nTEST_bulk_user1@test-parking.com,TEST,BulkUser1,TestCo,user\nTEST_bulk_user2@test-parking.com,TEST,BulkUser2,TestCo,user\n"
+        # NOTE: bulk upload lowercases emails - use lowercase test emails
+        csv_content = "email,first_name,last_name,company,role\ntest_blocked12_user1@test-parking.com,TEST,BulkUser1,TestCo,user\ntest_blocked12_user2@test-parking.com,TEST,BulkUser2,TestCo,user\n"
 
         files = {"file": ("test_users.csv", csv_content.encode(), "text/csv")}
         data = {"default_password": "Changeme1"}
