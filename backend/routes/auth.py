@@ -26,6 +26,9 @@ async def login(request: Request, credentials: UserLogin):
     if not user or not verify_password(credentials.password, user["password"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
+    if user.get("is_blocked", False):
+        raise HTTPException(status_code=403, detail="Your account has been blocked. Please contact your administrator.")
+
     fingerprint = generate_device_fingerprint(request)
     session_id = str(uuid.uuid4())
     await db.sessions.insert_one({
