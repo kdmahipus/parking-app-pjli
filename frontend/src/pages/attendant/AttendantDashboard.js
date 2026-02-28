@@ -9,11 +9,12 @@ import { Calendar } from '../../components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
+import { Input } from '../../components/ui/input';
 import { toast } from 'sonner';
 import { 
   LogOut, Calendar as CalendarIcon, Car, Building2, 
   Clock, User, CheckCircle2, MapPin, ChevronLeft, ChevronRight,
-  AlertOctagon, XCircle, Filter
+  AlertOctagon, XCircle, Filter, QrCode
 } from 'lucide-react';
 import { format, addDays, subDays, isAfter, startOfDay } from 'date-fns';
 import { cn } from '../../lib/utils';
