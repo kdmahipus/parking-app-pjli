@@ -251,6 +251,35 @@
 
 ### 1.16 Event Blocking
 
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-EVT-01 | Create event block | Admin auth, `event_name, reason, building_id, floor_id, slot_ids: [slot1, slot2], date, start_time, end_time` | 200 OK, event_block created with reservation_ids for each slot; reservations have `booking_type: event_block` | P0 |
+| TC-EVT-02 | List event blocks | Admin auth | Array of event blocks with enriched slot/building/floor info | P1 |
+| TC-EVT-03 | Delete event block | Valid event_block_id | 200 OK; event block removed; all associated reservations deleted; slots freed | P0 |
+| TC-EVT-04 | Create event block for already-booked slot | Slot with active reservation | 400 "Slot X is already reserved for the selected date/time" | P1 |
+| TC-EVT-05 | Non-admin creates event block | User role auth | 403 Forbidden | P0 |
+
+### 1.17 User Management Filters & Search
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-USR-FLT-01 | Filter by Role | Select "user" from Role dropdown | Only users with role=user displayed; admins and attendants hidden | P1 |
+| TC-USR-FLT-02 | Filter by Company | Select a company from Company dropdown | Only users belonging to selected company displayed | P1 |
+| TC-USR-FLT-03 | Filter by Zone | Select a zone from Zone dropdown | Only users in the selected zone displayed | P1 |
+| TC-USR-FLT-04 | Filter by Main Building | Select a building from Main Building dropdown | Only users with matching main_building displayed | P1 |
+| TC-USR-FLT-05 | Multiple filters simultaneously | Role=user + Company=Cebuana | Results satisfy all selected filter criteria | P1 |
+| TC-USR-FLT-06 | Search by full name | Enter "Juan Dela Cruz" | Returns all users whose combined first + last name contains the search term | P0 |
+| TC-USR-FLT-07 | Search by partial name | Enter "Juan" | Returns all users with "Juan" in first name, last name, or full name | P1 |
+
+### 1.18 Admin Dashboard Counts
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TC-DASH-01 | Total users count accuracy | Compare dashboard stat vs `GET /api/users` count | Dashboard total_users equals actual count in users collection | P1 |
+| TC-DASH-02 | Total buildings count accuracy | Compare dashboard stat vs `GET /api/buildings` count | Dashboard buildings_count equals actual count in buildings collection | P1 |
+| TC-DASH-03 | Dashboard loads without auth error | Login as admin, navigate to `/admin` | Dashboard page loads; all stat cards visible; no "Invalid credentials" shown | P0 |
+| TC-DASH-04 | No unknown buildings in chart | `GET /api/reports/stats` building_breakdown | No entries with `building_name == "Unknown"` in the breakdown array | P1 |
+
 ---
 
 ## 4. Performance Test Cases
