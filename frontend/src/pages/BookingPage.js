@@ -197,6 +197,7 @@ const BookingPage = () => {
           available_hours: minAvailableHours,
           booked_hours: maxBookedHours,
           timeline: mergedTimeline,
+          dateAvailability,
         };
       });
 
