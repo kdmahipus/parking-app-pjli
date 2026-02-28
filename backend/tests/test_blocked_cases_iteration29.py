@@ -304,7 +304,8 @@ class TestBulkUpload:
         users_resp = admin_client.get(f"{BASE_URL}/api/users")
         assert users_resp.status_code == 200
         users = users_resp.json()
-        test_users = [u for u in users if u["email"].startswith("TEST_bulk_")]
+        # NOTE: bulk upload lowercases emails - match with lowercase prefix
+        test_users = [u for u in users if u["email"].startswith("test_blocked12_")]
         for u in test_users:
             admin_client.delete(f"{BASE_URL}/api/users/{u['id']}")
         print(f"Cleanup: deleted {len(test_users)} bulk test users")
