@@ -61,6 +61,15 @@ Build a comprehensive corporate Parking Reservation System for Cebuana Lhuillier
 - **Security Fix (CWE-312)**: all password inputs refactored to uncontrolled `useRef` components — passwords no longer stored in DOM/React state
 - **Documentation Suite**: all 9 markdown files + 14 DOCX + 14 PDF output files regenerated
 
+### Phase 4 — Bug Fix Release (completed Feb 28, 2026)
+- **DEF-011 CRITICAL**: Blocked users could log in — fixed by checking `is_blocked` in login endpoint
+- **DEF-012 HIGH**: Same password accepted in change-password — fixed with same-password prevention check
+- **DEF-013**: Parking Config URL corrected from `/admin/config` → `/admin/parking-config`
+- **DEF-014**: Login empty-field validation now shows correct field-specific error messages
+- **DEF-015**: User Management full-name search now works (first + last name combined)
+- **DEF-016**: "Unknown" buildings filtered from admin reports/charts
+- **DEF-017**: Attendant dashboard now has QR scan button with token-entry dialog
+
 ---
 
 ## 5. Documentation Suite (`/app/docs/`)
