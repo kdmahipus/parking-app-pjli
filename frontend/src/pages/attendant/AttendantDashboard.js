@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { reservationsAPI } from '../../services/api';
@@ -32,7 +32,13 @@ const AttendantDashboard = () => {
   const [selectedReservation, setSelectedReservation] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [qrScanOpen, setQrScanOpen] = useState(false);
+  const [scanPhase, setScanPhase] = useState('scanning'); // scanning | processing | success | error
+  const [scanMode, setScanMode] = useState('camera'); // camera | manual
+  const [scanResult, setScanResult] = useState(null);
+  const [scanError, setScanError] = useState('');
   const [qrToken, setQrToken] = useState('');
+  const scannerRef = useRef(null);
+  const SCANNER_DIV_ID = 'qr-scanner-video';
 
   useEffect(() => {
     reservationsAPI.getAttendantBuildings()
@@ -60,14 +66,87 @@ const AttendantDashboard = () => {
   const goToPreviousDay = () => setSelectedDate(subDays(selectedDate, 1));
   const goToNextDay = () => setSelectedDate(addDays(selectedDate, 1));
 
-  const handleQrScan = (e) => {
+  // ── QR Scanner ──────────────────────────────────────────────────────────
+  const stopScanner = async () => {
+    if (scannerRef.current) {
+      try {
+        if (scannerRef.current.isScanning) await scannerRef.current.stop();
+        scannerRef.current.clear();
+      } catch {}
+      scannerRef.current = null;
+    }
+  };
+
+  const startScanner = async () => {
+    try {
+      const { Html5Qrcode } = await import('html5-qrcode');
+      const el = document.getElementById(SCANNER_DIV_ID);
+      if (!el) return;
+      scannerRef.current = new Html5Qrcode(SCANNER_DIV_ID);
+      await scannerRef.current.start(
+        { facingMode: 'environment' },
+        { fps: 12, qrbox: { width: 220, height: 220 }, aspectRatio: 1 },
+        (decodedText) => handleQRDetected(decodedText),
+        () => {}
+      );
+    } catch (e) {
+      setScanError('Camera access denied or unavailable. Use manual entry.');
+      setScanMode('manual');
+    }
+  };
+
+  const handleQRDetected = async (decodedText) => {
+    await stopScanner();
+    setScanPhase('processing');
+    try {
+      // QR content: https://...app.../scan/{token}
+      const parts = decodedText.split('/scan/');
+      const token = parts.length > 1 ? parts[parts.length - 1].trim() : decodedText.trim();
+      const scanRes = await reservationsAPI.scanQR(token);
+      const reservation = scanRes.data;
+      if (reservation.status !== 'confirmed') {
+        await reservationsAPI.confirmReservation(reservation.reservation_id);
+      }
+      setScanResult({ ...reservation, alreadyConfirmed: reservation.status === 'confirmed' });
+      setScanPhase('success');
+      fetchReservations();
+    } catch (e) {
+      setScanError(e.response?.data?.detail || 'QR code not recognised. Please try again.');
+      setScanPhase('error');
+    }
+  };
+
+  const handleManualScan = async (e) => {
     e.preventDefault();
     const token = qrToken.trim();
     if (!token) { toast.error('Please enter a QR token'); return; }
-    setQrScanOpen(false);
-    setQrToken('');
-    navigate(`/scan/${token}`);
+    await handleQRDetected(token);
   };
+
+  const closeScanDialog = async () => {
+    await stopScanner();
+    setQrScanOpen(false);
+  };
+
+  const resetScanner = () => {
+    setScanPhase('scanning');
+    setScanMode('camera');
+    setScanResult(null);
+    setScanError('');
+    setQrToken('');
+  };
+
+  // Start/stop scanner based on dialog state
+  useEffect(() => {
+    if (qrScanOpen && scanPhase === 'scanning' && scanMode === 'camera') {
+      const t = setTimeout(startScanner, 350);
+      return () => clearTimeout(t);
+    }
+    if (!qrScanOpen) stopScanner();
+  }, [qrScanOpen, scanPhase, scanMode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const openScanDialog = () => { resetScanner(); setQrScanOpen(true); };
+  // ────────────────────────────────────────────────────────────────────────
 
   const handleConfirmReservation = async () => {
     if (!selectedReservation) return;
@@ -126,7 +205,7 @@ const AttendantDashboard = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" className="text-white hover:bg-white/20" onClick={() => setQrScanOpen(true)} data-testid="scan-qr-btn">
+            <Button variant="ghost" size="sm" className="text-white hover:bg-white/20" onClick={openScanDialog} data-testid="scan-qr-btn">
               <QrCode className="w-5 h-5 mr-1" />
               <span className="text-sm hidden sm:inline">Scan QR</span>
             </Button>
@@ -291,33 +370,153 @@ const AttendantDashboard = () => {
         </div>
       </main>
 
-      {/* QR Scan Dialog */}
-      <Dialog open={qrScanOpen} onOpenChange={setQrScanOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Scan QR Code</DialogTitle></DialogHeader>
-          <form onSubmit={handleQrScan} className="space-y-4 mt-2">
-            <div className="text-sm text-gray-500">
-              Ask the parker to show their QR code, then enter the token below to confirm their reservation.
+      {/* QR Scanner Dialog */}
+      <Dialog open={qrScanOpen} onOpenChange={(open) => { if (!open) closeScanDialog(); }}>
+        <DialogContent className="max-w-sm p-0 overflow-hidden rounded-xl">
+          <DialogHeader className="px-5 pt-5 pb-3">
+            <DialogTitle className="flex items-center gap-2 text-[#08263e]">
+              <QrCode className="w-5 h-5" /> Scan QR Code
+            </DialogTitle>
+          </DialogHeader>
+
+          {/* ── SCANNING PHASE ── */}
+          {scanPhase === 'scanning' && (
+            <div className="px-5 pb-5 space-y-3">
+              {scanMode === 'camera' ? (
+                <>
+                  <p className="text-sm text-gray-500 text-center">Point the camera at the parker's QR code</p>
+                  {/* Camera viewport */}
+                  <div className="relative w-full rounded-lg overflow-hidden bg-black" style={{ aspectRatio: '1/1' }}>
+                    <div id={SCANNER_DIV_ID} className="w-full h-full" />
+                    {/* Scanning animation overlay */}
+                    <div className="absolute inset-0 pointer-events-none">
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="relative w-[220px] h-[220px]">
+                          {/* Corner brackets */}
+                          <div className="absolute top-0 left-0 w-8 h-8 border-t-[3px] border-l-[3px] border-[#4ade80] rounded-tl" />
+                          <div className="absolute top-0 right-0 w-8 h-8 border-t-[3px] border-r-[3px] border-[#4ade80] rounded-tr" />
+                          <div className="absolute bottom-0 left-0 w-8 h-8 border-b-[3px] border-l-[3px] border-[#4ade80] rounded-bl" />
+                          <div className="absolute bottom-0 right-0 w-8 h-8 border-b-[3px] border-r-[3px] border-[#4ade80] rounded-br" />
+                          {/* Scan line */}
+                          <div className="absolute left-0 right-0 h-0.5 bg-[#4ade80] opacity-80 animate-[scan-line_2s_linear_infinite]" style={{ top: '50%' }} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-center text-xs text-gray-400">
+                    Camera not working?{' '}
+                    <button className="text-[#08263e] underline font-medium" onClick={() => setScanMode('manual')}>
+                      Enter token manually
+                    </button>
+                  </p>
+                </>
+              ) : (
+                /* Manual fallback */
+                <form onSubmit={handleManualScan} className="space-y-3">
+                  <p className="text-sm text-gray-500">Enter the QR token shown on the parker's reservation screen.</p>
+                  <Input
+                    placeholder="Paste QR token here"
+                    value={qrToken}
+                    onChange={e => setQrToken(e.target.value)}
+                    autoFocus
+                    data-testid="qr-token-input"
+                  />
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" className="flex-1" onClick={() => setScanMode('camera')}>
+                      Use Camera
+                    </Button>
+                    <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" data-testid="qr-scan-submit-btn">
+                      Look Up
+                    </Button>
+                  </div>
+                </form>
+              )}
             </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">QR Token</label>
-              <Input
-                placeholder="Enter QR token from the parker's screen"
-                value={qrToken}
-                onChange={e => setQrToken(e.target.value)}
-                autoFocus
-                data-testid="qr-token-input"
-              />
+          )}
+
+          {/* ── PROCESSING PHASE ── */}
+          {scanPhase === 'processing' && (
+            <div className="px-5 pb-8 flex flex-col items-center gap-4 pt-2">
+              <div className="w-14 h-14 rounded-full bg-blue-50 flex items-center justify-center animate-pulse">
+                <QrCode className="w-8 h-8 text-blue-500" />
+              </div>
+              <p className="text-sm font-medium text-gray-700">Looking up reservation…</p>
             </div>
-            <div className="flex gap-3">
-              <Button type="button" variant="outline" className="flex-1" onClick={() => { setQrScanOpen(false); setQrToken(''); }}>Cancel</Button>
-              <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" data-testid="qr-scan-submit-btn">
-                <QrCode className="w-4 h-4 mr-2" /> Look Up
+          )}
+
+          {/* ── SUCCESS PHASE ── */}
+          {scanPhase === 'success' && scanResult && (
+            <div className="px-5 pb-5 space-y-4">
+              <div className="flex flex-col items-center gap-2 pt-1">
+                <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center">
+                  <CheckCircle2 className="w-9 h-9 text-green-600" />
+                </div>
+                <h3 className="text-base font-bold text-gray-900">
+                  {scanResult.alreadyConfirmed ? 'Already Confirmed' : 'Reservation Confirmed!'}
+                </h3>
+                <p className="text-xs text-gray-400">
+                  {scanResult.alreadyConfirmed ? 'This reservation was already checked in.' : 'Parker has been successfully checked in.'}
+                </p>
+              </div>
+              <div className="bg-gray-50 border border-gray-100 rounded-lg p-3 space-y-2 text-sm" data-testid="scan-result-card">
+                <div className="flex items-center gap-2 text-gray-700">
+                  <User className="w-4 h-4 text-gray-400 shrink-0" />
+                  <span className="font-medium">{scanResult.user_name || scanResult.user_email || '—'}</span>
+                </div>
+                {scanResult.vehicle_plate && (
+                  <div className="flex items-center gap-2 text-gray-700">
+                    <Car className="w-4 h-4 text-gray-400 shrink-0" />
+                    <span>{scanResult.vehicle_plate}</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-2 text-gray-700">
+                  <MapPin className="w-4 h-4 text-gray-400 shrink-0" />
+                  <span>{[scanResult.building_name, scanResult.floor_label, scanResult.slot_label].filter(Boolean).join(' • ')}</span>
+                </div>
+                <div className="flex items-center gap-2 text-gray-700">
+                  <Clock className="w-4 h-4 text-gray-400 shrink-0" />
+                  <span>{scanResult.date} · {scanResult.start_time}–{scanResult.end_time}</span>
+                </div>
+              </div>
+              <Button className="w-full bg-[#08263e] hover:bg-[#051a2d] text-white" onClick={closeScanDialog} data-testid="scan-done-btn">
+                Done
               </Button>
             </div>
-          </form>
+          )}
+
+          {/* ── ERROR PHASE ── */}
+          {scanPhase === 'error' && (
+            <div className="px-5 pb-5 space-y-4 text-center">
+              <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mt-1">
+                <XCircle className="w-9 h-9 text-red-500" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">Scan Failed</h3>
+                <p className="text-xs text-gray-500 mt-1">{scanError}</p>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={() => { resetScanner(); }} data-testid="scan-retry-btn">
+                  Try Again
+                </Button>
+                <Button variant="outline" className="flex-1" onClick={() => { setScanPhase('scanning'); setScanMode('manual'); setScanError(''); }} data-testid="scan-manual-fallback-btn">
+                  Enter Manually
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
+
+      {/* Scan line animation */}
+      <style>{`
+        @keyframes scan-line {
+          0%   { top: 5%; }
+          50%  { top: 95%; }
+          100% { top: 5%; }
+        }
+        #${SCANNER_DIV_ID} video { width: 100% !important; height: 100% !important; object-fit: cover; }
+        #${SCANNER_DIV_ID} img { display: none !important; }
+      `}</style>
 
       {/* Confirm Dialog */}
       <Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>

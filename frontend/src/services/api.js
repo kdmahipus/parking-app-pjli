@@ -92,6 +92,7 @@ export const reservationsAPI = {
   adminCancel: (reservationId) => api.put(`/admin/reservations/${reservationId}/cancel`),
   reportNoShow: (reservationId) => api.post(`/attendant/reservations/${reservationId}/report-no-show`),
   scanQR: (qrToken) => api.get(`/scan/${qrToken}`),
+  confirmReservation: (reservationId) => api.put(`/reservations/${reservationId}/confirm`),
   getStats: () => api.get('/reservations/stats')
 };
 
