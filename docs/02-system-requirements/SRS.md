@@ -1,7 +1,7 @@
 # System Requirements Specification (SRS)
 **Project:** Cebuana Lhuillier Parking Reservation System  
-**Version:** 2.0  
-**Date:** February 24, 2026  
+**Version:** 2.1  
+**Date:** March 5, 2026  
 **Related:** [Business Requirements Document](../01-business-requirements/BRD.md)
 
 ---
@@ -30,7 +30,7 @@ This document maps each business requirement (user story) from the [BRD](../01-b
 
 | User Story | System Implementation |
 |------------|----------------------|
-| **US-VEH-01** Register vehicle | **API:** `POST /api/vehicles` — Creates vehicle with `plate_number`, `make`, `model`, `color`, `building_id`. Auto-links to authenticated user via `user_id`. **Validation:** Plate number is normalized to uppercase and checked for uniqueness across the entire `vehicles` collection. Duplicate plates are rejected with 400 error. **DB:** `vehicles` collection. |
+| **US-VEH-01** Register vehicle | **API:** `POST /api/vehicles` — Creates vehicle with `plate_number`, `make`, `model`, `color`, `building_id`. Auto-links to authenticated user via `user_id`. **Validation:** Plate number normalized to uppercase, checked for uniqueness across `vehicles` collection. **Length validation:** Minimum 2 characters, maximum 15 characters (Pydantic validators). Duplicate plates rejected with 400 error. **DB:** `vehicles` collection. |
 | **US-VEH-02** Manage multiple vehicles | **API:** `GET /api/vehicles` (list), `DELETE /api/vehicles/{id}` (remove). Filtered by authenticated user's ID. **UI:** `/vehicles` page with vehicle cards, add/delete functionality. |
 | **US-VEH-03** Dashboard vehicle display | **UI:** `UserDashboard.js` "My Vehicles" section shows first vehicle card with "Manage >" link. |
 

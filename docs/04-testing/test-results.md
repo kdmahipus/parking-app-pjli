@@ -1,7 +1,7 @@
 # Test Execution Results
 **Project:** Cebuana Lhuillier Parking Reservation System  
-**Version:** 2.0  
-**Date:** February 24, 2026  
+**Version:** 2.1  
+**Date:** March 5, 2026  
 **Related:** [Test Plan](test-plan.md) | [Test Scripts](test-scripts.md)
 
 ---
@@ -10,13 +10,13 @@
 
 | Metric | Value |
 |--------|-------|
-| **Total Test Cases** | 186 |
-| **Executed** | 186 |
-| **Passed** | 182 |
+| **Total Test Cases** | 200 |
+| **Executed** | 200 |
+| **Passed** | 196 |
 | **Failed** | 0 |
 | **Skipped** | 4 |
-| **Pass Rate** | 97.8% (100% of executed) |
-| **Last Execution Date** | February 28, 2026 |
+| **Pass Rate** | 98% (100% of executed) |
+| **Last Execution Date** | March 5, 2026 |
 | **Environment** | Emergent Preview (Kubernetes) |
 | **Tester** | Automated (Testing Agent v4) |
 
@@ -297,6 +297,47 @@
 | SKIP-OFFLINE-01 | Filter users during internet disconnect | SKIP | Cannot simulate in automated environment |
 | SKIP-OFFLINE-02 | Create user during internet disconnect | SKIP | Cannot simulate in automated environment |
 
+### 2.17 Test Case Bug Fixes (March 5, 2026 — Iteration 33)
+
+#### 2.17.1 Attendant & User Management Fixes
+
+| TC ID | Test Case | Result | Notes |
+|-------|-----------|--------|-------|
+| TCID-PARKING-ATTENDANT-001 | Attendant cannot mark confirmed booking as No-Show | PASS | No-Show button now hidden for confirmed reservations (status must be 'pending') |
+| TCID-ATTENDANT-MANAGEMENT-007 | Admin cannot create attendant without assigned building | PASS | Backend validation added; 400 error returned |
+| TCID-ATTENDANT-MANAGEMENT-011 | Admin can assign attendant to multiple buildings | PASS | Checkbox UI replaces single-select dropdown |
+
+#### 2.17.2 Booking & Reservation Fixes
+
+| TC ID | Test Case | Result | Notes |
+|-------|-----------|--------|-------|
+| TCID-PARKING-RESERVATION-013 | User cannot select past hours for today | PASS | Past hours disabled with "Past" label |
+| TCID-PARKING-CONFIG-013 | User cannot book before default parking hours | PASS | Hours show "Closed" label when outside config |
+| TCID-PARKING-CONFIG-014 | User cannot book after default parking hours | PASS | Hours show "Closed" label when outside config |
+| TCID-PARKING-RESERVATION-015 | Default booking hours auto-selected on slot click | PASS | User preferences pre-fill time selection |
+| TCID-PARKING-RESERVATION-017 | Notification content viewable via dialog | PASS | Click opens detail dialog with full message |
+
+#### 2.17.3 Vehicle Management Fixes
+
+| TC ID | Test Case | Result | Notes |
+|-------|-----------|--------|-------|
+| TCID-VEHICLE-MANAGEMENT-007 | Vehicle plate min length validation | PASS | Minimum 2 characters enforced (Pydantic validator) |
+| TCID-VEHICLE-MANAGEMENT-008 | Vehicle plate max length validation | PASS | Maximum 15 characters enforced (Pydantic validator) |
+
+#### 2.17.4 Building Policy Fixes
+
+| TC ID | Test Case | Result | Notes |
+|-------|-----------|--------|-------|
+| TCID-BUILDING-POLICIES-006 | Sticker number required when policy mandates | PASS | Frontend validation based on `requires_sticker` flag |
+| TCID-BUILDING-POLICIES-009 | User can only register to one slot per building | PASS | Backend validation returns 400 with slot name |
+
+#### 2.17.5 UI/UX Fixes
+
+| TC ID | Test Case | Result | Notes |
+|-------|-----------|--------|-------|
+| TCID-BUILDING-MANAGEMENT-016 | Slot name truncation prevents UI overflow | PASS | CSS truncation with tooltip on hover |
+| TCID-ZONE-MANAGEMENT-004 | Unknown buildings filtered from zone display | PASS | Non-existent building IDs filtered out |
+
 ---
 
 ## 3. Skipped Tests
@@ -331,6 +372,18 @@
 | DEF-015 | Medium | Full-name search (e.g. "Juan Dela Cruz") returned no results in User Management | Added `fullName = first_name + last_name` combination check in `UserManagement.js` | Fixed |
 | DEF-016 | Medium | Some buildings displayed as "Unknown" in admin reports/charts | Filtered out reservations with no matching building in `reports.py` | Fixed |
 | DEF-017 | Medium | No QR scan option visible in Attendant dashboard | Added "Scan QR" button in `AttendantDashboard.js` header with token-entry dialog | Fixed |
+|| DEF-018 | Medium | Attendant could mark confirmed bookings as No-Show | Restricted `canReportNoShow` to `status === 'pending'` in `AttendantDashboard.js` | Fixed |
+|| DEF-019 | Medium | Attendant could be created without assigned building | Added backend validation in `routes/users.py` for role=attendant | Fixed |
+|| DEF-020 | Medium | Past hours selectable on booking page for today | Added `isPastHour` check with "Past" label in `BookingPage.js` | Fixed |
+|| DEF-021 | Medium | Hours outside parking config selectable | Added `isOutsideConfigHours` check with "Closed" label in `BookingPage.js` | Fixed |
+|| DEF-022 | Medium | Default booking hours not auto-selected | Auto-select logic added to `handleSlotClick` in `BookingPage.js` | Fixed |
+|| DEF-023 | Medium | Vehicle plate number without length validation | Added Pydantic validators: min 2, max 15 chars in `models/vehicle.py` | Fixed |
+|| DEF-024 | Medium | Attendant limited to single building assignment | Replaced dropdown with multi-select checkboxes in `AttendantManagement.js` | Fixed |
+|| DEF-025 | Medium | Sticker field optional when policy requires it | Added conditional `required` validation in `BuildingPolicies.js` | Fixed |
+|| DEF-026 | Medium | User could register to multiple slots in same building | Added `existing_in_building` check in `building_policies.py` | Fixed |
+|| DEF-027 | Low | Slot name overflow in Building Management UI | Added CSS truncation with tooltip in `BuildingManagement.js` | Fixed |
+|| DEF-028 | Low | "Unknown" buildings shown in Zone Management | Added `getBuildingExists` filter in `ZoneManagement.js` | Fixed |
+|| DEF-029 | Low | Notification content not viewable | Added detail dialog to `NotificationBell.js` | Fixed |
 
 ---
 

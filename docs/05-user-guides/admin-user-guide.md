@@ -1,6 +1,6 @@
 # Admin User Guide
 **Cebuana Lhuillier Parking Reservation System**  
-**Version:** 2.0 | **Last Updated:** February 24, 2026
+**Version:** 2.1 | **Last Updated:** March 5, 2026
 
 ---
 
@@ -232,7 +232,15 @@ When waitlist is enabled for a building:
 Navigate to **Attendants** to view and manage parking attendant accounts. Attendants can be assigned to specific buildings to limit their view.
 
 ### 7.2 Assigning Buildings to Attendants
-When creating or editing an attendant user, set their **Assigned Buildings** to control which buildings they can see in their daily view.
+When creating or editing an attendant user:
+1. Click **Add Attendant** or the edit button on an existing attendant.
+2. Fill in the required fields (name, email, password).
+3. In the **Assigned Buildings** section, check one or more buildings from the list.
+4. At least one building **must** be selected — the Create/Save button is disabled otherwise.
+5. Selected buildings appear as badges below the checklist.
+6. Click **Create** or **Update** to save.
+
+> **Note:** Attendants can now be assigned to **multiple buildings** simultaneously. Use the checkbox list to select all buildings the attendant should have access to.
 
 ---
 

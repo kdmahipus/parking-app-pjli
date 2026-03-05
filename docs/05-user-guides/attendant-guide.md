@@ -1,6 +1,6 @@
 # Parking Attendant Guide
 **Cebuana Lhuillier Parking Reservation System**  
-**Version:** 2.0 | **Last Updated:** February 24, 2026
+**Version:** 2.1 | **Last Updated:** March 5, 2026
 
 ---
 
@@ -84,7 +84,8 @@ If a user does not arrive by their scheduled time:
 - If the building has **auto-release** enabled, the slot is released back to "available" after a configured number of minutes **from the time of the no-show report** (not from the reservation end time).
 
 ### 5.2 Important Rules
-- You can **only** report no-shows for reservations on **today or past dates**.
+- You can **only** report no-shows for reservations with **"Pending"** status.
+- The "No Show" button is **hidden** for confirmed reservations — once confirmed, a no-show cannot be reported.
 - The "No Show" and "Confirm" buttons are **hidden** for future dates — this prevents accidental no-show reports.
 - You **cannot** report a no-show for a reservation that is already cancelled or completed.
 

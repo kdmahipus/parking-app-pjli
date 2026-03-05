@@ -23,7 +23,7 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 
 | Req ID | Requirement | Backend Artifact | Frontend Artifact | DB Collection | Test Coverage | Status |
 |--------|------------|-----------------|-------------------|---------------|---------------|--------|
-| US-VEH-01 | Register vehicle | `routes/vehicles.py::create_vehicle` (with plate uniqueness check) | `VehiclesPage.js` | vehicles | TC-VEH-01 | Implemented |
+| US-VEH-01 | Register vehicle | `routes/vehicles.py::create_vehicle` (with plate uniqueness check, length validation 2-15 chars) | `VehiclesPage.js` | vehicles | TC-VEH-01, TC-VEH-07, TC-VEH-08 | Implemented |
 | US-VEH-02 | Manage multiple vehicles | `routes/vehicles.py::get_vehicles, delete_vehicle` | `VehiclesPage.js` | vehicles | TC-VEH-02 | Implemented |
 | US-VEH-03 | Dashboard vehicle display | — | `UserDashboard.js` | vehicles | TC-VEH-03 | Implemented |
 
@@ -207,6 +207,10 @@ This matrix maps every Business Requirement (BR) and User Story (US) from the [B
 | Permission Boundary | Privacy | Camera, microphone, geolocation disabled via Permissions-Policy | Middleware |
 | Blocked Account Enforcement | Authentication | Login endpoint checks `is_blocked` flag before issuing session token. Blocked users receive 403 regardless of credential validity | Backend |
 | DOM Password Exposure Prevention (CWE-312) | Data Protection | All password inputs use uncontrolled React components (`useRef`); password values are never stored in component state or accessible in the DOM | Frontend |
+| Attendant Building Validation | Data Integrity | Attendants must have at least one assigned building; backend validation prevents creation without building | Backend |
+| One Slot Per User Per Building | Data Integrity | Users can only be registered to one slot per building for policy-based buildings | Backend |
+| Hour Selection Restrictions | Business Logic | Past hours and hours outside parking config are disabled on booking page | Frontend |
+| Vehicle Plate Length Validation | Data Integrity | Plate numbers must be 2-15 characters (Pydantic validators) | Backend |
 
 ---
 

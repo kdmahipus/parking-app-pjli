@@ -1,7 +1,7 @@
 # Test Scripts
 **Project:** Cebuana Lhuillier Parking Reservation System  
-**Version:** 2.0  
-**Date:** February 24, 2026  
+**Version:** 2.1  
+**Date:** March 5, 2026  
 **Related:** [Test Plan](test-plan.md) | [Test Results](test-results.md)
 
 ---
@@ -40,6 +40,8 @@
 | TC-VEH-04 | Delete vehicle owned by another user | Vehicle ID of another user | 403 or 404 | P1 |
 | TC-VEH-05 | Create vehicle with duplicate plate | Plate already registered to another vehicle | 400 "Plate number X is already registered to another vehicle" | P0 |
 | TC-VEH-06 | Create vehicle with unique plate | New unique plate number | 200 OK, vehicle created | P0 |
+| TC-VEH-07 | Create vehicle with plate < 2 chars | `plate_number: "A"` | 422 "Plate number must be at least 2 characters" | P0 |
+| TC-VEH-08 | Create vehicle with plate > 15 chars | `plate_number: "ABCDEFGHIJKLMNOP"` | 422 "Plate number must not exceed 15 characters" | P0 |
 
 ### 1.3 Reservation Management
 
@@ -312,6 +314,42 @@
 | TC-SEC-10 | XSS in user input | Injection | Create user with `<script>` in name | Stored as plain text, not executed | P1 |
 | TC-SEC-11 | SQL/NoSQL injection in query | Injection | Pass `{"$gt":""}` in query params | Validated by Pydantic, no injection | P1 |
 | TC-SEC-12 | Blocked user login attempt | Access Control | Block user → Attempt login | Login rejected | P0 |
+
+---
+
+## 6. March 2026 Bug Fix Test Cases
+
+### 6.1 Attendant Management
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TCID-PARKING-ATTENDANT-001 | No-Show button hidden for confirmed bookings | Booking with `status: confirmed` | No-Show button not visible/clickable | P0 |
+| TCID-ATTENDANT-MANAGEMENT-007 | Cannot create attendant without building | `role: attendant, assigned_buildings: []` | 400 "Attendants must be assigned to at least one building" | P0 |
+| TCID-ATTENDANT-MANAGEMENT-011 | Attendant with multiple buildings | `assigned_buildings: [bldg1, bldg2]` | 200 OK, attendant created with both buildings | P1 |
+
+### 6.2 Booking Time Restrictions
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TCID-PARKING-RESERVATION-013 | Past hours disabled for today | Select today's date on booking page | Hours before current time show "Past" label and are unclickable | P0 |
+| TCID-PARKING-CONFIG-013 | Hours before config start disabled | Parking config `default_start_time: "08:00"` | Hours 00:00-07:00 show "Closed" label | P1 |
+| TCID-PARKING-CONFIG-014 | Hours after config end disabled | Parking config `default_end_time: "18:00"` | Hours 18:00-23:00 show "Closed" label | P1 |
+| TCID-PARKING-RESERVATION-015 | Default hours auto-selected | User with `default_start_time: "09:00", default_end_time: "17:00"` | When slot clicked, hours 09:00-16:00 pre-selected | P1 |
+
+### 6.3 Building Policies
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TCID-BUILDING-POLICIES-006 | Sticker required validation | Policy with `requires_sticker: true`, empty sticker field | Submit button disabled, warning shown | P0 |
+| TCID-BUILDING-POLICIES-009 | One slot per user per building | User already registered to slot A, try register to slot B | 400 "User is already registered to slot A in this building" | P0 |
+
+### 6.4 UI/UX Fixes
+
+| TC ID | Test Case | Input | Expected Result | Priority |
+|-------|-----------|-------|-----------------|----------|
+| TCID-BUILDING-MANAGEMENT-016 | Long slot name truncation | Slot label "VERY-LONG-SLOT-NAME-123456" | Text truncated with "..." and full name on hover tooltip | P2 |
+| TCID-ZONE-MANAGEMENT-004 | Unknown buildings hidden | Zone with deleted building_id | Building not shown in zone card; "No buildings assigned" if all deleted | P2 |
+| TCID-PARKING-RESERVATION-017 | Notification detail dialog | Click notification in bell dropdown | Detail dialog opens with full message and timestamp | P1 |
 
 ---
 

@@ -1,6 +1,6 @@
 # End User Guide
 **Cebuana Lhuillier Parking Reservation System**  
-**Version:** 2.0 | **Last Updated:** February 24, 2026
+**Version:** 2.1 | **Last Updated:** March 5, 2026
 
 ---
 
@@ -163,6 +163,12 @@ Click the bell to see recent notifications. You'll receive notifications for:
 - Reservation cancellations (including admin-initiated cancellations with the reason provided by the admin)
 - No-show warnings
 - Waitlist slot available alerts
+
+### 6.2 Viewing Full Notification Content
+Click on any notification in the dropdown to open a **detail dialog** showing:
+- Full notification title and message
+- Timestamp of when it was sent
+- Action buttons (e.g., "Book Now" for waitlist notifications)
 
 Click **"Mark all as read"** to clear the unread count.
 
