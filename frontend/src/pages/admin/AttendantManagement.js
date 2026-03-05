@@ -4,10 +4,10 @@ import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../../components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 import { Badge } from '../../components/ui/badge';
+import { Checkbox } from '../../components/ui/checkbox';
 import { toast } from 'sonner';
 import { Plus, UserCog, Trash2, Edit, Building2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
@@ -201,32 +201,58 @@ const AttendantManagement = () => {
               )}
               
               <div className="space-y-2">
-                <Label>Assigned Building *</Label>
-                <Select 
-                  value={formData.assigned_buildings[0] || ''} 
-                  onValueChange={(value) => setFormData({ ...formData, assigned_buildings: value ? [value] : [] })}
-                >
-                  <SelectTrigger data-testid="attendant-building-select">
-                    <SelectValue placeholder="Select building" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {buildings.map((building) => (
-                      <SelectItem key={building.id} value={building.id}>
+                <Label>Assigned Buildings *</Label>
+                <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2" data-testid="attendant-buildings-checklist">
+                  {buildings.map((building) => (
+                    <div key={building.id} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`building-${building.id}`}
+                        checked={formData.assigned_buildings.includes(building.id)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setFormData({ ...formData, assigned_buildings: [...formData.assigned_buildings, building.id] });
+                          } else {
+                            setFormData({ ...formData, assigned_buildings: formData.assigned_buildings.filter(id => id !== building.id) });
+                          }
+                        }}
+                        data-testid={`building-checkbox-${building.id}`}
+                      />
+                      <label
+                        htmlFor={`building-${building.id}`}
+                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                      >
                         {building.name}
-                      </SelectItem>
+                      </label>
+                    </div>
+                  ))}
+                </div>
+                {formData.assigned_buildings.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {formData.assigned_buildings.map(id => (
+                      <Badge key={id} variant="secondary" className="text-xs">
+                        {buildings.find(b => b.id === id)?.name}
+                      </Badge>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </div>
+                )}
               </div>
               
               <div className="flex gap-3 pt-4">
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={submitting} data-testid="save-attendant-btn">
+                <Button 
+                  type="submit" 
+                  className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" 
+                  disabled={submitting || (!editingAttendant && formData.assigned_buildings.length === 0)} 
+                  data-testid="save-attendant-btn"
+                >
                   {submitting ? 'Saving...' : editingAttendant ? 'Update' : 'Create'}
                 </Button>
               </div>
+              {!editingAttendant && formData.assigned_buildings.length === 0 && (
+                <p className="text-xs text-red-500 text-center">Please select an assigned building</p>
+              )}
             </form>
           </DialogContent>
         </Dialog>

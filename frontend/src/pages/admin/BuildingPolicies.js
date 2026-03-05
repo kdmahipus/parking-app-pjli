@@ -439,18 +439,22 @@ export default function BuildingPolicies() {
               })()}
             </div>
             <div>
-              <Label>Parking Sticker Number (optional)</Label>
+              <Label>Parking Sticker Number {currentPolicy?.requires_sticker ? '*' : '(optional)'}</Label>
               <Input
                 value={regForm.sticker_number}
                 onChange={e => setRegForm(p => ({ ...p, sticker_number: e.target.value }))}
                 placeholder="e.g., PSB-001"
                 data-testid="reg-sticker-input"
+                required={currentPolicy?.requires_sticker}
               />
+              {currentPolicy?.requires_sticker && !regForm.sticker_number && (
+                <p className="text-xs text-amber-600 mt-1">Sticker number is required for this building's policy</p>
+              )}
             </div>
             <Button
               className="w-full"
               onClick={handleCreateRegistration}
-              disabled={!regForm.slot_id || !regForm.user_id || !regForm.vehicle_plate}
+              disabled={!regForm.slot_id || !regForm.user_id || !regForm.vehicle_plate || (currentPolicy?.requires_sticker && !regForm.sticker_number)}
               data-testid="submit-registration-btn"
             >
               Register

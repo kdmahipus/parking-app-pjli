@@ -46,6 +46,10 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(requir
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
 
+    # BUG FIX TCID-ATTENDANT-MANAGEMENT-007: Validate assigned_buildings for attendants
+    if user_data.role == "attendant" and not user_data.assigned_buildings:
+        raise HTTPException(status_code=400, detail="Attendants must be assigned to at least one building")
+
     user_id = str(uuid.uuid4())
     user_doc = {
         "id": user_id,

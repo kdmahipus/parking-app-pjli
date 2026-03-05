@@ -15,7 +15,7 @@ import {
   ArrowLeft, Calendar as CalendarIcon, Car, Building2, 
   MapPin, Clock, Check, Home, Plus, User, AlertTriangle, Image, Shield, ListOrdered, Bell, X
 } from 'lucide-react';
-import { format, addDays } from 'date-fns';
+import { format, addDays, isToday, isBefore, startOfDay } from 'date-fns';
 import { cn } from '../lib/utils';
 import { HelpTip } from '../components/ui/help-tip';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '../components/ui/tooltip';
@@ -28,6 +28,13 @@ const formatHour = (h) => {
   if (h === 12) return '12 PM';
   if (h > 12) return `${h - 12} PM`;
   return `${h} AM`;
+};
+
+// Helper to parse time string "HH:MM" to hour number
+const parseTimeToHour = (timeStr) => {
+  if (!timeStr) return null;
+  const [h] = timeStr.split(':').map(Number);
+  return isNaN(h) ? null : h;
 };
 
 const BookingPage = () => {
@@ -245,6 +252,43 @@ const BookingPage = () => {
         setSelectedHours([]);
       } else {
         setSelectedSlot(slot.id);
+        // BUG FIX TCID-PARKING-RESERVATION-015: Auto-select default booking hours
+        const userStartHour = parseTimeToHour(freshUser?.default_start_time || user?.default_start_time);
+        const userEndHour = parseTimeToHour(freshUser?.default_end_time || user?.default_end_time);
+        
+        if (userStartHour !== null && userEndHour !== null && userEndHour > userStartHour) {
+          // Get hours that are actually available
+          const availableHours = [];
+          const now = new Date();
+          const currentHour = now.getHours();
+          const isAnyDateToday = selectedDates.some(d => isToday(d));
+          const configStartHour = parseTimeToHour(config?.default_start_time) ?? 0;
+          const configEndHour = parseTimeToHour(config?.default_end_time) ?? 24;
+          
+          for (let h = userStartHour; h < userEndHour; h++) {
+            // Check if hour is valid
+            const isPastHour = isAnyDateToday && h <= currentHour;
+            const isOutsideConfigHours = h < configStartHour || h >= configEndHour;
+            const block = slot.timeline?.find(t => t.hour === h);
+            const isBooked = block?.booked;
+            
+            if (!isPastHour && !isOutsideConfigHours && !isBooked) {
+              availableHours.push(h);
+            }
+          }
+          
+          // Only set if we have a contiguous block
+          if (availableHours.length > 0) {
+            // Check if the available hours are contiguous
+            const isContiguous = availableHours.every((h, i) => 
+              i === 0 || h === availableHours[i - 1] + 1
+            );
+            if (isContiguous) {
+              setSelectedHours(availableHours);
+              return;
+            }
+          }
+        }
         setSelectedHours([]);
       }
     }
@@ -747,21 +791,36 @@ const BookingPage = () => {
                     {selectedSlotData.timeline?.map((block) => {
                       const isBooked = block.booked;
                       const isSelected = selectedHours.includes(block.hour);
+                      
+                      // BUG FIX TCID-PARKING-RESERVATION-013: Disable past hours for today
+                      const now = new Date();
+                      const currentHour = now.getHours();
+                      const isAnyDateToday = selectedDates.some(d => isToday(d));
+                      const isPastHour = isAnyDateToday && block.hour <= currentHour;
+                      
+                      // BUG FIX TCID-PARKING-CONFIG-013/014: Respect parking config hours
+                      const configStartHour = parseTimeToHour(config?.default_start_time) ?? 0;
+                      const configEndHour = parseTimeToHour(config?.default_end_time) ?? 24;
+                      const isOutsideConfigHours = block.hour < configStartHour || block.hour >= configEndHour;
+                      
+                      const isDisabled = isBooked || isPastHour || isOutsideConfigHours;
+                      const disabledReason = isPastHour ? 'Past' : isOutsideConfigHours ? 'Closed' : isBooked ? 'Taken' : null;
+                      
                       return (
                         <button
                           key={block.hour}
-                          onClick={() => !isBooked && handleToggleHour(block.hour)}
-                          disabled={isBooked}
+                          onClick={() => !isDisabled && handleToggleHour(block.hour)}
+                          disabled={isDisabled}
                           className={cn(
                             "flex flex-col items-center justify-center rounded-lg py-2.5 px-1 transition-all text-xs font-medium border",
-                            isBooked && "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed",
-                            !isBooked && !isSelected && "bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-400 cursor-pointer",
+                            isDisabled && "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed",
+                            !isDisabled && !isSelected && "bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-400 cursor-pointer",
                             isSelected && "bg-[#08263e] border-[#08263e] text-white shadow-sm",
                           )}
                           data-testid={`hour-${block.hour}`}
                         >
                           <span className="text-[11px] leading-none">{formatHour(block.hour)}</span>
-                          {isBooked && <span className="text-[8px] mt-0.5 text-gray-400">Taken</span>}
+                          {disabledReason && <span className="text-[8px] mt-0.5 text-gray-400">{disabledReason}</span>}
                         </button>
                       );
                     })}

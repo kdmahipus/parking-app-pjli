@@ -2,8 +2,9 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { notificationsAPI } from '../services/api';
 import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { Button } from '../components/ui/button';
-import { Bell, Check, AlertOctagon, Info, CheckCircle2, Clock } from 'lucide-react';
+import { Bell, Check, AlertOctagon, Info, CheckCircle2, Clock, X } from 'lucide-react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 
 const NotificationBell = () => {
@@ -11,6 +12,7 @@ const NotificationBell = () => {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
+  const [selectedNotification, setSelectedNotification] = useState(null);
 
   const fetchUnread = useCallback(async () => {
     try {
@@ -43,10 +45,26 @@ const NotificationBell = () => {
     } catch {}
   };
 
-  const handleNotificationClick = (n) => {
+  const handleNotificationClick = async (n) => {
+    // Mark as read
+    if (!n.read) {
+      try {
+        await notificationsAPI.markRead(n.id);
+        setNotifications(prev => prev.map(notif => 
+          notif.id === n.id ? { ...notif, read: true } : notif
+        ));
+        setUnreadCount(prev => Math.max(0, prev - 1));
+      } catch {}
+    }
+    
+    // Show full content in dialog
+    setSelectedNotification(n);
+    setOpen(false);
+  };
+
+  const handleNotificationAction = (n) => {
     if (n.type === 'waitlist_available') {
-      notificationsAPI.markRead(n.id);
-      setOpen(false);
+      setSelectedNotification(null);
       navigate('/book');
     }
   };
@@ -61,6 +79,7 @@ const NotificationBell = () => {
   };
 
   return (
+  <>
     <Popover open={open} onOpenChange={handleOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" className="relative text-white hover:bg-white/20 w-10 h-10 p-0" data-testid="notification-bell">
@@ -115,6 +134,37 @@ const NotificationBell = () => {
         </div>
       </PopoverContent>
     </Popover>
+
+    {/* Notification Detail Dialog */}
+    <Dialog open={!!selectedNotification} onOpenChange={(open) => !open && setSelectedNotification(null)}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            {selectedNotification && getIcon(selectedNotification.type)}
+            {selectedNotification?.title}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4" data-testid="notification-detail-dialog">
+          <p className="text-sm text-gray-700 whitespace-pre-wrap">{selectedNotification?.message}</p>
+          <p className="text-xs text-gray-400">
+            {selectedNotification?.created_at && (() => { 
+              try { return formatDistanceToNow(parseISO(selectedNotification.created_at), { addSuffix: true }); } 
+              catch { return ''; } 
+            })()}
+          </p>
+          {selectedNotification?.type === 'waitlist_available' && (
+            <Button 
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white" 
+              onClick={() => handleNotificationAction(selectedNotification)}
+              data-testid="notification-action-btn"
+            >
+              Book Now
+            </Button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  </>
   );
 };
 

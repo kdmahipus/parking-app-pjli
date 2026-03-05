@@ -314,7 +314,8 @@ const AttendantDashboard = () => {
                 const StatusIcon = statusConfig.icon;
                 const isFutureDate = isAfter(startOfDay(selectedDate), startOfDay(new Date()));
                 const canConfirm = reservation.status === 'pending' && !isFutureDate;
-                const canReportNoShow = ['pending', 'confirmed'].includes(reservation.status) && !reservation.no_show_reported && !isFutureDate;
+                // BUG FIX TCID-PARKING-ATTENDANT-001: Don't allow no-show for confirmed reservations
+                const canReportNoShow = reservation.status === 'pending' && !reservation.no_show_reported && !isFutureDate;
                 
                 return (
                   <Card key={reservation.id} className={cn("overflow-hidden transition-all", canConfirm && "ring-2 ring-yellow-300")} data-testid={`reservation-${reservation.id}`}>

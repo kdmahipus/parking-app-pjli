@@ -151,7 +151,8 @@ const ZoneManagement = () => {
     }
   };
 
-  const getBuildingName = (buildingId) => buildings.find(b => b.id === buildingId)?.name || 'Unknown';
+  const getBuildingName = (buildingId) => buildings.find(b => b.id === buildingId)?.name || null;
+  const getBuildingExists = (buildingId) => buildings.some(b => b.id === buildingId);
   const getUserName = (userId) => {
     const u = users.find(u => u.id === userId);
     return u ? `${u.first_name} ${u.last_name}` : 'Unknown';
@@ -284,12 +285,15 @@ const ZoneManagement = () => {
                 <div>
                   <p className="text-xs font-medium text-gray-500 mb-1.5">Buildings</p>
                   <div className="flex flex-wrap gap-1">
-                    {(zone.building_ids || []).map(bid => (
+                    {(zone.building_ids || []).filter(bid => getBuildingExists(bid)).map(bid => (
                       <Badge key={bid} variant="outline" className="text-xs">
                         <Building2 className="w-3 h-3 mr-1 text-[#08263e]" />
                         {getBuildingName(bid)}
                       </Badge>
                     ))}
+                    {(zone.building_ids || []).filter(bid => getBuildingExists(bid)).length === 0 && (
+                      <p className="text-xs text-gray-400 italic">No buildings assigned</p>
+                    )}
                   </div>
                 </div>
                 {/* Users */}

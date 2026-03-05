@@ -162,6 +162,15 @@ async def create_slot_registration(reg: SlotRegistrationCreate, current_user: di
     if existing:
         raise HTTPException(status_code=400, detail="User is already registered to this slot")
 
+    # BUG FIX TCID-BUILDING-POLICIES-009: User can only be registered to one slot per building
+    existing_in_building = await db.slot_registrations.find_one({
+        "building_id": slot["building_id"], "user_id": reg.user_id, "status": "active"
+    })
+    if existing_in_building:
+        existing_slot = await db.parking_slots.find_one({"id": existing_in_building["slot_id"]}, {"_id": 0, "label": 1})
+        slot_label = existing_slot.get("label", existing_in_building["slot_id"]) if existing_slot else existing_in_building["slot_id"]
+        raise HTTPException(status_code=400, detail=f"User is already registered to slot {slot_label} in this building. A user can only be assigned to one slot per building.")
+
     now = datetime.now(timezone.utc).isoformat()
     doc = {
         "id": str(uuid.uuid4()),
