@@ -1,6 +1,6 @@
 # PRD — Cebuana Lhuillier Parking Reservation System
-**Version:** 2.1  
-**Last Updated:** February 25, 2026
+**Version:** 2.2  
+**Last Updated:** March 5, 2026
 
 ---
 
@@ -69,6 +69,21 @@ Build a comprehensive corporate Parking Reservation System for Cebuana Lhuillier
 - **DEF-015**: User Management full-name search now works (first + last name combined)
 - **DEF-016**: "Unknown" buildings filtered from admin reports/charts
 - **DEF-017**: Attendant dashboard now has QR scan button with token-entry dialog
+
+### Phase 5 — Bug Fix Release (completed Mar 5, 2026)
+Fixed 14 test cases from user's test suite:
+- **TCID-PARKING-ATTENDANT-001**: No-Show button now hidden for confirmed reservations (only shows for pending)
+- **TCID-ATTENDANT-MANAGEMENT-007**: Backend validates attendants must have at least one assigned building
+- **TCID-ATTENDANT-MANAGEMENT-011**: Attendants can now be assigned to multiple buildings via checkbox UI
+- **TCID-PARKING-RESERVATION-013**: Past hours disabled for today's date (shows "Past" label)
+- **TCID-PARKING-CONFIG-013/014**: Hours outside parking config times are disabled (shows "Closed" label)
+- **TCID-PARKING-RESERVATION-015**: Default booking hours auto-selected when user selects a slot
+- **TCID-VEHICLE-MANAGEMENT-007/008**: Vehicle plate validation: min 2 chars, max 15 chars
+- **TCID-BUILDING-POLICIES-006**: Sticker number required when policy has requires_sticker=true
+- **TCID-BUILDING-POLICIES-009**: User can only be registered to one slot per building
+- **TCID-BUILDING-MANAGEMENT-016**: Slot name truncated with tooltip to prevent UI overflow
+- **TCID-ZONE-MANAGEMENT-004**: "Unknown" buildings filtered from zone display
+- **TCID-PARKING-RESERVATION-017**: Notification detail dialog opens on click for full content view
 
 ---
 
