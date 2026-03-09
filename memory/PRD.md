@@ -101,7 +101,7 @@ Fixed 14 test cases from user's test suite:
 | attendant-guide.md | Updated — Section 5.2 updated to clarify No-Show only for pending status | Mar 5, 2026 |
 | admin-user-guide.md | Updated — Section 7.2 updated with multi-building checkbox instructions | Mar 5, 2026 |
 | end-user-guide.md | Updated — Section 6.2 added for notification detail dialog | Mar 5, 2026 |
-| output/ (DOCX + PDF) | Pending regeneration | — |
+| output/ (DOCX + PDF) | 14 DOCX + 14 PDF regenerated | Mar 5, 2026 |
 
 ---
 
