@@ -85,6 +85,27 @@ Fixed 14 test cases from user's test suite:
 - **TCID-ZONE-MANAGEMENT-004**: "Unknown" buildings filtered from zone display
 - **TCID-PARKING-RESERVATION-017**: Notification detail dialog opens on click for full content view
 
+### Phase 6 — UI/UX Enhancements (completed Mar 17, 2026)
+
+**Part 1 - Field Character Limits:**
+| Field | Limit | Backend | Frontend |
+|-------|-------|---------|----------|
+| First Name, Last Name, Company | 1-30 | Pydantic Field | maxLength + slice |
+| Building Name | 1-30 | Pydantic Field | maxLength + slice |
+| Address Line 1, Address Line 2 | 1-30 | Pydantic Field | maxLength + slice |
+| Floor Label | 1-16 | Pydantic Field | maxLength + slice |
+| Zone Name | 1-25 | Pydantic Field | maxLength + slice |
+| Plate Number | 1-16 | Pydantic validator | maxLength + slice |
+
+**Part 2 - UI/UX Features:**
+- **Building Management**: Split address into Address Line 1 & 2 (30 chars each)
+- **Building Management**: Added Edit Building function (PUT /buildings/{id})
+- **User Management**: Added "No Company / Unassigned" option in Company filter
+- **Reservation Management**: Added pagination (20 records per page)
+- **User Dashboard**: Added confirmation dialog before cancelling reservations
+- **Building Policies**: Shows "Changes are saved automatically" indicator
+- **Global CSS**: Added text wrapping styles for better UI handling
+
 ---
 
 ## 5. Documentation Suite (`/app/docs/`)
