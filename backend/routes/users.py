@@ -18,6 +18,31 @@ from services.reservations import batch_enrich_reservations
 router = APIRouter()
 
 
+def normalize_role(role_value: str) -> str:
+    """Normalize legacy role values to valid enum values.
+    
+    Production DB may have legacy values like 'user (employee)', 'admin (super)', etc.
+    This function maps them to valid UserRole enum values.
+    """
+    if not role_value:
+        return "user"
+    
+    role_lower = role_value.lower().strip()
+    
+    # Direct matches
+    if role_lower in ("admin", "user", "attendant"):
+        return role_lower
+    
+    # Legacy mappings
+    if "admin" in role_lower:
+        return "admin"
+    if "attendant" in role_lower:
+        return "attendant"
+    
+    # Default to user for any other legacy values like "user (employee)"
+    return "user"
+
+
 @router.get("/users", response_model=List[UserResponse])
 async def get_users(current_user: dict = Depends(require_admin)):
     users = await db.users.find({}, {"_id": 0, "password": 0}).to_list(1000)
@@ -27,7 +52,7 @@ async def get_users(current_user: dict = Depends(require_admin)):
         first_name=u["first_name"],
         last_name=u["last_name"],
         company=u.get("company"),
-        role=u.get("role", "user"),
+        role=normalize_role(u.get("role", "user")),
         assigned_buildings=u.get("assigned_buildings", []),
         main_building=u.get("main_building"),
         tags=u.get("tags", []),
@@ -124,7 +149,7 @@ async def update_user(user_id: str, user_data: UserBase, current_user: dict = De
         first_name=result["first_name"],
         last_name=result["last_name"],
         company=result.get("company"),
-        role=result.get("role", "user"),
+        role=normalize_role(result.get("role", "user")),
         assigned_buildings=result.get("assigned_buildings", []),
         main_building=result.get("main_building"),
         tags=result.get("tags", []),

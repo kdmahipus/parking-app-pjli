@@ -19,6 +19,20 @@ from models import (
 router = APIRouter()
 
 
+def normalize_role(role_value: str) -> str:
+    """Normalize legacy role values to valid enum values."""
+    if not role_value:
+        return "user"
+    role_lower = role_value.lower().strip()
+    if role_lower in ("admin", "user", "attendant"):
+        return role_lower
+    if "admin" in role_lower:
+        return "admin"
+    if "attendant" in role_lower:
+        return "attendant"
+    return "user"
+
+
 @router.post("/auth/login")
 @limiter.limit("5/minute")
 async def login(request: Request, credentials: UserLogin):
@@ -40,14 +54,15 @@ async def login(request: Request, credentials: UserLogin):
         "revoked": False,
     })
 
-    token = create_access_token({"sub": user["id"], "role": user["role"], "fp": fingerprint, "sid": session_id})
+    normalized_role = normalize_role(user.get("role", "user"))
+    token = create_access_token({"sub": user["id"], "role": normalized_role, "fp": fingerprint, "sid": session_id})
     user_response = UserResponse(
         id=user["id"],
         email=user["email"],
         first_name=user["first_name"],
         last_name=user["last_name"],
         company=user.get("company"),
-        role=user["role"],
+        role=normalized_role,
         assigned_buildings=user.get("assigned_buildings", []),
         main_building=user.get("main_building"),
         tags=user.get("tags", []),
@@ -57,7 +72,7 @@ async def login(request: Request, credentials: UserLogin):
         default_end_time=user.get("default_end_time"),
         parking_sticker_number=user.get("parking_sticker_number"),
         job_family=user.get("job_family"),
-        created_at=user["created_at"],
+        created_at=user.get("created_at", "2026-01-01T00:00:00+00:00"),
     )
 
     response = JSONResponse(content=TokenResponse(access_token=token, user=user_response).model_dump())
@@ -71,7 +86,7 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         id=current_user["id"],
         first_name=current_user["first_name"],
         last_name=current_user["last_name"],
-        role=current_user["role"],
+        role=normalize_role(current_user.get("role", "user")),
         assigned_buildings=current_user.get("assigned_buildings", []),
         main_building=current_user.get("main_building"),
         tags=current_user.get("tags", []),
