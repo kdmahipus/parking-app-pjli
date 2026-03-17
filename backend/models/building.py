@@ -1,10 +1,10 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 from .enums import SlotStatus
 
 
 class ParkingSlotCreate(BaseModel):
-    label: str
+    label: str = Field(..., min_length=1, max_length=16)
     floor_id: str
     status: SlotStatus = SlotStatus.AVAILABLE
 
@@ -21,7 +21,7 @@ class ParkingSlotResponse(BaseModel):
 
 
 class FloorCreate(BaseModel):
-    label: str
+    label: str = Field(..., min_length=1, max_length=16)
     building_id: str
     slot_count: int = 10
     slot_labels: Optional[List[str]] = None
@@ -37,24 +37,35 @@ class FloorResponse(BaseModel):
 
 
 class BuildingCreate(BaseModel):
-    name: str
-    address: str
+    name: str = Field(..., min_length=1, max_length=30)
+    address: Optional[str] = Field(None, max_length=80)
+    address_line_1: Optional[str] = Field(None, max_length=30)
+    address_line_2: Optional[str] = Field(None, max_length=30)
     total_floors: int = 1
     slots_per_floor: int = 10
     slot_prefix: Optional[str] = None
+
+
+class BuildingUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=30)
+    address: Optional[str] = Field(None, max_length=80)
+    address_line_1: Optional[str] = Field(None, max_length=30)
+    address_line_2: Optional[str] = Field(None, max_length=30)
 
 
 class BuildingResponse(BaseModel):
     id: str
     name: str
     address: str
+    address_line_1: Optional[str] = None
+    address_line_2: Optional[str] = None
     total_floors: int
     created_at: str
     floors: List[FloorResponse] = []
 
 
 class SlotUpdate(BaseModel):
-    label: str
+    label: str = Field(..., min_length=1, max_length=16)
 
 
 class BulkSlotsCreate(BaseModel):

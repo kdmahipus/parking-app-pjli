@@ -68,6 +68,7 @@ export const buildingsAPI = {
   getAll: () => api.get('/buildings'),
   create: (buildingData) => api.post('/buildings', buildingData),
   delete: (buildingId) => api.delete(`/buildings/${buildingId}`),
+  update: (buildingId, data) => api.put(`/buildings/${buildingId}`, data),
   addFloor: (buildingId, floorData) => api.post(`/buildings/${buildingId}/floors`, floorData),
   uploadFloorLayout: (floorId, file) => {
     const formData = new FormData();

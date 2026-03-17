@@ -66,7 +66,10 @@ const VehiclesPage = () => {
             <DialogContent>
               <DialogHeader><DialogTitle>Add New Vehicle</DialogTitle></DialogHeader>
               <form onSubmit={handleAddVehicle} className="space-y-4 mt-4">
-                <div className="space-y-2"><Label htmlFor="plate_number">Plate Number *</Label><Input id="plate_number" placeholder="ABC 1234" value={newVehicle.plate_number} onChange={(e) => setNewVehicle({ ...newVehicle, plate_number: e.target.value.toUpperCase() })} required className="font-mono uppercase" data-testid="vehicle-plate-input" /></div>
+                <div className="space-y-2">
+                  <Label htmlFor="plate_number">Plate Number * <span className="text-xs text-gray-400">(1-16 chars)</span></Label>
+                  <Input id="plate_number" placeholder="ABC 1234" value={newVehicle.plate_number} onChange={(e) => setNewVehicle({ ...newVehicle, plate_number: e.target.value.toUpperCase().slice(0, 16) })} required maxLength={16} className="font-mono uppercase" data-testid="vehicle-plate-input" />
+                </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2"><Label htmlFor="make">Make</Label><Input id="make" placeholder="Toyota" value={newVehicle.make} onChange={(e) => setNewVehicle({ ...newVehicle, make: e.target.value })} data-testid="vehicle-make-input" /></div>
                   <div className="space-y-2"><Label htmlFor="model">Model</Label><Input id="model" placeholder="Vios" value={newVehicle.model} onChange={(e) => setNewVehicle({ ...newVehicle, model: e.target.value })} data-testid="vehicle-model-input" /></div>

@@ -89,6 +89,10 @@ const UserDashboard = () => {
   };
 
   const handleCancelReservation = async (reservationId) => {
+    // Show confirmation dialog before cancelling
+    if (!window.confirm('Are you sure you want to cancel this booking reservation? This action cannot be undone.')) {
+      return;
+    }
     try {
       await reservationsAPI.cancel(reservationId);
       toast.success('Reservation cancelled');

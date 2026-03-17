@@ -1,9 +1,9 @@
-from pydantic import BaseModel, validator
+from pydantic import BaseModel, validator, Field
 from typing import Optional
 
 
 class VehicleCreate(BaseModel):
-    plate_number: str
+    plate_number: str = Field(..., min_length=1, max_length=16)
     make: Optional[str] = None
     model: Optional[str] = None
     color: Optional[str] = None
@@ -11,10 +11,10 @@ class VehicleCreate(BaseModel):
     @validator('plate_number')
     def validate_plate_number(cls, v):
         v = v.strip()
-        if len(v) < 2:
-            raise ValueError('Plate number must be at least 2 characters')
-        if len(v) > 15:
-            raise ValueError('Plate number must not exceed 15 characters')
+        if len(v) < 1:
+            raise ValueError('Plate number is required')
+        if len(v) > 16:
+            raise ValueError('Plate number must not exceed 16 characters')
         return v
 
     @validator('make', 'model', 'color', pre=True, always=True)

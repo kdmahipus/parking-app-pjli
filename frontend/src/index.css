@@ -253,3 +253,39 @@ input:focus, select:focus, textarea:focus {
   color: hsl(204 78% 14%) !important;
   border-radius: 0.25rem;
 }
+
+
+/* Global text wrapping for better UI */
+.break-words {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  word-break: break-word;
+}
+
+/* Ensure text wraps in table cells */
+td, th {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+/* Truncate long text with ellipsis */
+.truncate-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Multi-line truncate (2 lines) */
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Ensure cards have proper text handling */
+.card-content p,
+.card-content span,
+.card-content div {
+  overflow-wrap: break-word;
+}

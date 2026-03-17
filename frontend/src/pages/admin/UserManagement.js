@@ -210,7 +210,9 @@ const UserManagement = () => {
       fullName.includes(searchTerm.toLowerCase()) ||
       (user.company || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesRole = roleFilter === 'all' || user.role === roleFilter;
-    const matchesCompany = companyFilter === 'all' || user.company === companyFilter;
+    const matchesCompany = companyFilter === 'all' || 
+      (companyFilter === 'none' && !user.company) ||
+      user.company === companyFilter;
     const matchesZone = zoneFilter === 'all' ||
       (zoneFilter === 'none' && !getUserZone(user.id)) ||
       (getUserZone(user.id)?.id === zoneFilter);
@@ -328,8 +330,14 @@ const UserManagement = () => {
               <DialogHeader><DialogTitle>{editingUser ? 'Edit User' : 'Add New User'}</DialogTitle></DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4 mt-4">
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2"><Label>First Name *</Label><Input value={formData.first_name} onChange={(e) => setFormData({ ...formData, first_name: e.target.value })} required data-testid="user-firstname-input" /></div>
-                  <div className="space-y-2"><Label>Last Name *</Label><Input value={formData.last_name} onChange={(e) => setFormData({ ...formData, last_name: e.target.value })} required data-testid="user-lastname-input" /></div>
+                  <div className="space-y-2">
+                    <Label>First Name * <span className="text-xs text-gray-400">(max 30)</span></Label>
+                    <Input value={formData.first_name} onChange={(e) => setFormData({ ...formData, first_name: e.target.value.slice(0, 30) })} required maxLength={30} data-testid="user-firstname-input" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Last Name * <span className="text-xs text-gray-400">(max 30)</span></Label>
+                    <Input value={formData.last_name} onChange={(e) => setFormData({ ...formData, last_name: e.target.value.slice(0, 30) })} required maxLength={30} data-testid="user-lastname-input" />
+                  </div>
                 </div>
                 <div className="space-y-2"><Label>Email *</Label><Input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} required data-testid="user-email-input" /></div>
                 {!editingUser && (
@@ -338,7 +346,10 @@ const UserManagement = () => {
                     <Input type="text" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} required data-testid="user-password-input" />
                   </div>
                 )}
-                <div className="space-y-2"><Label>Company</Label><Input value={formData.company} onChange={(e) => setFormData({ ...formData, company: e.target.value })} data-testid="user-company-input" /></div>
+                <div className="space-y-2">
+                  <Label>Company <span className="text-xs text-gray-400">(max 30)</span></Label>
+                  <Input value={formData.company} onChange={(e) => setFormData({ ...formData, company: e.target.value.slice(0, 30) })} maxLength={30} data-testid="user-company-input" />
+                </div>
                 <div className="space-y-2">
                   <Label>Role *</Label>
                   <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
@@ -447,6 +458,7 @@ const UserManagement = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Companies</SelectItem>
+                  <SelectItem value="none">No Company / Unassigned</SelectItem>
                   {companies.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                 </SelectContent>
               </Select>

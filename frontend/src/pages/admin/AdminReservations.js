@@ -9,14 +9,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { toast } from 'sonner';
 import { 
   Calendar, Search, Filter, Building2, X, Clock, 
-  User, CheckCircle2, XCircle, AlertCircle, AlertOctagon
+  User, CheckCircle2, XCircle, AlertCircle, AlertOctagon, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { format } from 'date-fns';
+
+const PAGE_SIZE = 20;
 
 const AdminReservations = () => {
   const [reservations, setReservations] = useState([]);
   const [buildings, setBuildings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState({
     building_id: 'all',
     status: 'all',
@@ -25,7 +28,8 @@ const AdminReservations = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => { fetchData(); }, []);
-  useEffect(() => { fetchReservations(); }, [filters]);
+  useEffect(() => { fetchReservations(); setCurrentPage(1); }, [filters]);
+  useEffect(() => { setCurrentPage(1); }, [searchTerm]);
 
   const fetchData = async (retryCount = 0) => {
     try {
@@ -88,6 +92,13 @@ const AdminReservations = () => {
       (r.slot_label || '').toLowerCase().includes(term)
     );
   });
+
+  // Pagination
+  const totalPages = Math.ceil(filteredReservations.length / PAGE_SIZE);
+  const paginatedReservations = filteredReservations.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
 
   const stats = {
     total: reservations.length,
@@ -209,7 +220,7 @@ const AdminReservations = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredReservations.length === 0 ? (
+                {paginatedReservations.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-12 text-gray-500">
                       <Calendar className="w-12 h-12 mx-auto text-gray-300 mb-3" />
@@ -217,7 +228,7 @@ const AdminReservations = () => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredReservations.map((res) => {
+                  paginatedReservations.map((res) => {
                     const statusConfig = getStatusConfig(res.status);
                     const StatusIcon = statusConfig.icon;
                     const canCancel = res.status === 'pending' || res.status === 'confirmed';
@@ -278,6 +289,23 @@ const AdminReservations = () => {
               </TableBody>
             </Table>
           </div>
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-4 py-3 border-t">
+              <p className="text-sm text-gray-500">
+                Showing {((currentPage - 1) * PAGE_SIZE) + 1}-{Math.min(currentPage * PAGE_SIZE, filteredReservations.length)} of {filteredReservations.length}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} data-testid="pagination-prev">
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <span className="text-sm text-gray-700">Page {currentPage} of {totalPages}</span>
+                <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} data-testid="pagination-next">
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

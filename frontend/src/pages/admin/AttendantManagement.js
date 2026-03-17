@@ -157,20 +157,22 @@ const AttendantManagement = () => {
             <form onSubmit={handleSubmit} className="space-y-4 mt-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>First Name *</Label>
+                  <Label>First Name * <span className="text-xs text-gray-400">(max 30)</span></Label>
                   <Input
                     value={formData.first_name}
-                    onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, first_name: e.target.value.slice(0, 30) })}
                     required
+                    maxLength={30}
                     data-testid="attendant-firstname-input"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Last Name *</Label>
+                  <Label>Last Name * <span className="text-xs text-gray-400">(max 30)</span></Label>
                   <Input
                     value={formData.last_name}
-                    onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, last_name: e.target.value.slice(0, 30) })}
                     required
+                    maxLength={30}
                     data-testid="attendant-lastname-input"
                   />
                 </div>

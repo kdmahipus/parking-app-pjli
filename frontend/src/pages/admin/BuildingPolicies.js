@@ -8,7 +8,7 @@ import { Label } from '../../components/ui/label';
 import { Badge } from '../../components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { toast } from 'sonner';
-import { Shield, Building2, Users, Plus, Trash2, Car, Loader2, ToggleLeft, ToggleRight, ChevronDown, ChevronUp } from 'lucide-react';
+import { Shield, Building2, Users, Plus, Trash2, Car, Loader2, ToggleLeft, ToggleRight, ChevronDown, ChevronUp, CheckCircle2 } from 'lucide-react';
 
 export default function BuildingPolicies() {
   const [buildings, setBuildings] = useState([]);
@@ -266,6 +266,13 @@ export default function BuildingPolicies() {
                       );
                     })}
                   </div>
+                </div>
+                
+                {/* Save Button */}
+                <div className="pt-2 border-t">
+                  <p className="text-xs text-green-600 flex items-center gap-1 mb-2">
+                    <CheckCircle2 className="w-3 h-3" /> Changes are saved automatically
+                  </p>
                 </div>
               </CardContent>
             )}

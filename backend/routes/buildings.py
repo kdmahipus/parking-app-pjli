@@ -9,7 +9,7 @@ from database import db
 from config import ALLOWED_IMAGE_EXTENSIONS, UPLOAD_DIR
 from auth.security import get_current_user, require_admin
 from models import (
-    BuildingCreate, BuildingResponse, FloorCreate, FloorResponse,
+    BuildingCreate, BuildingResponse, BuildingUpdate, FloorCreate, FloorResponse,
     ParkingSlotResponse, SlotUpdate, BulkSlotsCreate,
     SlotStatus, ReservationStatus,
 )
@@ -50,7 +50,9 @@ async def get_buildings(current_user: dict = Depends(get_current_user)):
     return [BuildingResponse(
         id=b["id"],
         name=b["name"],
-        address=b["address"],
+        address=b.get("address", ""),
+        address_line_1=b.get("address_line_1"),
+        address_line_2=b.get("address_line_2"),
         total_floors=b.get("total_floors", 1),
         created_at=b["created_at"],
         floors=floors_by_building.get(b["id"], []),
@@ -60,10 +62,19 @@ async def get_buildings(current_user: dict = Depends(get_current_user)):
 @router.post("/buildings", response_model=BuildingResponse)
 async def create_building(building: BuildingCreate, current_user: dict = Depends(require_admin)):
     building_id = str(uuid.uuid4())
+    # Build address from line 1 and 2 if provided, else use address field
+    full_address = building.address or ""
+    if building.address_line_1:
+        full_address = building.address_line_1
+        if building.address_line_2:
+            full_address += ", " + building.address_line_2
+    
     building_doc = {
         "id": building_id,
         "name": building.name,
-        "address": building.address,
+        "address": full_address,
+        "address_line_1": building.address_line_1,
+        "address_line_2": building.address_line_2,
         "total_floors": building.total_floors,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -107,9 +118,64 @@ async def create_building(building: BuildingCreate, current_user: dict = Depends
     return BuildingResponse(
         id=building_id,
         name=building.name,
-        address=building.address,
+        address=full_address,
+        address_line_1=building.address_line_1,
+        address_line_2=building.address_line_2,
         total_floors=building.total_floors,
         created_at=building_doc["created_at"],
+        floors=floor_responses,
+    )
+
+
+@router.put("/buildings/{building_id}", response_model=BuildingResponse)
+async def update_building(building_id: str, data: BuildingUpdate, current_user: dict = Depends(require_admin)):
+    building = await db.buildings.find_one({"id": building_id})
+    if not building:
+        raise HTTPException(status_code=404, detail="Building not found")
+    
+    update_data = {}
+    if data.name is not None:
+        update_data["name"] = data.name
+    if data.address is not None:
+        update_data["address"] = data.address
+    if data.address_line_1 is not None:
+        update_data["address_line_1"] = data.address_line_1
+    if data.address_line_2 is not None:
+        update_data["address_line_2"] = data.address_line_2
+    
+    # Rebuild full address if line fields provided
+    if data.address_line_1 is not None or data.address_line_2 is not None:
+        line1 = data.address_line_1 if data.address_line_1 is not None else building.get("address_line_1", "")
+        line2 = data.address_line_2 if data.address_line_2 is not None else building.get("address_line_2", "")
+        full_address = line1
+        if line2:
+            full_address += ", " + line2
+        update_data["address"] = full_address
+    
+    if update_data:
+        await db.buildings.update_one({"id": building_id}, {"$set": update_data})
+    
+    updated = await db.buildings.find_one({"id": building_id}, {"_id": 0})
+    floors = await db.floors.find({"building_id": building_id}, {"_id": 0}).to_list(100)
+    floor_responses = []
+    for f in floors:
+        slots = await db.parking_slots.find({"floor_id": f["id"]}, {"_id": 0}).to_list(500)
+        floor_responses.append(FloorResponse(
+            id=f["id"],
+            label=f["label"],
+            building_id=f["building_id"],
+            layout_image_url=f.get("layout_image_url"),
+            slots=[ParkingSlotResponse(**s) for s in slots],
+        ))
+    
+    return BuildingResponse(
+        id=updated["id"],
+        name=updated["name"],
+        address=updated.get("address", ""),
+        address_line_1=updated.get("address_line_1"),
+        address_line_2=updated.get("address_line_2"),
+        total_floors=updated.get("total_floors", 1),
+        created_at=updated["created_at"],
         floors=floor_responses,
     )
 

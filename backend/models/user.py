@@ -5,9 +5,9 @@ from .enums import UserRole
 
 class UserBase(BaseModel):
     email: EmailStr
-    first_name: str
-    last_name: str
-    company: Optional[str] = None
+    first_name: str = Field(..., min_length=1, max_length=30)
+    last_name: str = Field(..., min_length=1, max_length=30)
+    company: Optional[str] = Field(None, max_length=30)
     role: UserRole = UserRole.USER
     assigned_buildings: List[str] = []
     main_building: Optional[str] = None
@@ -21,9 +21,9 @@ class UserBase(BaseModel):
 class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8)
-    first_name: str
-    last_name: str
-    company: Optional[str] = None
+    first_name: str = Field(..., min_length=1, max_length=30)
+    last_name: str = Field(..., min_length=1, max_length=30)
+    company: Optional[str] = Field(None, max_length=30)
     role: UserRole = UserRole.USER
     assigned_buildings: List[str] = []
     main_building: Optional[str] = None

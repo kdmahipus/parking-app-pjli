@@ -30,9 +30,12 @@ const BuildingManagement = () => {
   const [editSlotLabel, setEditSlotLabel] = useState('');
   const [uploadingLayout, setUploadingLayout] = useState(null);
 
-  const [newBuilding, setNewBuilding] = useState({ name: '', address: '', total_floors: 1, slots_per_floor: 10, slot_prefix: '' });
+  const [newBuilding, setNewBuilding] = useState({ name: '', address_line_1: '', address_line_2: '', total_floors: 1, slots_per_floor: 10, slot_prefix: '' });
   const [newFloor, setNewFloor] = useState({ label: '', slot_count: 10, slot_prefix: '', slot_labels_raw: '', mode: 'prefix' });
   const [bulkSlots, setBulkSlots] = useState({ slot_count: 5, slot_prefix: '', slot_labels_raw: '', mode: 'prefix' });
+  const [editBuildingDialogOpen, setEditBuildingDialogOpen] = useState(false);
+  const [editingBuilding, setEditingBuilding] = useState(null);
+  const slotLabelInputRef = useRef(null);
 
   useEffect(() => { fetchBuildings(); }, []);
 
@@ -57,12 +60,47 @@ const BuildingManagement = () => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await buildingsAPI.create({ name: newBuilding.name, address: newBuilding.address, total_floors: newBuilding.total_floors, slots_per_floor: newBuilding.slots_per_floor, slot_prefix: newBuilding.slot_prefix || null });
+      await buildingsAPI.create({ 
+        name: newBuilding.name, 
+        address_line_1: newBuilding.address_line_1, 
+        address_line_2: newBuilding.address_line_2, 
+        total_floors: newBuilding.total_floors, 
+        slots_per_floor: newBuilding.slots_per_floor, 
+        slot_prefix: newBuilding.slot_prefix || null 
+      });
       toast.success('Building created');
       setDialogOpen(false);
-      setNewBuilding({ name: '', address: '', total_floors: 1, slots_per_floor: 10, slot_prefix: '' });
+      setNewBuilding({ name: '', address_line_1: '', address_line_2: '', total_floors: 1, slots_per_floor: 10, slot_prefix: '' });
       fetchBuildings();
     } catch (error) { toast.error(error.response?.data?.detail || 'Failed to create building'); }
+    finally { setSubmitting(false); }
+  };
+
+  const handleEditBuilding = (building) => {
+    setEditingBuilding({
+      id: building.id,
+      name: building.name,
+      address_line_1: building.address_line_1 || '',
+      address_line_2: building.address_line_2 || '',
+    });
+    setEditBuildingDialogOpen(true);
+  };
+
+  const handleUpdateBuilding = async (e) => {
+    e.preventDefault();
+    if (!editingBuilding) return;
+    setSubmitting(true);
+    try {
+      await buildingsAPI.update(editingBuilding.id, {
+        name: editingBuilding.name,
+        address_line_1: editingBuilding.address_line_1,
+        address_line_2: editingBuilding.address_line_2,
+      });
+      toast.success('Building updated');
+      setEditBuildingDialogOpen(false);
+      setEditingBuilding(null);
+      fetchBuildings();
+    } catch (error) { toast.error(error.response?.data?.detail || 'Failed to update building'); }
     finally { setSubmitting(false); }
   };
 
@@ -220,8 +258,18 @@ const BuildingManagement = () => {
           <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Add New Building</DialogTitle></DialogHeader>
             <form onSubmit={handleCreateBuilding} className="space-y-4 mt-4">
-              <div className="space-y-2"><Label>Building Name *</Label><Input value={newBuilding.name} onChange={(e) => setNewBuilding({ ...newBuilding, name: e.target.value })} placeholder="e.g., Cebuana Tower A" required data-testid="building-name-input" /></div>
-              <div className="space-y-2"><Label>Address *</Label><Input value={newBuilding.address} onChange={(e) => setNewBuilding({ ...newBuilding, address: e.target.value })} placeholder="e.g., 123 Ayala Avenue" required data-testid="building-address-input" /></div>
+              <div className="space-y-2">
+                <Label>Building Name * <span className="text-xs text-gray-400">(max 30 chars)</span></Label>
+                <Input value={newBuilding.name} onChange={(e) => setNewBuilding({ ...newBuilding, name: e.target.value.slice(0, 30) })} placeholder="e.g., Cebuana Tower A" required maxLength={30} data-testid="building-name-input" />
+              </div>
+              <div className="space-y-2">
+                <Label>Address Line 1 * <span className="text-xs text-gray-400">(max 30 chars)</span></Label>
+                <Input value={newBuilding.address_line_1} onChange={(e) => setNewBuilding({ ...newBuilding, address_line_1: e.target.value.slice(0, 30) })} placeholder="e.g., 123 Ayala Avenue" required maxLength={30} data-testid="building-address-line1-input" />
+              </div>
+              <div className="space-y-2">
+                <Label>Address Line 2 <span className="text-xs text-gray-400">(max 30 chars)</span></Label>
+                <Input value={newBuilding.address_line_2} onChange={(e) => setNewBuilding({ ...newBuilding, address_line_2: e.target.value.slice(0, 30) })} placeholder="e.g., Makati City, Metro Manila" maxLength={30} data-testid="building-address-line2-input" />
+              </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2"><Label>Floors</Label><Input type="number" min="1" max="50" value={newBuilding.total_floors} onChange={(e) => setNewBuilding({ ...newBuilding, total_floors: parseInt(e.target.value) || 1 })} data-testid="building-floors-input" /></div>
                 <div className="space-y-2"><Label>Slots/Floor</Label><Input type="number" min="1" max="200" value={newBuilding.slots_per_floor} onChange={(e) => setNewBuilding({ ...newBuilding, slots_per_floor: parseInt(e.target.value) || 10 })} data-testid="building-slots-input" /></div>
@@ -273,7 +321,10 @@ const BuildingManagement = () => {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Add New Floor</DialogTitle></DialogHeader>
           <form onSubmit={handleAddFloor} className="space-y-4 mt-4">
-            <div className="space-y-2"><Label>Floor Label *</Label><Input value={newFloor.label} onChange={(e) => setNewFloor({ ...newFloor, label: e.target.value })} placeholder="e.g., Basement 2" required data-testid="floor-label-input" /></div>
+            <div className="space-y-2">
+              <Label>Floor Label * <span className="text-xs text-gray-400">(max 16 chars)</span></Label>
+              <Input value={newFloor.label} onChange={(e) => setNewFloor({ ...newFloor, label: e.target.value.slice(0, 16) })} placeholder="e.g., Basement 2" required maxLength={16} data-testid="floor-label-input" />
+            </div>
             <SlotNamingUI data={newFloor} setData={setNewFloor} />
             <div className="flex gap-3 pt-4">
               <Button type="button" variant="outline" className="flex-1" onClick={() => setAddFloorDialogOpen(false)}>Cancel</Button>
@@ -329,11 +380,14 @@ const BuildingManagement = () => {
                         <Building2 className="w-7 h-7" />
                       </div>
                       <div>
-                        <CardTitle className="text-xl">{building.name}</CardTitle>
-                        <p className="text-white/70 text-sm flex items-center gap-1 mt-1"><MapPin className="w-4 h-4" /> {building.address}</p>
+                        <CardTitle className="text-xl break-words">{building.name}</CardTitle>
+                        <p className="text-white/70 text-sm flex items-center gap-1 mt-1 break-words"><MapPin className="w-4 h-4 flex-shrink-0" /> {building.address || `${building.address_line_1 || ''}${building.address_line_2 ? ', ' + building.address_line_2 : ''}`}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
+                      <Button variant="ghost" size="sm" className="text-white/70 hover:text-white hover:bg-white/20"
+                        onClick={() => handleEditBuilding(building)}
+                        data-testid={`edit-building-btn-${building.id}`}><Pencil className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="sm" className="text-white/70 hover:text-white hover:bg-white/20"
                         onClick={() => { setSelectedBuildingId(building.id); setAddFloorDialogOpen(true); }}
                         data-testid={`add-floor-btn-${building.id}`}><Plus className="w-4 h-4 mr-1" /> Add Floor</Button>
@@ -485,6 +539,31 @@ const BuildingManagement = () => {
           })}
         </div>
       )}
+
+      {/* Edit Building Dialog */}
+      <Dialog open={editBuildingDialogOpen} onOpenChange={setEditBuildingDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle>Edit Building</DialogTitle></DialogHeader>
+          <form onSubmit={handleUpdateBuilding} className="space-y-4 mt-4">
+            <div className="space-y-2">
+              <Label>Building Name * <span className="text-xs text-gray-400">(max 30 chars)</span></Label>
+              <Input value={editingBuilding?.name || ''} onChange={(e) => setEditingBuilding({ ...editingBuilding, name: e.target.value.slice(0, 30) })} placeholder="e.g., Cebuana Tower A" required maxLength={30} data-testid="edit-building-name-input" />
+            </div>
+            <div className="space-y-2">
+              <Label>Address Line 1 * <span className="text-xs text-gray-400">(max 30 chars)</span></Label>
+              <Input value={editingBuilding?.address_line_1 || ''} onChange={(e) => setEditingBuilding({ ...editingBuilding, address_line_1: e.target.value.slice(0, 30) })} placeholder="e.g., 123 Ayala Avenue" required maxLength={30} data-testid="edit-building-address-line1-input" />
+            </div>
+            <div className="space-y-2">
+              <Label>Address Line 2 <span className="text-xs text-gray-400">(max 30 chars)</span></Label>
+              <Input value={editingBuilding?.address_line_2 || ''} onChange={(e) => setEditingBuilding({ ...editingBuilding, address_line_2: e.target.value.slice(0, 30) })} placeholder="e.g., Makati City, Metro Manila" maxLength={30} data-testid="edit-building-address-line2-input" />
+            </div>
+            <div className="flex gap-3 pt-4">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setEditBuildingDialogOpen(false)}>Cancel</Button>
+              <Button type="submit" className="flex-1 bg-[#08263e] hover:bg-[#051a2d] text-white" disabled={submitting} data-testid="update-building-btn">{submitting ? 'Updating...' : 'Update Building'}</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

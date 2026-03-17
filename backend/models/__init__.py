@@ -8,7 +8,7 @@ from .user import (
 from .vehicle import VehicleCreate, VehicleResponse
 from .building import (
     ParkingSlotCreate, ParkingSlotResponse, FloorCreate, FloorResponse,
-    BuildingCreate, BuildingResponse, SlotUpdate, BulkSlotsCreate,
+    BuildingCreate, BuildingResponse, BuildingUpdate, SlotUpdate, BulkSlotsCreate,
 )
 from .reservation import (
     ReservationCreate, ReservationResponse, CreateReservationResult,

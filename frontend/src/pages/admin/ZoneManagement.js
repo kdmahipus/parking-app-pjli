@@ -331,9 +331,9 @@ const ZoneManagement = () => {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 mt-2">
             <div className="space-y-2">
-              <Label>Zone Name *</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="e.g., Downtown Campus, North Zone" required data-testid="zone-name-input" />
+              <Label>Zone Name * <span className="text-xs text-gray-400">(max 25)</span></Label>
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value.slice(0, 25) })}
+                placeholder="e.g., Downtown Campus, North Zone" required maxLength={25} data-testid="zone-name-input" />
             </div>
 
             {/* Buildings Multi-Select */}
