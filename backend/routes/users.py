@@ -27,7 +27,7 @@ async def get_users(current_user: dict = Depends(require_admin)):
         first_name=u["first_name"],
         last_name=u["last_name"],
         company=u.get("company"),
-        role=u["role"],
+        role=u.get("role", "user"),
         assigned_buildings=u.get("assigned_buildings", []),
         main_building=u.get("main_building"),
         tags=u.get("tags", []),
@@ -35,7 +35,9 @@ async def get_users(current_user: dict = Depends(require_admin)):
         must_change_password=u.get("must_change_password", False),
         default_start_time=u.get("default_start_time"),
         default_end_time=u.get("default_end_time"),
-        created_at=u["created_at"],
+        parking_sticker_number=u.get("parking_sticker_number"),
+        job_family=u.get("job_family"),
+        created_at=u.get("created_at", "2026-01-01T00:00:00+00:00"),
         updated_at=u.get("updated_at"),
     ) for u in users]
 
@@ -122,7 +124,7 @@ async def update_user(user_id: str, user_data: UserBase, current_user: dict = De
         first_name=result["first_name"],
         last_name=result["last_name"],
         company=result.get("company"),
-        role=result["role"],
+        role=result.get("role", "user"),
         assigned_buildings=result.get("assigned_buildings", []),
         main_building=result.get("main_building"),
         tags=result.get("tags", []),
@@ -132,7 +134,8 @@ async def update_user(user_id: str, user_data: UserBase, current_user: dict = De
         default_end_time=result.get("default_end_time"),
         parking_sticker_number=result.get("parking_sticker_number"),
         job_family=result.get("job_family"),
-        created_at=result["created_at"],
+        created_at=result.get("created_at", "2026-01-01T00:00:00+00:00"),
+        updated_at=result.get("updated_at"),
     )
 
 
