@@ -106,6 +106,31 @@ Fixed 14 test cases from user's test suite:
 - **Building Policies**: Shows "Changes are saved automatically" indicator
 - **Global CSS**: Added text wrapping styles for better UI handling
 
+### Phase 7 — Security VAPT Remediation (completed Mar 19, 2026)
+
+Remediated 10 security findings from VAPT audit:
+
+| ID | Severity | Finding | Remediation |
+|----|----------|---------|-------------|
+| **V-01** | HIGH | Bulk upload allowed `role=admin` | Block admin role; force to 'user' |
+| **V-02** | HIGH | Users could access all buildings | Role-based filtering in GET /buildings |
+| **V-03** | HIGH | CORS wildcard (*) policy | Configurable via CORS_ORIGINS env var |
+| **V-04** | MEDIUM | Unminified JS exposed API | GENERATE_SOURCEMAP=false |
+| **V-06** | MEDIUM | Attendants saw all buildings | Filter to assigned_buildings only |
+| **V-07** | LOW | API version disclosed | Removed from /api/ root endpoint |
+| **V-08** | LOW | CSV injection payloads stored | sanitize_csv_field() adds quote prefix |
+| **V-09** | LOW | Login placeholder revealed domain | Changed to "Enter your email address" |
+| **V-10** | LOW | Outdated react-router (CVEs) | Upgraded to 7.13.1 |
+| **V-11** | LOW | Password in DOM console | Already using ref-based input |
+
+**Files Modified:**
+- `/app/backend/routes/users.py` - sanitize_csv_field(), bulk upload role restriction
+- `/app/backend/routes/buildings.py` - Role-based building filtering
+- `/app/backend/server.py` - CORS config, API version removed
+- `/app/frontend/src/pages/LoginPage.js` - Generic email placeholder
+- `/app/frontend/.env` - GENERATE_SOURCEMAP=false
+- `/app/frontend/package.json` - react-router-dom@7.13.1
+
 ---
 
 ## 5. Documentation Suite (`/app/docs/`)
