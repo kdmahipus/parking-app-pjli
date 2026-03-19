@@ -19,7 +19,39 @@ router = APIRouter()
 
 @router.get("/buildings", response_model=List[BuildingResponse])
 async def get_buildings(current_user: dict = Depends(get_current_user)):
-    buildings = await db.buildings.find({}, {"_id": 0}).to_list(100)
+    """Get buildings accessible to the current user.
+    
+    V-02/V-06 FIX: Filter buildings based on user role and assignments.
+    - Admins: See all buildings
+    - Attendants: Only see assigned buildings
+    - Users: Only see their main building and assigned buildings
+    """
+    user_role = current_user.get("role", "user")
+    
+    # Build query filter based on role
+    query = {}
+    if user_role == "admin":
+        # Admins see all buildings
+        pass
+    elif user_role == "attendant":
+        # Attendants only see their assigned buildings
+        assigned = current_user.get("assigned_buildings", [])
+        if assigned:
+            query["id"] = {"$in": assigned}
+        else:
+            return []  # No assigned buildings
+    else:
+        # Regular users see their main building + any assigned buildings
+        user_buildings = set()
+        if current_user.get("main_building"):
+            user_buildings.add(current_user["main_building"])
+        user_buildings.update(current_user.get("assigned_buildings", []))
+        if user_buildings:
+            query["id"] = {"$in": list(user_buildings)}
+        # If no specific buildings, return all (for booking availability)
+        # This is a business decision - users need to see available buildings to book
+    
+    buildings = await db.buildings.find(query, {"_id": 0}).to_list(100)
     if not buildings:
         return []
 

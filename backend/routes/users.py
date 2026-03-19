@@ -274,6 +274,22 @@ async def admin_cancel_reservation(reservation_id: str, current_user: dict = Dep
     return {"message": "Reservation cancelled by admin"}
 
 
+def sanitize_csv_field(value: str) -> str:
+    """Sanitize CSV field to prevent formula injection (V-08).
+    
+    Prepends a single quote to values starting with dangerous characters
+    that could be interpreted as formulas in spreadsheet applications.
+    """
+    if not value:
+        return value
+    value = str(value).strip()
+    # Characters that could trigger formula execution in Excel/Sheets
+    dangerous_prefixes = ('=', '+', '-', '@', '\t', '\r', '\n')
+    if value.startswith(dangerous_prefixes):
+        return "'" + value
+    return value
+
+
 @router.post("/users/bulk-upload")
 async def bulk_upload_users(
     file: UploadFile = File(...),
@@ -334,16 +350,24 @@ async def bulk_upload_users(
                         if not main_building_id:
                             errors.append(f"Row {idx}: Building '{row['main_building']}' not found")
 
+                # V-01 FIX: Only allow 'user' or 'attendant' roles via bulk upload
+                # Admin accounts must be created through dedicated admin workflow
+                requested_role = str(row.get('role', 'user')).strip().lower() if pd.notna(row.get('role')) else "user"
+                if requested_role not in ('user', 'attendant'):
+                    requested_role = 'user'  # Force to 'user' if admin or invalid role requested
+                    errors.append(f"Row {idx}: Role '{row.get('role')}' not allowed in bulk upload. Set to 'user'.")
+
                 user_id = str(uuid.uuid4())
                 user_doc = {
                     "id": user_id,
                     "email": email,
                     "password": hashed_pw,
-                    "first_name": str(row['first_name']).strip(),
-                    "last_name": str(row['last_name']).strip(),
-                    "company": str(row.get('company', '')).strip() if pd.notna(row.get('company')) else None,
-                    "role": str(row.get('role', 'user')).strip().lower() if pd.notna(row.get('role')) else "user",
-                    "job_family": str(row.get('job_family', '')).strip() if pd.notna(row.get('job_family')) else None,
+                    # V-08 FIX: Sanitize text fields to prevent CSV injection
+                    "first_name": sanitize_csv_field(str(row['first_name'])),
+                    "last_name": sanitize_csv_field(str(row['last_name'])),
+                    "company": sanitize_csv_field(str(row.get('company', ''))) if pd.notna(row.get('company')) else None,
+                    "role": requested_role,
+                    "job_family": sanitize_csv_field(str(row.get('job_family', ''))) if pd.notna(row.get('job_family')) else None,
                     "assigned_buildings": [],
                     "main_building": main_building_id,
                     "tags": [],

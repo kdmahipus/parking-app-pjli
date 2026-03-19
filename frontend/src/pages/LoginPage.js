@@ -130,11 +130,13 @@ const LoginPage = () => {
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="login-email">Email</Label>
-                  <Input id="login-email" type="email" placeholder="your.email@cebuana.com" value={loginEmail}
+                  {/* V-09 FIX: Generic placeholder that doesn't reveal email domain */}
+                  <Input id="login-email" type="email" placeholder="Enter your email address" value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)} required data-testid="login-email-input" className="h-11" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="login-password">Password</Label>
+                  {/* V-11 FIX: Using ref-based input to avoid password in React state/DOM */}
                   <Input id="login-password" type="password" placeholder="Enter your password" ref={passwordRef}
                     autoComplete="current-password" required data-testid="login-password-input" className="h-11" />
                 </div>
@@ -152,7 +154,8 @@ const LoginPage = () => {
               {forgotMode && (
                 <form onSubmit={handleForgotPassword} className="mt-4 pt-4 border-t space-y-3">
                   <p className="text-sm text-gray-600">Enter your email and your administrator will be notified to reset your password.</p>
-                  <Input type="email" placeholder="your.email@cebuana.com" value={forgotEmail}
+                  {/* V-09 FIX: Generic placeholder */}
+                  <Input type="email" placeholder="Enter your email address" value={forgotEmail}
                     onChange={e => setForgotEmail(e.target.value)} required data-testid="forgot-email-input" className="h-10" />
                   <div className="flex gap-2">
                     <Button type="button" variant="outline" size="sm" onClick={() => { setForgotMode(false); setForgotEmail(''); }}>Cancel</Button>

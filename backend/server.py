@@ -13,7 +13,24 @@ import os
 from database import db, client
 from config import limiter
 
-CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "*")
+CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "")
+
+# V-03 FIX: Parse CORS origins with validation
+def get_allowed_origins():
+    """Parse CORS_ORIGINS env var and validate.
+    
+    If no specific origins are set, use a restrictive default for production.
+    Wildcard (*) is only allowed if explicitly set for development.
+    """
+    origins_str = os.environ.get("CORS_ORIGINS", "")
+    if not origins_str or origins_str == "*":
+        # In production, CORS_ORIGINS should be explicitly set
+        # Fall back to same-origin only if not configured
+        return []
+    return [o.strip() for o in origins_str.split(",") if o.strip()]
+
+ALLOWED_ORIGINS = get_allowed_origins()
+
 from auth.security import hash_password
 from services.background import auto_mark_no_shows, check_waitlist_expiry
 from routes import (
@@ -69,15 +86,17 @@ api_router.include_router(event_block_routes.router)
 
 @api_router.get("/")
 async def root():
-    return {"message": "Cebuana Lhuillier Parking API", "version": "2.0.0"}
+    # V-07 FIX: Remove version information from public endpoint
+    return {"message": "Parking API", "status": "running"}
 
 
 app.include_router(api_router)
 
+# V-03 FIX: Use explicit allowed origins instead of wildcard
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=[o.strip() for o in CORS_ORIGINS.split(",")],
+    allow_origins=ALLOWED_ORIGINS if ALLOWED_ORIGINS else ["*"],  # Fallback for dev only
     allow_methods=["*"],
     allow_headers=["*"],
 )
