@@ -5,14 +5,16 @@ Shape-compatible with Motor:
     cursor = db.users.find({"role": "admin"}, {"_id": 0}).sort("created_at", -1)
     rows = await cursor.to_list(100)
 
-Storage strategy (single bucket, document-type-per-collection):
-- Key format:  "{collection}::{doc_id}"    e.g. "users::abc123"
-- Type field:  doc["type"] = collection     added automatically on insert/update
-- N1QL queries always filter by `type` so multiple logical collections coexist.
+Storage strategy (Couchbase 7+ best practice):
+- ONE native Couchbase collection per logical collection (users, buildings, ...)
+- All collections live under scope `_default` of the configured bucket
+- Document keys are just the doc's `id` (no prefix; uniqueness is guaranteed per collection)
+- N1QL queries target `bucket`.`_default`.`collection` directly (no WHERE type filter)
+- GSI indexes are per-collection (no partial-filter predicates needed)
 
 MongoDB operators supported (what the app actually uses):
-  Query:  $gt, $gte, $lt, $lte, $in, $ne
-  Update: $set, $inc, $addToSet (with $each)
+  Query:  $gt, $gte, $lt, $lte, $in, $ne, $exists, $regex
+  Update: $set, $inc, $addToSet (with $each), $unset
 
 Blocking Couchbase SDK calls are dispatched to a thread via asyncio.to_thread
 so they do not starve the FastAPI event loop.
@@ -34,6 +36,10 @@ from couchbase.exceptions import (
 from couchbase.options import ClusterOptions, QueryOptions
 
 from .interface import CollectionInterface, CursorInterface, DatabaseInterface
+
+
+# The scope every collection lives under. See scripts/provision_couchbase_collections.py.
+SCOPE_NAME = "_default"
 
 
 # ---------------------------------------------------------------------------
@@ -67,10 +73,9 @@ class _DeleteResult:
 # ---------------------------------------------------------------------------
 
 class _N1qlBuilder:
-    """Translate MongoDB-style filters/updates to N1QL fragments."""
+    """Translate MongoDB-style filters to N1QL WHERE fragments."""
 
-    def __init__(self, collection_type: str):
-        self._type = collection_type
+    def __init__(self):
         self._params: Dict[str, Any] = {}
         self._idx = 0
 
@@ -79,15 +84,17 @@ class _N1qlBuilder:
         return f"p{self._idx}"
 
     def where(self, filter: Optional[Dict[str, Any]]) -> Tuple[str, Dict[str, Any]]:
-        conditions = ["`type` = $__type"]
-        self._params["__type"] = self._type
+        if not filter:
+            return "1 = 1", self._params
 
-        if filter:
-            for key, value in filter.items():
-                if key == "_id":
-                    continue  # Couchbase docs don't have Mongo _id
-                conditions.append(self._condition(key, value))
+        conditions = []
+        for key, value in filter.items():
+            if key == "_id":
+                continue  # Couchbase docs don't have Mongo _id
+            conditions.append(self._condition(key, value))
 
+        if not conditions:
+            return "1 = 1", self._params
         return " AND ".join(conditions), self._params
 
     def _condition(self, key: str, value: Any) -> str:
@@ -111,7 +118,6 @@ class _N1qlBuilder:
                 elif op == "$lte":
                     sub.append(f"`{key}` <= ${p}")
                 elif op == "$exists":
-                    # boolean param is not useful; emit directly
                     self._params.pop(p, None)
                     sub.append(
                         f"`{key}` IS NOT MISSING" if op_value else f"`{key}` IS MISSING"
@@ -128,30 +134,27 @@ class _N1qlBuilder:
 
 
 def _apply_projection(doc: Dict[str, Any], projection: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    """MongoDB-style projection: 1=include, 0=exclude. Always strips `type` and `_id`."""
-    cleaned = {k: v for k, v in doc.items() if k not in ("type", "_id")}
+    """MongoDB-style projection: 1=include, 0=exclude. Strips `_id` always."""
+    cleaned = {k: v for k, v in doc.items() if k != "_id"}
     if not projection:
         return cleaned
 
     include_keys = {k for k, v in projection.items() if v == 1}
     exclude_keys = {k for k, v in projection.items() if v == 0}
 
-    # Mongo allows mixing _id exclusion with inclusions; otherwise use exclusive mode
     real_includes = include_keys - {"_id"}
     if real_includes:
         return {k: v for k, v in cleaned.items() if k in real_includes}
     return {k: v for k, v in cleaned.items() if k not in exclude_keys}
 
 
-def _apply_update(doc: Dict[str, Any], update: Dict[str, Any], collection_type: str) -> Dict[str, Any]:
-    """Apply MongoDB-style update operators ($set / $inc / $addToSet) to a doc copy."""
+def _apply_update(doc: Dict[str, Any], update: Dict[str, Any]) -> Dict[str, Any]:
+    """Apply MongoDB-style update operators ($set / $inc / $addToSet / $unset) to a copy of the doc."""
     new_doc = dict(doc)
 
-    # If update has no operators, treat entire update as a $set replacement (Mongo v1 semantics)
     has_ops = any(k.startswith("$") for k in update.keys())
     if not has_ops:
         new_doc.update(update)
-        new_doc["type"] = collection_type
         return new_doc
 
     for op, payload in update.items():
@@ -178,7 +181,6 @@ def _apply_update(doc: Dict[str, Any], update: Dict[str, Any], collection_type: 
         else:
             raise ValueError(f"Unsupported update operator: {op}")
 
-    new_doc["type"] = collection_type
     return new_doc
 
 
@@ -187,19 +189,19 @@ def _apply_update(doc: Dict[str, Any], update: Dict[str, Any], collection_type: 
 # ---------------------------------------------------------------------------
 
 class CouchbaseCursor(CursorInterface):
-    """Lazy cursor that builds an N1QL query on to_list()."""
+    """Lazy cursor that builds a scoped N1QL query on to_list()."""
 
     def __init__(
         self,
         cluster: Cluster,
-        bucket_name: str,
-        collection_type: str,
+        keyspace_sql: str,           # e.g. "`db_parking`.`_default`.`users`"
         filter: Optional[Dict[str, Any]],
         projection: Optional[Dict[str, Any]],
+        collection_alias: str,       # short alias used in SELECT, e.g. "users"
     ):
         self._cluster = cluster
-        self._bucket_name = bucket_name
-        self._collection_type = collection_type
+        self._keyspace_sql = keyspace_sql
+        self._collection_alias = collection_alias
         self._filter = filter
         self._projection = projection
         self._sort: List[Tuple[str, int]] = []
@@ -227,10 +229,11 @@ class CouchbaseCursor(CursorInterface):
         return self
 
     async def to_list(self, length: Optional[int] = None) -> List[Dict[str, Any]]:
-        builder = _N1qlBuilder(self._collection_type)
+        builder = _N1qlBuilder()
         where, params = builder.where(self._filter)
 
-        query = f"SELECT `{self._bucket_name}`.* FROM `{self._bucket_name}` WHERE {where}"
+        alias = self._collection_alias
+        query = f"SELECT {alias}.* FROM {self._keyspace_sql} AS {alias} WHERE {where}"
 
         if self._sort:
             order = ", ".join(f"`{f}` {'DESC' if d == -1 else 'ASC'}" for f, d in self._sort)
@@ -254,22 +257,30 @@ class CouchbaseCursor(CursorInterface):
 # ---------------------------------------------------------------------------
 
 class CouchbaseCollection(CollectionInterface):
-    def __init__(self, cluster: Cluster, bucket, bucket_name: str, collection_type: str):
+    """Wrapper around a real Couchbase collection bound under bucket._default.<name>."""
+
+    def __init__(self, cluster: Cluster, bucket, bucket_name: str, collection_name: str):
         self._cluster = cluster
         self._bucket = bucket
         self._bucket_name = bucket_name
-        self._type = collection_type
-        self._kv = bucket.default_collection()
+        self._name = collection_name
+        # Bind to the actual bucket.scope.collection — no more shared default collection.
+        self._kv = bucket.scope(SCOPE_NAME).collection(collection_name)
+        # Pre-compute the keyspace for N1QL queries once.
+        self._keyspace_sql = (
+            f"`{bucket_name}`.`{SCOPE_NAME}`.`{collection_name}`"
+        )
 
     def _key(self, doc_id: Any) -> str:
-        return f"{self._type}::{doc_id}"
+        # Collection-scoped keyspace => bare id is fine, no prefix needed.
+        return str(doc_id)
 
     async def find_one(
         self,
         filter: Optional[Dict[str, Any]] = None,
         projection: Optional[Dict[str, Any]] = None,
     ) -> Optional[Dict[str, Any]]:
-        # Fast path: direct KV lookup when filter is just {"id": X}
+        # Fast path: direct KV get when filter is just {"id": X}
         if filter and len(filter) == 1 and "id" in filter and not isinstance(filter["id"], dict):
             def _get() -> Optional[Dict[str, Any]]:
                 try:
@@ -281,7 +292,6 @@ class CouchbaseCollection(CollectionInterface):
             doc = await asyncio.to_thread(_get)
             return _apply_projection(doc, projection) if doc else None
 
-        # Otherwise N1QL with LIMIT 1
         cursor = self.find(filter, projection)
         cursor.limit(1)
         rows = await cursor.to_list()
@@ -293,23 +303,25 @@ class CouchbaseCollection(CollectionInterface):
         projection: Optional[Dict[str, Any]] = None,
     ) -> CouchbaseCursor:
         return CouchbaseCursor(
-            self._cluster, self._bucket_name, self._type, filter, projection
+            self._cluster,
+            self._keyspace_sql,
+            filter,
+            projection,
+            self._name,
         )
 
     async def insert_one(self, document: Dict[str, Any]) -> _InsertOneResult:
-        # MongoDB auto-generates _id; for Couchbase we need a document key.
-        # If the caller didn't supply `id`, generate a uuid4 to preserve insert semantics.
         doc_id = document.get("id")
         if doc_id is None:
             doc_id = str(uuid.uuid4())
-        body = {**document, "id": doc_id, "type": self._type}
+        body = {**document, "id": doc_id}
 
         def _ins():
             try:
                 self._kv.insert(self._key(doc_id), body)
             except DocumentExistsException:
-                # Mongo insert_one raises DuplicateKeyError; mirror by upserting? No — propagate.
                 raise
+
         await asyncio.to_thread(_ins)
         return _InsertOneResult(inserted_id=doc_id)
 
@@ -320,8 +332,9 @@ class CouchbaseCollection(CollectionInterface):
             ids.append(res.inserted_id)
         return _InsertManyResult(inserted_ids=ids)
 
-    async def _load_by_filter(self, filter: Dict[str, Any], limit: Optional[int] = None) -> List[Dict[str, Any]]:
-        # Fetches full docs (no projection) so we can replace them.
+    async def _load_by_filter(
+        self, filter: Dict[str, Any], limit: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
         cursor = self.find(filter)
         if limit:
             cursor.limit(limit)
@@ -346,12 +359,12 @@ class CouchbaseCollection(CollectionInterface):
                     if not upsert:
                         return _UpdateResult(matched_count=0, modified_count=0)
                     base = {**filter}
-                    new_doc = _apply_update(base, update, self._type)
+                    new_doc = _apply_update(base, update)
                     new_doc.setdefault("id", filter["id"])
                     self._kv.upsert(self._key(filter["id"]), new_doc)
                     return _UpdateResult(matched_count=0, modified_count=0, upserted_id=filter["id"])
 
-                new_doc = _apply_update(current, update, self._type)
+                new_doc = _apply_update(current, update)
                 self._kv.replace(self._key(filter["id"]), new_doc)
                 return _UpdateResult(matched_count=1, modified_count=1)
 
@@ -363,19 +376,20 @@ class CouchbaseCollection(CollectionInterface):
             if upsert:
                 def _ins_upsert():
                     base = {**filter}
-                    new_doc = _apply_update(base, update, self._type)
+                    new_doc = _apply_update(base, update)
                     doc_id = new_doc.get("id") or base.get("id")
                     if doc_id is None:
-                        raise ValueError("Upsert requires 'id' either in filter or in update payload")
+                        raise ValueError("Upsert requires 'id' either in filter or update payload")
                     new_doc["id"] = doc_id
                     self._kv.upsert(self._key(doc_id), new_doc)
                     return doc_id
+
                 upserted_id = await asyncio.to_thread(_ins_upsert)
                 return _UpdateResult(matched_count=0, modified_count=0, upserted_id=upserted_id)
             return _UpdateResult(matched_count=0, modified_count=0)
 
         doc = matches[0]
-        new_doc = _apply_update(doc, update, self._type)
+        new_doc = _apply_update(doc, update)
 
         def _replace():
             self._kv.replace(self._key(doc["id"]), new_doc)
@@ -389,7 +403,7 @@ class CouchbaseCollection(CollectionInterface):
         def _bulk_replace():
             count = 0
             for d in docs:
-                new_doc = _apply_update(d, update, self._type)
+                new_doc = _apply_update(d, update)
                 self._kv.replace(self._key(d["id"]), new_doc)
                 count += 1
             return count
@@ -405,6 +419,7 @@ class CouchbaseCollection(CollectionInterface):
                     return 1
                 except DocumentNotFoundException:
                     return 0
+
             n = await asyncio.to_thread(_del)
             return _DeleteResult(deleted_count=n)
 
@@ -439,9 +454,9 @@ class CouchbaseCollection(CollectionInterface):
         return _DeleteResult(deleted_count=n)
 
     async def count_documents(self, filter: Optional[Dict[str, Any]] = None) -> int:
-        builder = _N1qlBuilder(self._type)
+        builder = _N1qlBuilder()
         where, params = builder.where(filter)
-        query = f"SELECT COUNT(*) AS c FROM `{self._bucket_name}` WHERE {where}"
+        query = f"SELECT COUNT(*) AS c FROM {self._keyspace_sql} WHERE {where}"
 
         def _run():
             result = self._cluster.query(query, QueryOptions(named_parameters=params))
@@ -452,14 +467,11 @@ class CouchbaseCollection(CollectionInterface):
         return await asyncio.to_thread(_run)
 
     async def aggregate(self, pipeline: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        # Minimal aggregation support: $match then $group with $sum/$avg.
-        # The app doesn't use aggregate() anywhere (verified via grep), so this
-        # is a defensive placeholder that returns [] rather than raising.
+        # App doesn't call aggregate() anywhere today. Placeholder returns [].
         return []
 
     async def create_index(self, keys: Any, **kwargs: Any) -> Any:
-        # Index creation for Couchbase is handled centrally in CouchbaseDatabase.create_indexes().
-        # Return None to be compatible with MongoDB's create_index() call sites.
+        # Centralized in CouchbaseDatabase.create_indexes(); per-call no-op.
         return None
 
 
@@ -488,14 +500,13 @@ class CouchbaseDatabase(DatabaseInterface):
             cluster = Cluster(self._conn, options)
             cluster.wait_until_ready(timedelta(seconds=30))
             bucket = cluster.bucket(self._bucket_name)
-            # Touch default collection to warm up connection
-            _ = bucket.default_collection()
+            # Touch the default scope to warm up the bucket connection.
+            _ = bucket.scope(SCOPE_NAME)
             return cluster, bucket
 
         self._cluster, self._bucket = await asyncio.to_thread(_blocking_connect)
 
     async def disconnect(self) -> None:
-        # Couchbase SDK cleans up its own background IO on GC; drop refs.
         self._cluster = None
         self._bucket = None
         self._collections = {}
@@ -512,7 +523,6 @@ class CouchbaseDatabase(DatabaseInterface):
     def __getattr__(self, name: str) -> CouchbaseCollection:
         if name.startswith("_"):
             raise AttributeError(name)
-        # avoid recursion into not-yet-initialized attrs during __init__
         if "_cluster" not in self.__dict__:
             raise AttributeError(name)
         return self.get_collection(name)
@@ -522,49 +532,55 @@ class CouchbaseDatabase(DatabaseInterface):
         return self._cluster is not None and self._bucket is not None
 
     async def create_indexes(self) -> None:
-        """Create GSI indexes idempotently for Couchbase mode."""
+        """Create collection-scoped GSI indexes (no `WHERE type=` partial filters needed)."""
         if self._cluster is None:
             raise RuntimeError("Couchbase not connected")
 
         b = self._bucket_name
-        statements = [
-            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`",
-            f"CREATE INDEX IF NOT EXISTS `idx_type` ON `{b}`(`type`)",
-            # users
-            f"CREATE INDEX IF NOT EXISTS `idx_users_id` ON `{b}`(`id`) WHERE `type` = 'users'",
-            f"CREATE INDEX IF NOT EXISTS `idx_users_email` ON `{b}`(`email`) WHERE `type` = 'users'",
-            f"CREATE INDEX IF NOT EXISTS `idx_users_role` ON `{b}`(`role`) WHERE `type` = 'users'",
-            # sessions
-            f"CREATE INDEX IF NOT EXISTS `idx_sessions_id` ON `{b}`(`id`) WHERE `type` = 'sessions'",
-            f"CREATE INDEX IF NOT EXISTS `idx_sessions_user` ON `{b}`(`user_id`) WHERE `type` = 'sessions'",
-            # reservations
-            f"CREATE INDEX IF NOT EXISTS `idx_res_id` ON `{b}`(`id`) WHERE `type` = 'reservations'",
-            f"CREATE INDEX IF NOT EXISTS `idx_res_user` ON `{b}`(`user_id`) WHERE `type` = 'reservations'",
-            f"CREATE INDEX IF NOT EXISTS `idx_res_building` ON `{b}`(`building_id`) WHERE `type` = 'reservations'",
-            f"CREATE INDEX IF NOT EXISTS `idx_res_slot_date` ON `{b}`(`slot_id`, `date`) WHERE `type` = 'reservations'",
-            f"CREATE INDEX IF NOT EXISTS `idx_res_qr` ON `{b}`(`qr_token`) WHERE `type` = 'reservations'",
-            # buildings / floors / slots
-            f"CREATE INDEX IF NOT EXISTS `idx_buildings_id` ON `{b}`(`id`) WHERE `type` = 'buildings'",
-            f"CREATE INDEX IF NOT EXISTS `idx_floors_id` ON `{b}`(`id`) WHERE `type` = 'floors'",
-            f"CREATE INDEX IF NOT EXISTS `idx_floors_bldg` ON `{b}`(`building_id`) WHERE `type` = 'floors'",
-            f"CREATE INDEX IF NOT EXISTS `idx_slots_id` ON `{b}`(`id`) WHERE `type` = 'parking_slots'",
-            f"CREATE INDEX IF NOT EXISTS `idx_slots_floor` ON `{b}`(`floor_id`) WHERE `type` = 'parking_slots'",
-            # vehicles / zones
-            f"CREATE INDEX IF NOT EXISTS `idx_vehicles_id` ON `{b}`(`id`) WHERE `type` = 'vehicles'",
-            f"CREATE INDEX IF NOT EXISTS `idx_vehicles_user` ON `{b}`(`user_id`) WHERE `type` = 'vehicles'",
-            f"CREATE INDEX IF NOT EXISTS `idx_zones_id` ON `{b}`(`id`) WHERE `type` = 'zones'",
-            # notifications / waitlist / policies / configs / site
-            f"CREATE INDEX IF NOT EXISTS `idx_notif_user_created` ON `{b}`(`user_id`, `created_at`) WHERE `type` = 'notifications'",
-            f"CREATE INDEX IF NOT EXISTS `idx_wl_bldg_date_status` ON `{b}`(`building_id`, `preferred_date`, `status`) WHERE `type` = 'waitlist_entries'",
-            f"CREATE INDEX IF NOT EXISTS `idx_wl_user_status` ON `{b}`(`user_id`, `status`) WHERE `type` = 'waitlist_entries'",
-            f"CREATE INDEX IF NOT EXISTS `idx_building_policies_bldg` ON `{b}`(`building_id`) WHERE `type` = 'building_policies'",
-            f"CREATE INDEX IF NOT EXISTS `idx_parking_configs_bldg` ON `{b}`(`building_id`) WHERE `type` = 'parking_configs'",
-            f"CREATE INDEX IF NOT EXISTS `idx_site_content_key` ON `{b}`(`key`) WHERE `type` = 'site_content'",
-            # slot registrations / event blocks
-            f"CREATE INDEX IF NOT EXISTS `idx_sr_slot_status` ON `{b}`(`slot_id`, `status`) WHERE `type` = 'slot_registrations'",
-            f"CREATE INDEX IF NOT EXISTS `idx_sr_user_status` ON `{b}`(`user_id`, `status`) WHERE `type` = 'slot_registrations'",
-            f"CREATE INDEX IF NOT EXISTS `idx_sr_bldg_status` ON `{b}`(`building_id`, `status`) WHERE `type` = 'slot_registrations'",
-            f"CREATE INDEX IF NOT EXISTS `idx_eb_bldg_date` ON `{b}`(`building_id`, `date`) WHERE `type` = 'event_blocks'",
+        s = SCOPE_NAME
+        # Each collection gets a primary index (for ad-hoc queries) plus hot-path indexes.
+        # All statements are idempotent (IF NOT EXISTS).
+        base_statements = [
+            # Every collection needs a primary index so N1QL can run without a pre-built one
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`users`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`sessions`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`buildings`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`floors`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`parking_slots`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`vehicles`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`zones`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`parking_configs`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`building_policies`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`slot_registrations`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`reservations`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`waitlist_entries`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`event_blocks`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`notifications`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`site_content`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`templates`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`ai_insights`",
+            f"CREATE PRIMARY INDEX IF NOT EXISTS ON `{b}`.`{s}`.`migrations`",
+            # Hot-path secondary indexes on fields we query by
+            f"CREATE INDEX IF NOT EXISTS `idx_users_email` ON `{b}`.`{s}`.`users`(`email`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_users_role` ON `{b}`.`{s}`.`users`(`role`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_sessions_user` ON `{b}`.`{s}`.`sessions`(`user_id`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_res_user` ON `{b}`.`{s}`.`reservations`(`user_id`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_res_building` ON `{b}`.`{s}`.`reservations`(`building_id`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_res_slot_date` ON `{b}`.`{s}`.`reservations`(`slot_id`, `date`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_res_qr` ON `{b}`.`{s}`.`reservations`(`qr_token`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_floors_bldg` ON `{b}`.`{s}`.`floors`(`building_id`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_slots_floor` ON `{b}`.`{s}`.`parking_slots`(`floor_id`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_vehicles_user` ON `{b}`.`{s}`.`vehicles`(`user_id`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_notif_user_created` ON `{b}`.`{s}`.`notifications`(`user_id`, `created_at`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_wl_bldg_date_status` ON `{b}`.`{s}`.`waitlist_entries`(`building_id`, `preferred_date`, `status`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_wl_user_status` ON `{b}`.`{s}`.`waitlist_entries`(`user_id`, `status`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_bp_bldg` ON `{b}`.`{s}`.`building_policies`(`building_id`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_pc_bldg` ON `{b}`.`{s}`.`parking_configs`(`building_id`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_sc_key` ON `{b}`.`{s}`.`site_content`(`key`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_sr_slot_status` ON `{b}`.`{s}`.`slot_registrations`(`slot_id`, `status`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_sr_user_status` ON `{b}`.`{s}`.`slot_registrations`(`user_id`, `status`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_sr_bldg_status` ON `{b}`.`{s}`.`slot_registrations`(`building_id`, `status`)",
+            f"CREATE INDEX IF NOT EXISTS `idx_eb_bldg_date` ON `{b}`.`{s}`.`event_blocks`(`building_id`, `date`)",
         ]
 
         def _run_one(stmt: str):
@@ -574,6 +590,5 @@ class CouchbaseDatabase(DatabaseInterface):
                 if "already exists" not in str(e).lower():
                     print(f"[Couchbase] index warn: {e}")
 
-        # Run all CREATE INDEX statements concurrently; each takes ~3-5s on Capella
-        # so serial execution of ~30 statements would exceed 2 minutes of startup time.
-        await asyncio.gather(*[asyncio.to_thread(_run_one, s) for s in statements])
+        # Parallel execution keeps startup under a few seconds even on Capella WAN.
+        await asyncio.gather(*[asyncio.to_thread(_run_one, s) for s in base_statements])

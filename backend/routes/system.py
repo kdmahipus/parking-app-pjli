@@ -163,7 +163,6 @@ async def sync_mongo_to_couchbase(_: dict = Depends(require_admin)):
         cluster = await asyncio.to_thread(_connect_cluster)
         bucket_name = os.environ["COUCHBASE_BUCKET"]
         bucket = cluster.bucket(bucket_name)
-        kv = bucket.default_collection()
 
         per_collection: List[Dict] = []
         total_written = 0
@@ -181,13 +180,16 @@ async def sync_mongo_to_couchbase(_: dict = Depends(require_admin)):
                 per_collection.append({"name": name, "written": 0, "status": "empty"})
                 continue
 
-            def _upsert_all(collection_name: str, collection_docs: List[Dict]) -> int:
+            # Bind directly to the real Couchbase collection: bucket._default.<name>
+            kv = bucket.scope("_default").collection(name)
+
+            def _upsert_all(collection_docs: List[Dict]) -> int:
                 batch: Dict = {}
                 written = 0
                 for d in collection_docs:
                     doc_id = d.get("id") or str(uuid.uuid4())
-                    body = {**d, "id": doc_id, "type": collection_name}
-                    batch[f"{collection_name}::{doc_id}"] = body
+                    body = {**d, "id": doc_id}
+                    batch[str(doc_id)] = body
                     if len(batch) >= 200:
                         kv.upsert_multi(batch)
                         written += len(batch)
@@ -198,7 +200,7 @@ async def sync_mongo_to_couchbase(_: dict = Depends(require_admin)):
                 return written
 
             try:
-                written = await asyncio.to_thread(_upsert_all, name, docs)
+                written = await asyncio.to_thread(_upsert_all, docs)
                 total_written += written
                 per_collection.append({"name": name, "written": written, "status": "ok"})
             except Exception as e:

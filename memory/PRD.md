@@ -162,7 +162,25 @@ Introduced a database abstraction so the same FastAPI app can run against either
 - Capella allowlist: preview pod egress IP `34.170.12.145/32` is whitelisted
 - Preview pod egress IPs may rotate across sessions; production deployment will need its own allowlist entry
 - Switch DBs: edit `DB_TYPE` in `/app/backend/.env` → `sudo supervisorctl restart backend`
-- **Current active DB: `couchbase` (Capella).** Bucket: `db_parking`. 849 docs.
+- **Current active DB: `couchbase` (Capella).** Bucket: `db_parking`. 835 docs.
+
+### Phase 10 — Couchbase 7+ Best-Practice Refactor (completed Apr 24, 2026)
+
+Refactored the Couchbase storage layout to follow **Couchbase 7+ best practice** of scopes + native collections (1:1 mapping to MongoDB collections), replacing the earlier single-default-collection + `type`-field pattern.
+
+**What changed:**
+- **18 native Couchbase collections** provisioned under `db_parking._default` scope (users, sessions, buildings, floors, parking_slots, vehicles, zones, parking_configs, building_policies, slot_registrations, reservations, waitlist_entries, event_blocks, notifications, site_content, templates, ai_insights, migrations)
+- Adapter now binds to `bucket.scope("_default").collection(name)` for KV and queries `bucket.scope.collection` directly for N1QL — no more `WHERE type = '…'` filters
+- Document keys are now bare UUIDs (no `"users::"` prefix) — uniqueness is guaranteed per-collection
+- GSI indexes are collection-scoped without partial-filter predicates, simpler and faster
+- New provisioning script `/app/backend/scripts/provision_couchbase_collections.py` (idempotent, safe to re-run)
+- Migration script + in-app sync endpoint updated to target real collections
+- Verified end-to-end: admin login, nested buildings+floors+slots, reports/stats, full CRUD cycle (create → read → update → cascade-delete), parallel collection-stats (~1.6s)
+
+**Operational benefits unlocked:**
+- Collection-level RBAC is now possible (grant a service account read-only on `reservations` without exposing `users`)
+- Cleaner backup / XDCR / monitoring granularity
+- 1:1 mental model with MongoDB — easier reasoning for devs already comfortable with Mongo
 
 ### Phase 9 — Database Health & Sync UI (completed Apr 24, 2026)
 

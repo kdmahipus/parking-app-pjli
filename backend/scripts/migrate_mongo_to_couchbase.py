@@ -72,12 +72,11 @@ DEFAULT_COLLECTIONS: List[str] = [
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+SCOPE_NAME = "_default"
+
+
 def log(msg: str) -> None:
     print(f"[migrate] {msg}", flush=True)
-
-
-def make_key(collection: str, doc_id) -> str:
-    return f"{collection}::{doc_id}"
 
 
 def build_cb_cluster() -> Cluster:
@@ -100,13 +99,17 @@ async def fetch_all(motor_db, collection: str) -> List[dict]:
 
 
 def upsert_batch(kv, collection: str, docs: Iterable[dict], batch_size: int = 200) -> int:
-    """Upsert documents using upsert_multi for much better throughput on Capella."""
+    """Upsert documents using upsert_multi for much better throughput on Capella.
+
+    Note: `kv` here is a collection-scoped handle (bucket.scope(_default).collection(X)),
+    so keys are just the bare doc id and no `type` field is added.
+    """
     count = 0
     batch: dict = {}
     for doc in docs:
         doc_id = doc.get("id") or str(uuid.uuid4())
-        body = {**doc, "id": doc_id, "type": collection}
-        batch[make_key(collection, doc_id)] = body
+        body = {**doc, "id": doc_id}
+        batch[str(doc_id)] = body
         if len(batch) >= batch_size:
             kv.upsert_multi(batch)
             count += len(batch)
@@ -118,12 +121,14 @@ def upsert_batch(kv, collection: str, docs: Iterable[dict], batch_size: int = 20
 
 
 def wipe_bucket(cluster: Cluster, bucket_name: str) -> None:
-    log(f"Wiping bucket `{bucket_name}` ...")
-    try:
-        cluster.query(f"DELETE FROM `{bucket_name}`").execute()
-        log("Wipe complete.")
-    except CouchbaseException as e:
-        log(f"WARN: wipe failed: {e}")
+    """Wipe every native collection under the `_default` scope (preserves collection definitions)."""
+    log(f"Wiping all collections in `{bucket_name}`.`{SCOPE_NAME}` ...")
+    for name in DEFAULT_COLLECTIONS:
+        try:
+            cluster.query(f"DELETE FROM `{bucket_name}`.`{SCOPE_NAME}`.`{name}`").execute()
+        except CouchbaseException as e:
+            log(f"  WARN: wipe {name}: {e}")
+    log("Wipe complete.")
 
 
 # ---------------------------------------------------------------------------
@@ -147,13 +152,12 @@ async def main():
 
     # --- Couchbase (only if not dry-run) ---
     cluster = None
-    kv = None
+    bucket = None
     bucket_name = os.environ["COUCHBASE_BUCKET"]
     if not args.dry_run:
-        log(f"Target Couchbase: {os.environ['COUCHBASE_CONNECTION_STRING']}  bucket={bucket_name}")
+        log(f"Target Couchbase: {os.environ['COUCHBASE_CONNECTION_STRING']}  bucket={bucket_name}  scope={SCOPE_NAME}")
         cluster = build_cb_cluster()
         bucket = cluster.bucket(bucket_name)
-        kv = bucket.default_collection()
         if args.wipe:
             wipe_bucket(cluster, bucket_name)
 
@@ -184,6 +188,8 @@ async def main():
             continue
 
         try:
+            # Bind KV handle to the target collection (real Couchbase 7+ collection)
+            kv = bucket.scope(SCOPE_NAME).collection(collection)
             written = upsert_batch(kv, collection, docs)
             totals["written"] += written
             log(f"  - {collection}: {written} docs migrated")
