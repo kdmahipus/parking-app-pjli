@@ -27,11 +27,14 @@ ALLOWED_TAGS = {'vip', 'group_head'}
 # Cookie config
 COOKIE_NAME = "access_token"
 COOKIE_MAX_AGE = int(JWT_EXPIRATION_HOURS * 3600)
-IS_SECURE = True
+# Controls the `Secure` flag on auth cookies. Must be True behind TLS (production),
+# should be False for plain-HTTP local Docker testing.
+IS_SECURE = os.environ.get("COOKIE_SECURE", "true").strip().lower() in ("1", "true", "yes")
 
-# Static files directory for uploads
-UPLOAD_DIR = ROOT_DIR / "uploads"
-UPLOAD_DIR.mkdir(exist_ok=True)
+# Static files directory for uploads. Override with UPLOAD_DIR env var for
+# containerized deployments where uploads must live on a mounted volume.
+UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", str(ROOT_DIR / "uploads")))
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 # Logging
 logging.basicConfig(

@@ -1,0 +1,104 @@
+# Parking Reservation — Docker Compose
+#
+# Profiles:
+#   default        : backend + frontend + mongo (self-contained local stack)
+#   couchbase      : backend + frontend (Mongo omitted; backend points at Capella)
+#
+# Usage:
+#   Local all-in-one (MongoDB):
+#     cp .env.example .env   # fill JWT_SECRET etc.
+#     docker compose up -d --build
+#
+#   Production against Couchbase Capella:
+#     DB_TYPE=couchbase docker compose --profile couchbase up -d --build
+#
+# The frontend container reverse-proxies /api/* to the backend service by DNS name,
+# so no CORS config is needed and browser cookies stay same-origin.
+
+name: parking-app
+
+services:
+
+  mongo:
+    image: mongo:7
+    container_name: parking_mongo
+    restart: unless-stopped
+    profiles: ["default"]
+    environment:
+      MONGO_INITDB_DATABASE: ${DB_NAME:-parking}
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    image: parking-backend:latest
+    container_name: parking_backend
+    restart: unless-stopped
+    environment:
+      # Database selection
+      DB_TYPE: ${DB_TYPE:-mongodb}
+
+      # MongoDB (used when DB_TYPE=mongodb)
+      MONGO_URL: ${MONGO_URL:-mongodb://mongo:27017}
+      DB_NAME: ${DB_NAME:-parking}
+
+      # Couchbase Capella (used when DB_TYPE=couchbase)
+      COUCHBASE_CONNECTION_STRING: ${COUCHBASE_CONNECTION_STRING:-}
+      COUCHBASE_BUCKET: ${COUCHBASE_BUCKET:-}
+      COUCHBASE_USERNAME: ${COUCHBASE_USERNAME:-}
+      COUCHBASE_PASSWORD: ${COUCHBASE_PASSWORD:-}
+
+      # Auth / JWT — MUST be supplied in .env for production
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_EXPIRATION_HOURS: ${JWT_EXPIRATION_HOURS:-0.5}
+
+      # Cookie / TLS — set COOKIE_SECURE=false for local http testing
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+
+      # CORS — in Docker, frontend proxies /api so cross-origin isn't needed.
+      # Only set this if you expose the backend directly to other origins.
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+
+      # Optional LLM key
+      EMERGENT_LLM_KEY: ${EMERGENT_LLM_KEY:-}
+
+      # Uploads live on a named volume inside the container
+      UPLOAD_DIR: /var/lib/parking/uploads
+    volumes:
+      - parking_uploads:/var/lib/parking/uploads
+    depends_on:
+      mongo:
+        condition: service_healthy
+        required: false
+    ports:
+      # Expose for debugging / direct health checks. Remove in prod if you only
+      # want the frontend to reach it (in that case it's reachable via DNS).
+      - "127.0.0.1:8001:8001"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Empty = same-origin; nginx inside this container proxies /api to backend.
+        # Override if you deploy the frontend separately and the backend lives on
+        # a different host/domain.
+        REACT_APP_BACKEND_URL: ${REACT_APP_BACKEND_URL:-}
+    image: parking-frontend:latest
+    container_name: parking_frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+
+volumes:
+  mongo_data:
+  parking_uploads:
