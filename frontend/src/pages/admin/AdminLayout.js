@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
+import DbStatusBadge from '../../components/DbStatusBadge';
 
 const AdminLayout = ({ children }) => {
   const { user, logout } = useAuth();
@@ -89,6 +90,9 @@ const AdminLayout = ({ children }) => {
             </Button>
           </div>
           <p className="text-xs text-white/60 mt-2">Parking Admin Panel</p>
+          <div className="mt-2">
+            <DbStatusBadge />
+          </div>
         </div>
 
         {/* User Info */}

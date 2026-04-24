@@ -49,6 +49,7 @@ from routes import (
     building_policies as building_policy_routes,
     waitlist as waitlist_routes,
     event_blocks as event_block_routes,
+    system as system_routes,
 )
 
 logger = logging.getLogger("parking_app")
@@ -82,6 +83,7 @@ api_router.include_router(site_content_routes.router)
 api_router.include_router(building_policy_routes.router)
 api_router.include_router(waitlist_routes.router)
 api_router.include_router(event_block_routes.router)
+api_router.include_router(system_routes.router)
 
 
 @api_router.get("/")

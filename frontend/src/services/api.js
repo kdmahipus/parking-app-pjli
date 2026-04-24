@@ -196,4 +196,9 @@ export const eventBlocksAPI = {
   delete: (id) => api.delete(`/event-blocks/${id}`),
 };
 
+// System API (admin-only system information)
+export const systemAPI = {
+  getDbInfo: () => api.get('/system/db-info'),
+};
+
 export default api;
