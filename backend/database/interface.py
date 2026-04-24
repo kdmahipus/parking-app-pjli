@@ -1,139 +1,127 @@
 """
-Database Interface - Abstract base class for database operations.
+Database Interface - Abstract base classes for database operations.
 
-This module defines the common interface that all database implementations
-(MongoDB, Couchbase, etc.) must follow. This allows switching databases
-via configuration without changing application code.
+The API is shape-compatible with Motor (async MongoDB driver):
+    cursor = db.collection_name.find(filter, projection)   # sync, returns cursor
+    results = await cursor.to_list(length)                 # async
+
+This allows MongoDB and Couchbase adapters to be interchangeable behind the
+same call-sites used throughout the application.
 """
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional, TypeVar, Generic
-
-T = TypeVar('T')
-
-
-class CollectionInterface(ABC):
-    """Abstract interface for collection/bucket operations."""
-    
-    @abstractmethod
-    async def find_one(
-        self, 
-        filter: Dict[str, Any], 
-        projection: Optional[Dict[str, Any]] = None
-    ) -> Optional[Dict[str, Any]]:
-        """Find a single document matching the filter."""
-        pass
-    
-    @abstractmethod
-    async def find(
-        self, 
-        filter: Dict[str, Any], 
-        projection: Optional[Dict[str, Any]] = None,
-        sort: Optional[List[tuple]] = None,
-        limit: Optional[int] = None
-    ) -> 'CursorInterface':
-        """Find documents matching the filter."""
-        pass
-    
-    @abstractmethod
-    async def insert_one(self, document: Dict[str, Any]) -> Any:
-        """Insert a single document."""
-        pass
-    
-    @abstractmethod
-    async def insert_many(self, documents: List[Dict[str, Any]]) -> Any:
-        """Insert multiple documents."""
-        pass
-    
-    @abstractmethod
-    async def update_one(
-        self, 
-        filter: Dict[str, Any], 
-        update: Dict[str, Any],
-        upsert: bool = False
-    ) -> Any:
-        """Update a single document."""
-        pass
-    
-    @abstractmethod
-    async def update_many(
-        self, 
-        filter: Dict[str, Any], 
-        update: Dict[str, Any]
-    ) -> Any:
-        """Update multiple documents."""
-        pass
-    
-    @abstractmethod
-    async def delete_one(self, filter: Dict[str, Any]) -> Any:
-        """Delete a single document."""
-        pass
-    
-    @abstractmethod
-    async def delete_many(self, filter: Dict[str, Any]) -> Any:
-        """Delete multiple documents."""
-        pass
-    
-    @abstractmethod
-    async def count_documents(self, filter: Dict[str, Any]) -> int:
-        """Count documents matching the filter."""
-        pass
-    
-    @abstractmethod
-    async def aggregate(self, pipeline: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Run an aggregation pipeline."""
-        pass
+from typing import Any, Dict, List, Optional
 
 
 class CursorInterface(ABC):
-    """Abstract interface for database cursors."""
-    
+    """Motor-shaped cursor; supports chainable sort/limit/skip and async to_list."""
+
+    @abstractmethod
+    def sort(self, key_or_list: Any, direction: Optional[int] = None) -> "CursorInterface":
+        ...
+
+    @abstractmethod
+    def limit(self, limit: int) -> "CursorInterface":
+        ...
+
+    @abstractmethod
+    def skip(self, skip: int) -> "CursorInterface":
+        ...
+
     @abstractmethod
     async def to_list(self, length: Optional[int] = None) -> List[Dict[str, Any]]:
-        """Convert cursor results to a list."""
-        pass
-    
+        ...
+
+
+class CollectionInterface(ABC):
+    """Motor-shaped collection/bucket operations."""
+
     @abstractmethod
-    def sort(self, key_or_list: Any, direction: Optional[int] = None) -> 'CursorInterface':
-        """Sort the cursor results."""
-        pass
-    
+    async def find_one(
+        self,
+        filter: Optional[Dict[str, Any]] = None,
+        projection: Optional[Dict[str, Any]] = None,
+    ) -> Optional[Dict[str, Any]]:
+        ...
+
     @abstractmethod
-    def limit(self, limit: int) -> 'CursorInterface':
-        """Limit the number of results."""
-        pass
-    
+    def find(
+        self,
+        filter: Optional[Dict[str, Any]] = None,
+        projection: Optional[Dict[str, Any]] = None,
+    ) -> CursorInterface:
+        """Sync call that returns a cursor; matches Motor's API."""
+        ...
+
     @abstractmethod
-    def skip(self, skip: int) -> 'CursorInterface':
-        """Skip a number of results."""
-        pass
+    async def insert_one(self, document: Dict[str, Any]) -> Any:
+        ...
+
+    @abstractmethod
+    async def insert_many(self, documents: List[Dict[str, Any]]) -> Any:
+        ...
+
+    @abstractmethod
+    async def update_one(
+        self,
+        filter: Dict[str, Any],
+        update: Dict[str, Any],
+        upsert: bool = False,
+    ) -> Any:
+        ...
+
+    @abstractmethod
+    async def update_many(
+        self,
+        filter: Dict[str, Any],
+        update: Dict[str, Any],
+    ) -> Any:
+        ...
+
+    @abstractmethod
+    async def delete_one(self, filter: Dict[str, Any]) -> Any:
+        ...
+
+    @abstractmethod
+    async def delete_many(self, filter: Dict[str, Any]) -> Any:
+        ...
+
+    @abstractmethod
+    async def count_documents(self, filter: Optional[Dict[str, Any]] = None) -> int:
+        ...
+
+    @abstractmethod
+    async def aggregate(self, pipeline: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        ...
+
+    @abstractmethod
+    async def create_index(self, keys: Any, **kwargs: Any) -> Any:
+        """No-op friendly; adapters translate to their native index syntax where possible."""
+        ...
 
 
 class DatabaseInterface(ABC):
-    """Abstract interface for database connections."""
-    
+    """Motor-shaped database with attribute-access collections (e.g., db.users)."""
+
     @abstractmethod
     async def connect(self) -> None:
-        """Establish database connection."""
-        pass
-    
+        ...
+
     @abstractmethod
     async def disconnect(self) -> None:
-        """Close database connection."""
-        pass
-    
+        ...
+
     @abstractmethod
     def get_collection(self, name: str) -> CollectionInterface:
-        """Get a collection/bucket by name."""
-        pass
-    
-    @abstractmethod
-    async def create_indexes(self) -> None:
-        """Create necessary indexes for the application."""
-        pass
-    
+        ...
+
+    def __getattr__(self, name: str) -> CollectionInterface:  # pragma: no cover
+        # Subclasses should set common attrs before this fallback fires.
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return self.get_collection(name)
+
     @property
     @abstractmethod
     def is_connected(self) -> bool:
-        """Check if database is connected."""
-        pass
+        ...
