@@ -162,6 +162,19 @@ Introduced a database abstraction so the same FastAPI app can run against either
 - Capella allowlist: preview pod egress IP `34.170.12.145/32` is whitelisted
 - Preview pod egress IPs may rotate across sessions; production deployment will need its own allowlist entry
 - Switch DBs: edit `DB_TYPE` in `/app/backend/.env` → `sudo supervisorctl restart backend`
+- **Current active DB: `couchbase` (Capella).** Bucket: `db_parking`. 849 docs.
+
+### Phase 9 — Database Health & Sync UI (completed Apr 24, 2026)
+
+Admin Dashboard now includes a **Database Health** card with:
+- Per-collection document counts (18 collections) on the active DB, refreshed in parallel (~1.6s)
+- Total document count + active backend pill
+- **"Sync now: Mongo → Couchbase"** one-click button (shown only in Couchbase mode)
+- Toast-based progress + result feedback ("Synced N docs in Xs")
+
+New admin endpoints:
+- `GET /api/system/collection-stats` — parallel COUNT queries across all collections
+- `POST /api/system/sync-mongo-to-couchbase` — in-process migration with single-flight lock (prevents concurrent runs across admins)
 
 ---
 
@@ -199,6 +212,8 @@ Introduced a database abstraction so the same FastAPI app can run against either
 | DELETE | `/api/event-blocks/{id}` | Delete event block |
 | POST | `/api/parking-config` | Save config (includes main_building_exclusive) |
 | GET | `/api/system/db-info` | **NEW** Admin-only; active DB adapter info for UI badge |
+| GET | `/api/system/collection-stats` | **NEW** Admin-only; per-collection counts on active DB |
+| POST | `/api/system/sync-mongo-to-couchbase` | **NEW** Admin-only; mirrors Mongo -> Capella |
 
 ---
 

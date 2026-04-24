@@ -12,6 +12,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, LineChart, Line, Legend
 } from 'recharts';
+import DatabaseHealthCard from '../../components/DatabaseHealthCard';
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
@@ -210,6 +211,9 @@ const AdminDashboard = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Database Health (admin-only; shows active DB + per-collection counts + sync button) */}
+      <DatabaseHealthCard />
 
       {/* Quick Actions */}
       <div className="grid md:grid-cols-3 gap-4">

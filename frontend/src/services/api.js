@@ -199,6 +199,8 @@ export const eventBlocksAPI = {
 // System API (admin-only system information)
 export const systemAPI = {
   getDbInfo: () => api.get('/system/db-info'),
+  getCollectionStats: () => api.get('/system/collection-stats'),
+  syncMongoToCouchbase: () => api.post('/system/sync-mongo-to-couchbase'),
 };
 
 export default api;

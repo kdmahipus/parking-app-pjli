@@ -1,25 +1,59 @@
 """
 Admin-only system information endpoints.
-Currently exposes which database backend is active so admins can see at a
-glance whether the app is running against MongoDB or Couchbase Capella.
+
+Exposes:
+ - GET  /api/system/db-info           : which DB backend is active (MongoDB or Couchbase)
+ - GET  /api/system/collection-stats  : per-collection document counts on the active DB
+ - POST /api/system/sync-mongo-to-couchbase : one-click mirror of MongoDB -> Couchbase Capella
+
+The sync endpoint is protected by an in-process lock to prevent concurrent runs.
 """
 
+import asyncio
 import os
+import time
+import uuid
+from datetime import timedelta
+from typing import Dict, List
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from database import db
 from auth.security import require_admin
 
 router = APIRouter()
 
+# Collections that this app uses. Keep in sync with server.py index list and
+# the migration script. Order doesn't matter functionally.
+KNOWN_COLLECTIONS: List[str] = [
+    "users",
+    "sessions",
+    "buildings",
+    "floors",
+    "parking_slots",
+    "vehicles",
+    "zones",
+    "parking_configs",
+    "building_policies",
+    "slot_registrations",
+    "reservations",
+    "waitlist_entries",
+    "event_blocks",
+    "notifications",
+    "site_content",
+    "templates",
+    "ai_insights",
+    "migrations",
+]
 
-@router.get("/system/db-info")
-async def get_db_info(_: dict = Depends(require_admin)):
-    """Return active DB adapter metadata for the admin UI badge."""
+# Single-flight lock so two admins can't trigger a migration simultaneously.
+_sync_lock = asyncio.Lock()
+
+
+def _describe_db() -> Dict[str, str]:
+    """Build the {db_type, label, host, database_name, connected} payload."""
     db_type = os.environ.get("DB_TYPE", "mongodb").strip().lower()
-
-    info: dict = {
+    info: Dict[str, str] = {
         "db_type": db_type,
         "connected": bool(getattr(db, "is_connected", False)),
     }
@@ -27,10 +61,8 @@ async def get_db_info(_: dict = Depends(require_admin)):
     if db_type == "mongodb":
         info["label"] = "MongoDB"
         info["database_name"] = os.environ.get("DB_NAME", "")
-        # Host (without credentials) for the badge tooltip
         mongo_url = os.environ.get("MONGO_URL", "")
         if "@" in mongo_url:
-            # mongodb://user:pass@host:port/db  ->  host:port
             info["host"] = mongo_url.split("@", 1)[1].split("/", 1)[0]
         else:
             info["host"] = mongo_url.replace("mongodb://", "").split("/", 1)[0]
@@ -46,3 +78,139 @@ async def get_db_info(_: dict = Depends(require_admin)):
         info["label"] = db_type
 
     return info
+
+
+@router.get("/system/db-info")
+async def get_db_info(_: dict = Depends(require_admin)):
+    """Return active DB adapter metadata for the admin UI badge."""
+    return _describe_db()
+
+
+@router.get("/system/collection-stats")
+async def get_collection_stats(_: dict = Depends(require_admin)):
+    """Return per-collection document counts on the currently active database."""
+    async def _count_one(name: str):
+        try:
+            c = await db.get_collection(name).count_documents({})
+        except Exception:
+            c = -1
+        return {"name": name, "count": c}
+
+    # Run all count queries in parallel (important for Couchbase where each
+    # N1QL COUNT takes 3-5s on Capella; serial would take 60s+).
+    stats = await asyncio.gather(*[_count_one(n) for n in KNOWN_COLLECTIONS])
+    total = sum(s["count"] for s in stats if s["count"] > 0)
+
+    return {
+        "db_type": os.environ.get("DB_TYPE", "mongodb").strip().lower(),
+        "total_documents": total,
+        "collections": stats,
+    }
+
+
+@router.post("/system/sync-mongo-to-couchbase")
+async def sync_mongo_to_couchbase(_: dict = Depends(require_admin)):
+    """Mirror all documents from MongoDB -> Couchbase Capella.
+
+    Runs regardless of the currently active DB_TYPE. Always reads from MONGO_URL
+    and writes to COUCHBASE_CONNECTION_STRING/COUCHBASE_BUCKET. Idempotent:
+    uses `upsert_multi` so re-running is safe and will overwrite existing docs.
+    """
+    # Validate required env vars before doing any work
+    required = [
+        "MONGO_URL",
+        "DB_NAME",
+        "COUCHBASE_CONNECTION_STRING",
+        "COUCHBASE_BUCKET",
+        "COUCHBASE_USERNAME",
+        "COUCHBASE_PASSWORD",
+    ]
+    missing = [k for k in required if not os.environ.get(k)]
+    if missing:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Missing required env vars: {', '.join(missing)}",
+        )
+
+    if _sync_lock.locked():
+        raise HTTPException(status_code=409, detail="A sync is already in progress")
+
+    async with _sync_lock:
+        started = time.time()
+
+        # Lazy imports so the module doesn't force motor/couchbase loads at app startup.
+        from motor.motor_asyncio import AsyncIOMotorClient
+        from couchbase.auth import PasswordAuthenticator
+        from couchbase.cluster import Cluster
+        from couchbase.options import ClusterOptions
+
+        motor_client = AsyncIOMotorClient(os.environ["MONGO_URL"])
+        motor_db = motor_client[os.environ["DB_NAME"]]
+
+        def _connect_cluster():
+            auth = PasswordAuthenticator(
+                os.environ["COUCHBASE_USERNAME"], os.environ["COUCHBASE_PASSWORD"]
+            )
+            options = ClusterOptions(auth)
+            try:
+                options.apply_profile("wan_development")
+            except Exception:
+                pass
+            cluster = Cluster(os.environ["COUCHBASE_CONNECTION_STRING"], options)
+            cluster.wait_until_ready(timedelta(seconds=30))
+            return cluster
+
+        cluster = await asyncio.to_thread(_connect_cluster)
+        bucket_name = os.environ["COUCHBASE_BUCKET"]
+        bucket = cluster.bucket(bucket_name)
+        kv = bucket.default_collection()
+
+        per_collection: List[Dict] = []
+        total_written = 0
+        errors = 0
+
+        for name in KNOWN_COLLECTIONS:
+            try:
+                docs = await motor_db[name].find({}, {"_id": 0}).to_list(length=1000000)
+            except Exception as e:
+                per_collection.append({"name": name, "written": 0, "status": "read-error", "error": str(e)})
+                errors += 1
+                continue
+
+            if not docs:
+                per_collection.append({"name": name, "written": 0, "status": "empty"})
+                continue
+
+            def _upsert_all(collection_name: str, collection_docs: List[Dict]) -> int:
+                batch: Dict = {}
+                written = 0
+                for d in collection_docs:
+                    doc_id = d.get("id") or str(uuid.uuid4())
+                    body = {**d, "id": doc_id, "type": collection_name}
+                    batch[f"{collection_name}::{doc_id}"] = body
+                    if len(batch) >= 200:
+                        kv.upsert_multi(batch)
+                        written += len(batch)
+                        batch = {}
+                if batch:
+                    kv.upsert_multi(batch)
+                    written += len(batch)
+                return written
+
+            try:
+                written = await asyncio.to_thread(_upsert_all, name, docs)
+                total_written += written
+                per_collection.append({"name": name, "written": written, "status": "ok"})
+            except Exception as e:
+                errors += 1
+                per_collection.append({"name": name, "written": 0, "status": "write-error", "error": str(e)})
+
+        motor_client.close()
+        elapsed_seconds = round(time.time() - started, 2)
+
+        return {
+            "total_written": total_written,
+            "errors": errors,
+            "elapsed_seconds": elapsed_seconds,
+            "collections": per_collection,
+        }
