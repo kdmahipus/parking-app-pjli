@@ -1,6 +1,6 @@
 # PRD — Cebuana Lhuillier Parking Reservation System
-**Version:** 2.2  
-**Last Updated:** March 5, 2026
+**Version:** 2.3  
+**Last Updated:** April 24, 2026
 
 ---
 
@@ -11,6 +11,7 @@ Build a comprehensive corporate Parking Reservation System for Cebuana Lhuillier
 - Serves three roles: End Users (employees), Admins, and Parking Attendants
 - Supports multi-building, multi-floor zone-based access control
 - Enforces VIP designations, real-time occupancy tracking, and waitlisting
+- **v2.3 addition:** Run against either MongoDB (current) or Couchbase (Capella cloud / on-prem Enterprise) via an abstraction layer so deployments can switch databases without code changes.
 
 ---
 
@@ -27,8 +28,8 @@ Build a comprehensive corporate Parking Reservation System for Cebuana Lhuillier
 ## 3. Core Architecture
 
 - **Frontend:** React 19, TailwindCSS, shadcn/ui
-- **Backend:** FastAPI (Python), Motor (async MongoDB)
-- **Database:** MongoDB
+- **Backend:** FastAPI (Python), Motor (async MongoDB), Couchbase Python SDK 4.6
+- **Database:** MongoDB (default) or Couchbase Capella / Enterprise — selected at boot via `DB_TYPE` env var
 - **Auth:** JWT HttpOnly cookies + bcrypt + device fingerprinting
 - **Background Tasks:** auto no-show marking, waitlist expiry
 
@@ -131,6 +132,37 @@ Remediated 10 security findings from VAPT audit:
 - `/app/frontend/.env` - GENERATE_SOURCEMAP=false
 - `/app/frontend/package.json` - react-router-dom@7.13.1
 
+### Phase 8 — Database Abstraction Layer (completed Apr 24, 2026)
+
+Introduced a database abstraction so the same FastAPI app can run against either MongoDB or Couchbase Capella/Enterprise. Toggle via a single env var; no code changes needed to swap.
+
+**What was built:**
+- `/app/backend/database/` package replaces legacy `database.py`
+  - `interface.py` — Motor-shaped abstract API (`find`, `find_one`, `insert_one`, `update_one`, `delete_one`, cursor chain `sort().limit().skip().to_list()`)
+  - `mongodb.py` — thin passthrough adapter around Motor (zero behavior change in Mongo mode)
+  - `couchbase_db.py` — full adapter with:
+    - MongoDB-style filter → N1QL `WHERE` translation (`$in`, `$ne`, `$gt/$gte/$lt/$lte`, equality)
+    - Update operator translation (`$set`, `$inc`, `$addToSet` with `$each`)
+    - Fast KV path when filtering by `id` only
+    - Parallel GSI index creation across 30+ indexes on startup
+    - `asyncio.to_thread` offloading so blocking SDK calls don't starve the event loop
+  - `__init__.py` — `DB_TYPE` env-var driven factory + `get_db()` FastAPI dep
+- `/api/system/db-info` (admin-only) — returns `{db_type, label, host, database_name, connected}` for the admin UI
+- Sidebar badge `DbStatusBadge.js` — green "MONGODB" / red "COUCHBASE CAPELLA"
+- `/app/backend/scripts/migrate_mongo_to_couchbase.py` — idempotent data migration using `upsert_multi` batch writes (815 docs in 6s)
+- `/app/backend/scripts/test_couchbase_connection.py` — standalone Capella connectivity verifier
+
+**Verified:**
+- MongoDB mode regression: 15/15 pytest, no behavior change
+- Couchbase mode read-only smoke: 14/14 pytest, counts match Mongo exactly (47 users, 8 buildings, 17 floors, 160 slots, 74 reservations)
+- Migration tool successfully copied all 815 documents to Capella
+- Admin badge renders correctly in both modes
+
+**Operational notes:**
+- Capella allowlist: preview pod egress IP `34.170.12.145/32` is whitelisted
+- Preview pod egress IPs may rotate across sessions; production deployment will need its own allowlist entry
+- Switch DBs: edit `DB_TYPE` in `/app/backend/.env` → `sudo supervisorctl restart backend`
+
 ---
 
 ## 5. Documentation Suite (`/app/docs/`)
@@ -166,6 +198,7 @@ Remediated 10 security findings from VAPT audit:
 | GET | `/api/event-blocks/` | List event blocks |
 | DELETE | `/api/event-blocks/{id}` | Delete event block |
 | POST | `/api/parking-config` | Save config (includes main_building_exclusive) |
+| GET | `/api/system/db-info` | **NEW** Admin-only; active DB adapter info for UI badge |
 
 ---
 
