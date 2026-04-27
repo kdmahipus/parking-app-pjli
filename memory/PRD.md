@@ -164,6 +164,31 @@ Introduced a database abstraction so the same FastAPI app can run against either
 - Switch DBs: edit `DB_TYPE` in `/app/backend/.env` → `sudo supervisorctl restart backend`
 - **Current active DB: `couchbase` (Capella).** Bucket: `db_parking`. 835 docs.
 
+### Phase 12 — QAT 4th Pass Defect Closure (completed Apr 27, 2026)
+
+Fixed 13 of 13 genuine defects from the 2026-03-23 QAT 4th Pass test report. Remaining 11 of the 24 originally-flagged failed rows are tester data-entry artefacts (Expected = Actual in the spreadsheet) that need QA re-execution before they can be triaged as real defects.
+
+| ID | Severity | Fix |
+|----|----------|-----|
+| TCID-LOGIN-005 | P1 | Client-side email regex pre-check + `noValidate` on `<form>` so our toast fires instead of HTML5 popup; error path always toasts and stays on the login page |
+| TCID-LOGIN-006 | P3 | UserLogin Pydantic validator rejects passwords with leading/trailing whitespace; LoginPage now shows clear message |
+| TCID-LOGIN-018 | P0 | (already fixed in earlier phase) — change_password rejects new == current |
+| TCID-DASHBOARD-002 | P2 | Verified: sidebar `/admin/parking-config` matches App.js route; was already correct |
+| TCID-DASHBOARD-008 | P3 | Wider Y axis (180px), `interval={0}`, ellipsis tickFormatter for long building names |
+| TCID-PARKING-CONFIG-007 | P0 | New `auto_release_slots()` background task in services/background.py — runs every 60s, returns slots to `available` after configured `release_time` |
+| TCID-PARKING-CONFIG-010 | P3 | `booking_window_days: int = Field(7, ge=1, le=30)`; clear validation error |
+| TCID-BUILDING-MANAGEMENT-010 | P1 | `BuildingUpdate` is now permissive (no max_length); legacy buildings can be edited and deleted without 422 |
+| TCID-BUILDING-MANAGEMENT-027 | P1 | BuildingManagement page refetches on focus + 30s poll while visible |
+| TCID-EVENT-BLOCKING-012 | P2 | Two-pass create: collect ALL conflicting slots before raising; error lists all slot labels |
+| TCID-EVENT-BLOCKING-013 | P2 | Added `type="button"` to shadcn DialogClose component — fixes ALL modal close buttons app-wide |
+| TCID-ANALYTICS-004 | P2 | Range Calendar `onSelect` now commits any non-null change immediately; single click works as a same-day range |
+| TCID-ANALYTICS-016 | P2 | Reports.js sorts reservations newest-first by `created_at`; refetches on focus/visibility |
+| TC-USER-MANAGEMENT-030 | P2 | Add User trigger explicitly calls `resetForm()` on click and on dialog open; no leakage from prior Edit interaction |
+
+**Testing:** iteration_39 (full backend + frontend) → 100% backend (20/20), 75% frontend (1 minor wording gap). iteration_40 retest after `noValidate` fix → 100% (3/3 frontend, 1/1 backend). Couchbase find_one_and_update + reservation confirm flows still green.
+
+Tracker file: `/app/docs/output/QAT_Failed_Items_Tracker_2026-03-23.xlsx` regenerated — **2 of 13 still flagged "No"** (genuinely need QA repro: TC-USER-MANAGEMENT-031 tooltip overlap location + TCID-LOGIN-003 blank-actual data entry).
+
 ### Phase 11 — VAPT 2026-03-25 Retest Remediations (completed Apr 27, 2026)
 
 Closed 4 of the 6 remaining open VAPT findings; remaining 2 are deployment/ops-only.

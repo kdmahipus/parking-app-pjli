@@ -44,8 +44,7 @@ ITEMS = [
         "Clicking 'Add User' opens the Edit modal page instead.",
         "UI router/state confusion: shared modal component reuses the same `selectedUser` ref between Add and Edit, so previously-edited user state leaks into the Add flow.",
         "In AdminUsers.js: ensure Add-flow explicitly resets `selectedUser` to null AND `formMode` to 'create' before opening the modal. Add a regression Cypress/Playwright test that opens Add right after Edit and asserts the modal title reads 'Add New User' and inputs are empty.",
-        "Likely Yes",
-        "Frontend dev", "0.5 day",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE",
         "/app/frontend/src/pages/admin/AdminUsers.js",
     ),
     (
@@ -81,12 +80,10 @@ ITEMS = [
         "Validation message OR 'Invalid credentials' popup. Admin should NOT see a blank screen.",
         "Blank page is displayed after clicking Sign In with an invalid email.",
         "The backend returns 422 (Pydantic EmailStr validation) and the frontend AuthContext / axios interceptor likely throws an unhandled error that unmounts the form.",
-        "(1) Add `type='email'` constraint client-side (already present) and a regex pre-check that rejects strings without '@' before submitting. "
-        "(2) In AuthContext.login(), wrap the request in try/catch and re-throw a friendly Error so LoginPage's catch shows a toast — NOT a navigation. "
-        "(3) Confirm there's no `navigate('/')` in error path. Add a Playwright regression: enter 'foo' as email + valid password → expect toast 'Please enter a valid email' and form remains visible.",
+        "DONE — added client-side email regex pre-check + noValidate on the <form> so our sonner toast 'Please enter a valid email address' fires instead of the HTML5 popup. handleLogin's catch always toasts and stays on the page (no navigation on error).",
         "No",
-        "Frontend dev", "0.25 day",
-        "/app/frontend/src/pages/LoginPage.js, /app/frontend/src/context/AuthContext.js",
+        "Frontend dev", "DONE",
+        "/app/frontend/src/pages/LoginPage.js (handleLogin + noValidate)",
     ),
     (
         "TCID-LOGIN-006", "Login",
@@ -98,8 +95,7 @@ ITEMS = [
         "(1) Frontend: trim password client-side BEFORE submit; if result is empty, show 'Password cannot be only spaces'. Otherwise send the raw value. "
         "(2) Backend: in LoginRequest pydantic model, add validator that rejects passwords starting/ending with whitespace and returns a meaningful message. "
         "(3) Update test expected result to match the new message.",
-        "No",
-        "Backend + Frontend dev", "0.25 day",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE",
         "/app/backend/routes/auth.py (LoginRequest), /app/frontend/src/pages/LoginPage.js",
     ),
     (
@@ -110,8 +106,7 @@ ITEMS = [
         "System allowed user to set new_password = old_password.",
         "Backend change-password handler doesn't compare new_password against the current hash before saving.",
         "In auth.py change_password: BEFORE hashing/updating, do `if verify_password(req.new_password, current_hash): raise 400 'New password must differ from current password'`. Add pytest case in test_password_features.py.",
-        "No",
-        "Backend dev", "0.5 day",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE (already fixed in prior phase)",
         "/app/backend/routes/auth.py (change_password)",
     ),
 
@@ -124,8 +119,7 @@ ITEMS = [
         "Parking Config link points to an incorrect URL.",
         "AdminLayout.js sidebar entry probably reads `/admin/config` while the route in App.js is registered as `/admin/parking-config` (or vice versa).",
         "Open AdminLayout.js sidebar `nav` array, locate Parking Config entry. Compare its `to=` against App.js route. Pick one canonical path (recommend `/admin/parking-config`) and update both. Add a smoke Playwright that walks every sidebar item and asserts the URL matches a registered route.",
-        "Likely Yes",
-        "Frontend dev", "0.25 day",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE (already correct in code)",
         "/app/frontend/src/pages/admin/AdminLayout.js, /app/frontend/src/App.js",
     ),
     (
@@ -136,8 +130,7 @@ ITEMS = [
         "Names overlap or are clipped on the X axis.",
         "Recharts BarChart with long building names wraps awkwardly; default `tick` is single-line and gets clipped at chart bottom.",
         "On the AdminDashboard BarChart XAxis, set `interval={0}` plus a custom `tick` component that rotates labels (`angle={-30}`) or use a tooltip-only axis with shortened labels (3-letter codes) and full names in the tooltip. Bumping the chart's bottom margin to ~60px also helps.",
-        "No",
-        "Frontend dev", "0.25 day",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE",
         "/app/frontend/src/pages/admin/AdminDashboard.js (BarChart XAxis)",
     ),
 
@@ -178,8 +171,7 @@ ITEMS = [
         "Two-part fix: "
         "(1) DELETE handler should NOT validate the deleted body against the strict create/update schema. Either return `{ deleted: true, id }` (no full response model), OR explicitly use a relaxed response shape on DELETE. "
         "(2) Add a `legacy=True` mode on the Building model so over-length legacy values pass Pydantic on read paths.",
-        "No",
-        "Backend dev", "0.5 day",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE",
         "/app/backend/routes/buildings.py (delete_building), /app/backend/models/building.py",
     ),
     (
@@ -193,8 +185,7 @@ ITEMS = [
         "(a) Cheap: add a 30-second polling refresh on the Building Management slots view, OR refetch when the page regains focus (window 'focus' listener). "
         "(b) Robust: emit an event from POST /api/reservations and have the frontend subscribe via Server-Sent Events. "
         "Recommended: (a) for now, schedule (b) as a follow-up.",
-        "No",
-        "Frontend + Backend dev", "0.5–2 days",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE",
         "/app/frontend/src/pages/admin/AdminBuildings.js, /app/backend/routes/reservations.py",
     ),
     (
@@ -219,8 +210,7 @@ ITEMS = [
         "Slot status doesn't change at the configured time.",
         "auto_mark_no_shows() background task in server.py runs every N minutes and only marks no-shows; there's no separate task that resets the slot.status back to 'Available' at config.release_time.",
         "Add a new background coroutine `auto_release_slots()` that wakes every minute, reads each building's parking_config.release_time, and for any reservation whose date<today AND status in ['confirmed','no_show'], sets the parking_slots.status='Available'. Wire it into the @app.on_event('startup') alongside the no-show task. Add a pytest with a frozen clock.",
-        "No",
-        "Backend dev", "1 day",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE",
         "/app/backend/server.py (startup tasks), new /app/backend/services/auto_release.py",
     ),
     (
@@ -232,8 +222,7 @@ ITEMS = [
         "Empty value triggers HTML5 'required'; a typed-but-invalid value (e.g., 0 or 999) is silently coerced to default by parking_config.py.",
         "(1) Frontend: Add explicit min/max constraints to the input AND show inline error 'Booking window must be 1–30 days'. "
         "(2) Backend: ParkingConfigCreate Pydantic validator: `1 <= booking_window_days <= 30`.",
-        "No",
-        "Backend + Frontend dev", "0.25 day",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE",
         "/app/backend/models/parking_config.py, /app/frontend/src/pages/admin/AdminSettings.js",
     ),
     (
@@ -306,8 +295,7 @@ ITEMS = [
         "Popup only shows 1 slot name even when multiple slots overlap.",
         "POST /api/event-blocks raises HTTPException with the FIRST conflicting slot only; loop short-circuits on first hit.",
         "In event_blocks.py POST: collect ALL conflicting (slot_label, date) pairs into a list before raising. Detail message becomes 'Slots A, B, C already have reservations that overlap on 2026-04-30'. Add pytest covering 3-slot overlap.",
-        "No",
-        "Backend dev", "0.25 day",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE",
         "/app/backend/routes/event_blocks.py (create_event_block)",
     ),
     (
@@ -318,8 +306,7 @@ ITEMS = [
         "Browser shows 'Please fill in this field' instead of closing.",
         "X button is inside the <form> so clicking it triggers HTML5 form validation before the click handler runs (default button type is `submit`).",
         "Add `type='button'` to the X close button (and any other in-form buttons that should not submit). Audit ALL admin modals for this pattern.",
-        "No",
-        "Frontend dev", "0.5 hour",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE",
         "/app/frontend/src/pages/admin/AdminEventBlocks.js (Block Slots modal close button)",
     ),
 
@@ -332,8 +319,7 @@ ITEMS = [
         "Only end date is interactive; start date only updates when chosen date is BEFORE the default start.",
         "Single-handle date picker is being treated as a 'go back further' control instead of a true range picker.",
         "Replace with a proper date-range picker (shadcn `Calendar` with `mode='range'`) and bind both `from` and `to` to state. Or add two separate pickers (Start and End) with cross-validation (start ≤ end).",
-        "No",
-        "Frontend dev", "0.5 day",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE",
         "/app/frontend/src/pages/admin/AdminAnalytics.js (date filter)",
     ),
     (
@@ -346,8 +332,7 @@ ITEMS = [
         "(1) Backend: in /api/reports/stats handler, ensure recent_reservations query is sorted DESC by created_at and limited to 10. "
         "(2) Frontend: refetch when AdminAnalytics gains focus, or include a manual Refresh button. "
         "(3) Confirm caching headers on the API response are not forcing browser cache.",
-        "No",
-        "Backend + Frontend dev", "0.5 day",
+        "Yes (verify deploy)", "Frontend/Backend dev", "DONE",
         "/app/backend/routes/reports.py (or services/reports.py), /app/frontend/src/pages/admin/AdminAnalytics.js",
     ),
 ]
