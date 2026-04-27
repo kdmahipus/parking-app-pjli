@@ -137,3 +137,77 @@ async def check_waitlist_expiry():
             logger.error(f"Waitlist expiry check error: {e}")
 
         await asyncio.sleep(60)  # Check every minute
+
+
+
+async def auto_release_slots():
+    """QAT-PARKING-CONFIG-007 fix.
+
+    Resets parking_slots.status from 'reserved' / 'blocked' back to 'available'
+    once a building's configured `release_time` has passed. Runs every minute.
+
+    Algorithm:
+      1. For each building, read its parking_config.release_time (HH:MM).
+      2. If `now >= release_time` (HH:MM compare, server local time), then
+         take any slot in that building whose status != 'available' AND that
+         is NOT under an ACTIVE reservation right now -> set status='available'.
+      3. Slot statuses that should NEVER be auto-released: 'maintenance'.
+    """
+    while True:
+        try:
+            now = datetime.now(timezone.utc)
+            today_str = now.strftime("%Y-%m-%d")
+            current_time = now.strftime("%H:%M")
+
+            buildings = await db.buildings.find({}, {"_id": 0, "id": 1, "name": 1}).to_list(1000)
+            for b in buildings:
+                cfg = await db.parking_configs.find_one(
+                    {"building_id": b["id"]}, {"_id": 0, "release_time": 1}
+                )
+                release_time = (cfg or {}).get("release_time", "06:00")
+
+                # Only act when the release time has passed for today.
+                if current_time < release_time:
+                    continue
+
+                # Find slots in this building still flagged as not-available.
+                non_available = await db.parking_slots.find(
+                    {
+                        "building_id": b["id"],
+                        "status": {"$nin": ["available", "maintenance"]},
+                    },
+                    {"_id": 0, "id": 1, "label": 1},
+                ).to_list(5000)
+                if not non_available:
+                    continue
+
+                slot_ids = [s["id"] for s in non_available]
+
+                # Skip any slot that has an ACTIVE reservation right now (today, current hour).
+                active = await db.reservations.find(
+                    {
+                        "slot_id": {"$in": slot_ids},
+                        "date": today_str,
+                        "status": {
+                            "$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]
+                        },
+                        "start_time": {"$lte": current_time},
+                        "end_time": {"$gt": current_time},
+                    },
+                    {"_id": 0, "slot_id": 1},
+                ).to_list(5000)
+                busy = {a["slot_id"] for a in active}
+
+                releasable = [sid for sid in slot_ids if sid not in busy]
+                if releasable:
+                    result = await db.parking_slots.update_many(
+                        {"id": {"$in": releasable}}, {"$set": {"status": "available"}}
+                    )
+                    logger.info(
+                        f"Auto-release: {result.modified_count} slot(s) returned to "
+                        f"available in building {b.get('name')}"
+                    )
+        except Exception as e:
+            logger.error(f"Auto-release error: {e}")
+
+        await asyncio.sleep(60)  # Check every minute

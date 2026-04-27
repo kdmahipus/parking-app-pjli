@@ -322,9 +322,19 @@ const UserManagement = () => {
               </div>
             </DialogContent>
           </Dialog>
-          <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
+          <Dialog open={dialogOpen} onOpenChange={(open) => {
+            // QAT-USER-MANAGEMENT-030 fix: also reset on OPEN so the Add-User
+            // flow never inherits state from a previous Edit-User interaction.
+            if (open) resetForm();
+            setDialogOpen(open);
+            if (!open) resetForm();
+          }}>
             <DialogTrigger asChild>
-              <Button className="bg-[#08263e] hover:bg-[#051a2d] text-white" data-testid="add-user-btn"><Plus className="w-4 h-4 mr-2" /> Add User</Button>
+              <Button
+                className="bg-[#08263e] hover:bg-[#051a2d] text-white"
+                data-testid="add-user-btn"
+                onClick={resetForm}
+              ><Plus className="w-4 h-4 mr-2" /> Add User</Button>
             </DialogTrigger>
             <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
               <DialogHeader><DialogTitle>{editingUser ? 'Edit User' : 'Add New User'}</DialogTitle></DialogHeader>

@@ -57,8 +57,23 @@ const LoginPage = () => {
       toast.error('Please enter your email address');
       return;
     }
+    // QAT-LOGIN-005 fix: client-side email format check so an invalid email
+    // never reaches the server (which used to bubble a 422 that crashed the
+    // page into a blank state). Standard RFC-ish regex; backend EmailStr
+    // remains the source of truth.
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(loginEmail.trim())) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
     if (!password) {
       toast.error('Please enter your password');
+      return;
+    }
+    // QAT-LOGIN-006 fix: reject leading/trailing whitespace with a clear message
+    // (was showing the misleading HTML5 'Please fill in this field' before).
+    if (password !== password.trim() || !password.trim()) {
+      toast.error('Password cannot have leading or trailing spaces');
       return;
     }
 
@@ -71,7 +86,13 @@ const LoginPage = () => {
       else if (user.role === 'attendant') navigate('/attendant');
       else navigate('/dashboard');
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Login failed');
+      // QAT-LOGIN-005 fix: ALWAYS show a toast on login error and stay on the
+      // login page. Never let an unhandled error cause a blank page.
+      const detail =
+        error?.response?.data?.detail ||
+        error?.message ||
+        'Login failed. Please try again.';
+      toast.error(typeof detail === 'string' ? detail : 'Login failed');
       if (passwordRef.current) passwordRef.current.value = '';
     } finally { setLoading(false); }
   };

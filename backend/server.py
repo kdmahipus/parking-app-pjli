@@ -32,7 +32,7 @@ def get_allowed_origins():
 ALLOWED_ORIGINS = get_allowed_origins()
 
 from auth.security import hash_password
-from services.background import auto_mark_no_shows, check_waitlist_expiry
+from services.background import auto_mark_no_shows, check_waitlist_expiry, auto_release_slots
 from routes import (
     auth as auth_routes,
     users as user_routes,
@@ -127,6 +127,7 @@ async def start_background_tasks():
     await init_db()
     asyncio.create_task(auto_mark_no_shows())
     asyncio.create_task(check_waitlist_expiry())
+    asyncio.create_task(auto_release_slots())
     # Ensure database indexes (polymorphic: MongoDBDatabase / CouchbaseDatabase both implement this)
     try:
         await db.create_indexes()

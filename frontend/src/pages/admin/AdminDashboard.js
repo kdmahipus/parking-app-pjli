@@ -197,10 +197,22 @@ const AdminDashboard = () => {
           <CardContent>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={stats.building_breakdown} layout="vertical">
+                <BarChart data={stats.building_breakdown} layout="vertical" margin={{ top: 5, right: 20, bottom: 5, left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis type="number" />
-                  <YAxis type="category" dataKey="building_name" width={150} />
+                  {/* QAT-DASHBOARD-008 fix: building names were overlapping/clipped.
+                      Wider Y-axis + truncate-with-ellipsis tick keeps the chart
+                      tidy; the tooltip still shows the full name on hover. */}
+                  <YAxis
+                    type="category"
+                    dataKey="building_name"
+                    width={180}
+                    interval={0}
+                    tick={{ fontSize: 12 }}
+                    tickFormatter={(name) =>
+                      typeof name === 'string' && name.length > 22 ? name.slice(0, 21) + '…' : name
+                    }
+                  />
                   <Tooltip />
                   <Legend />
                   <Bar dataKey="total" fill="#08263e" name="Total" />

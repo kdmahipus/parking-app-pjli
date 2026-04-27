@@ -71,12 +71,17 @@ async def create_event_block(data: EventBlockCreate, current_user: dict = Depend
     slot_labels = []
     now = datetime.now(timezone.utc).isoformat()
 
-    for i, slot_id in enumerate(data.slot_ids):
+    # PASS 1: validate that NO slot has an overlapping reservation. We collect
+    # ALL conflicts in a single pass so the error message lists every conflicting
+    # slot at once (QAT-EVENT-BLOCKING-012 fix — was only reporting the first one).
+    conflicts = []
+    slots_by_id = {}
+    for slot_id in data.slot_ids:
         slot = await db.parking_slots.find_one({"id": slot_id}, {"_id": 0})
         if not slot:
             raise HTTPException(status_code=404, detail=f"Slot {slot_id} not found")
+        slots_by_id[slot_id] = slot
 
-        # Check for overlapping active reservations
         existing = await db.reservations.find({
             "slot_id": slot_id,
             "date": data.date,
@@ -87,10 +92,22 @@ async def create_event_block(data: EventBlockCreate, current_user: dict = Depend
             ex_start = time_to_minutes(ex["start_time"])
             ex_end = time_to_minutes(ex["end_time"])
             if new_start < ex_end and new_end > ex_start:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Slot {slot['label']} already has a reservation that overlaps with this time on {data.date}",
-                )
+                conflicts.append(slot["label"])
+                break  # one conflict per slot is enough for the message
+
+    if conflicts:
+        if len(conflicts) == 1:
+            detail = f"Slot {conflicts[0]} already has a reservation that overlaps with this time on {data.date}"
+        else:
+            detail = (
+                f"Slots {', '.join(conflicts)} already have reservations that overlap "
+                f"with this time on {data.date}"
+            )
+        raise HTTPException(status_code=400, detail=detail)
+
+    # PASS 2: insert the event-block reservations now that we know there are no conflicts.
+    for i, slot_id in enumerate(data.slot_ids):
+        slot = slots_by_id[slot_id]
 
         plate = None
         if data.vehicle_plates and i < len(data.vehicle_plates):

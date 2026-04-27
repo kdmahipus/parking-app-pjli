@@ -47,10 +47,14 @@ class BuildingCreate(BaseModel):
 
 
 class BuildingUpdate(BaseModel):
-    name: Optional[str] = Field(None, min_length=1, max_length=30)
-    address: Optional[str] = Field(None, max_length=80)
-    address_line_1: Optional[str] = Field(None, max_length=30)
-    address_line_2: Optional[str] = Field(None, max_length=30)
+    # QAT-BUILDING-MANAGEMENT-010 fix: PUT/update is intentionally MORE permissive
+    # than CREATE so legacy buildings with values exceeding the new char limits
+    # (introduced in Phase 6 UX improvements) can still be edited and ultimately
+    # deleted without hitting Pydantic 422 errors. The CREATE path remains strict.
+    name: Optional[str] = Field(None, min_length=1)
+    address: Optional[str] = None
+    address_line_1: Optional[str] = None
+    address_line_2: Optional[str] = None
 
 
 class BuildingResponse(BaseModel):

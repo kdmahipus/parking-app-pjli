@@ -51,6 +51,19 @@ class UserLogin(BaseModel):
     email: EmailStr
     password: str
 
+    # QAT-LOGIN-006 fix: explicitly reject passwords that are entirely whitespace
+    # or have stray leading/trailing whitespace. Previously the HTML5 'required'
+    # validation surfaced a misleading 'Please fill in this field' message even
+    # though the field had content.
+    @field_validator("password")
+    @classmethod
+    def _password_must_not_be_whitespace(cls, v: str) -> str:
+        if v != v.strip():
+            raise ValueError("Password cannot start or end with whitespace")
+        if not v.strip():
+            raise ValueError("Password cannot be empty or only whitespace")
+        return v
+
 
 class UserResponse(BaseModel):
     id: str

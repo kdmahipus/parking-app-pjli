@@ -82,11 +82,32 @@ const Reports = () => {
       const response = await reservationsAPI.getAll({
         building_id: filters.building_id || undefined
       });
-      setReservations(response.data);
+      // QAT-ANALYTICS-016 fix: sort newest-first so 'Recent Reservations'
+      // really shows the latest activity, regardless of backend insertion order.
+      const sorted = [...(response.data || [])].sort((a, b) => {
+        const ka = a.created_at || `${a.date} ${a.start_time}`;
+        const kb = b.created_at || `${b.date} ${b.start_time}`;
+        return kb.localeCompare(ka);
+      });
+      setReservations(sorted);
     } catch {
       // Reservations fetch failed silently
     }
   };
+
+  // QAT-ANALYTICS-016 fix: refresh on focus / visibility change so coming back
+  // to the Reports tab always picks up brand-new bookings without F5.
+  useEffect(() => {
+    const onFocus = () => { fetchStats(); fetchReservations(); };
+    const onVis = () => { if (!document.hidden) onFocus(); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters]);
 
   const fetchInsightHistory = async () => {
     try {
@@ -274,9 +295,17 @@ const Reports = () => {
                   mode="range"
                   selected={{ from: filters.start_date, to: filters.end_date }}
                   onSelect={(range) => {
-                    if (range?.from && range?.to) {
-                      setFilters({ ...filters, start_date: range.from, end_date: range.to });
-                    }
+                    // QAT-ANALYTICS-004 fix: previously this only committed
+                    // state when BOTH from AND to were present. The shadcn
+                    // range Calendar emits {from: X, to: undefined} on the
+                    // first click, so users perceived the start-date click
+                    // as a no-op. Now: any click updates state immediately
+                    // and pending half-ranges show as a single-day selection
+                    // until the second click completes the range.
+                    if (!range) return;
+                    const from = range.from || filters.start_date;
+                    const to = range.to || range.from || filters.end_date;
+                    setFilters({ ...filters, start_date: from, end_date: to });
                   }}
                   numberOfMonths={2}
                 />

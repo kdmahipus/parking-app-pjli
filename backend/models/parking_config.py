@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 
@@ -7,11 +7,14 @@ class ParkingConfigCreate(BaseModel):
     release_time: str = "06:00"
     default_start_time: str = "08:00"
     default_end_time: str = "18:00"
-    booking_window_days: int = 7
+    # QAT-PARKING-CONFIG-010 fix: enforce sane bounds on booking window so a
+    # value of 0 or 999 is rejected with a clear error instead of being silently
+    # coerced.
+    booking_window_days: int = Field(7, ge=1, le=30)
     no_show_release_enabled: bool = False
-    no_show_release_minutes: int = 30
+    no_show_release_minutes: int = Field(30, ge=5, le=240)
     waitlist_enabled: bool = False
-    waitlist_notification_window_minutes: int = 15
+    waitlist_notification_window_minutes: int = Field(15, ge=5, le=240)
     main_building_exclusive: bool = False
 
 

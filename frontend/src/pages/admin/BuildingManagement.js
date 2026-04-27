@@ -39,6 +39,25 @@ const BuildingManagement = () => {
 
   useEffect(() => { fetchBuildings(); }, []);
 
+  // QAT-BUILDING-MANAGEMENT-027 fix: refresh slot statuses when this tab/window
+  // regains focus (and on a 30-second poll while visible) so slot colors
+  // (Available -> Reserved) update without a manual reload after a reservation
+  // is created elsewhere.
+  useEffect(() => {
+    const onFocus = () => fetchBuildings();
+    const onVisibility = () => { if (!document.hidden) fetchBuildings(); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    const interval = setInterval(() => {
+      if (!document.hidden) fetchBuildings();
+    }, 30000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+      clearInterval(interval);
+    };
+  }, []);
+
   const fetchBuildings = async () => {
     try {
       const response = await buildingsAPI.getAll();
