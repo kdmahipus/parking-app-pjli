@@ -169,7 +169,7 @@ const LoginPage = () => {
               <CardDescription>Sign in to your account</CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleLogin} className="space-y-4">
+              <form onSubmit={handleLogin} className="space-y-4" noValidate>
                 <div className="space-y-2">
                   <Label htmlFor="login-email">Email</Label>
                   {/* V-09 FIX: Generic placeholder that doesn't reveal email domain */}
