@@ -86,6 +86,37 @@ async def get_db_info(_: dict = Depends(require_admin)):
     return _describe_db()
 
 
+@router.get("/system/build-info")
+async def get_build_info():
+    """V-10 FIX: cheap unauthenticated build-stamp endpoint so VAPT retests
+    and CDN invalidation checks can verify the freshly-built bundle is being
+    served. Returns the deploy timestamp and the current backend dependency
+    versions of security-sensitive packages.
+
+    Public on purpose — no secrets revealed; used to detect stale caches.
+    """
+    import importlib.metadata as md
+    import time
+
+    def _ver(pkg: str) -> str:
+        try:
+            return md.version(pkg)
+        except Exception:
+            return "unknown"
+
+    return {
+        "deployed_at": os.environ.get("DEPLOY_TIMESTAMP", "unknown"),
+        "server_time": int(time.time()),
+        "python_packages": {
+            "fastapi": _ver("fastapi"),
+            "motor": _ver("motor"),
+            "couchbase": _ver("couchbase"),
+            "pyjwt": _ver("PyJWT"),
+            "bcrypt": _ver("bcrypt"),
+        },
+    }
+
+
 @router.get("/system/collection-stats")
 async def get_collection_stats(_: dict = Depends(require_admin)):
     """Return per-collection document counts on the currently active database."""

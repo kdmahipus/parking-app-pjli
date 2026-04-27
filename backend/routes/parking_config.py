@@ -3,32 +3,51 @@ from fastapi import APIRouter, Depends
 
 from database import db
 from auth.security import get_current_user, require_admin
-from models import ParkingConfigCreate, ParkingConfigResponse
+from models import ParkingConfigCreate, ParkingConfigResponse, ParkingConfigPublicResponse
 
 router = APIRouter()
 
 
-@router.get("/parking-config/{building_id}", response_model=ParkingConfigResponse)
+@router.get("/parking-config/{building_id}")
 async def get_parking_config(building_id: str, current_user: dict = Depends(get_current_user)):
+    """V-02 FIX: return the full config to admins; return a trimmed public view to
+    everyone else (no_show_release_*, waitlist_*, main_building_exclusive are hidden)."""
+    is_admin = current_user.get("role") == "admin"
     config = await db.parking_configs.find_one({"building_id": building_id}, {"_id": 0})
     if not config:
-        return ParkingConfigResponse(
+        if is_admin:
+            return ParkingConfigResponse(
+                id="default",
+                building_id=building_id,
+                release_time="06:00",
+                default_start_time="08:00",
+                default_end_time="18:00",
+                booking_window_days=7,
+                no_show_release_enabled=False,
+                no_show_release_minutes=30,
+            )
+        return ParkingConfigPublicResponse(
             id="default",
             building_id=building_id,
             release_time="06:00",
             default_start_time="08:00",
             default_end_time="18:00",
             booking_window_days=7,
-            no_show_release_enabled=False,
-            no_show_release_minutes=30,
         )
-    return ParkingConfigResponse(**{
+
+    base = {
         "id": config.get("id", "default"),
         "building_id": config.get("building_id", building_id),
         "release_time": config.get("release_time", "06:00"),
         "default_start_time": config.get("default_start_time", "08:00"),
         "default_end_time": config.get("default_end_time", "18:00"),
         "booking_window_days": config.get("booking_window_days", 7),
+    }
+    if not is_admin:
+        return ParkingConfigPublicResponse(**base)
+
+    return ParkingConfigResponse(**{
+        **base,
         "no_show_release_enabled": config.get("no_show_release_enabled", False),
         "no_show_release_minutes": config.get("no_show_release_minutes", 30),
         "waitlist_enabled": config.get("waitlist_enabled", False),

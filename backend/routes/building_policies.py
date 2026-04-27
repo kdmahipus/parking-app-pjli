@@ -96,6 +96,22 @@ async def get_slot_registrations(
     if user_id:
         query["user_id"] = user_id
 
+    # V-02 FIX: non-admins must only see their OWN active slot registrations.
+    # Attendants are scoped to the buildings they're assigned to (operational visibility).
+    role = current_user.get("role")
+    if role == "user":
+        query["user_id"] = current_user["id"]
+    elif role == "attendant":
+        assigned = current_user.get("assigned_buildings") or []
+        if not assigned:
+            return []
+        # Don't override a more-specific building_id filter the caller asked for,
+        # as long as it's within the attendant's assigned set.
+        if building_id and building_id not in assigned:
+            return []
+        if not building_id:
+            query["building_id"] = {"$in": assigned}
+
     regs = await db.slot_registrations.find(query, {"_id": 0}).to_list(1000)
 
     # Batch enrich with user names and slot labels
@@ -121,7 +137,13 @@ async def get_slot_registrations(
 
 @router.get("/slot-registrations/user/{user_id}")
 async def get_user_slot_registrations(user_id: str, current_user: dict = Depends(get_current_user)):
-    """Get all active slot registrations for a specific user."""
+    """Get all active slot registrations for a specific user.
+
+    V-02 FIX: a non-admin caller may only request their own user_id.
+    """
+    if current_user.get("role") != "admin" and current_user.get("id") != user_id:
+        raise HTTPException(status_code=403, detail="Cannot view another user's slot registrations")
+
     regs = await db.slot_registrations.find(
         {"user_id": user_id, "status": "active"}, {"_id": 0}
     ).to_list(100)

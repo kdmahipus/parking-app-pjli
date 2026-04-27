@@ -94,11 +94,15 @@ async def root():
 
 app.include_router(api_router)
 
-# V-03 FIX: Use explicit allowed origins instead of wildcard
+# V-03 FIX: explicit allowed origins (fail-closed). When CORS_ORIGINS is empty,
+# we now register NO origins instead of "*". This is safe in two prod modes:
+#   1) Same-origin: frontend nginx reverse-proxies /api -> backend (no CORS needed)
+#   2) Cross-origin: operator MUST set CORS_ORIGINS env var with the exact origin(s)
+# If you're running purely locally and need wildcard, set CORS_ORIGINS="*" explicitly.
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=ALLOWED_ORIGINS if ALLOWED_ORIGINS else ["*"],  # Fallback for dev only
+    allow_origins=ALLOWED_ORIGINS if ALLOWED_ORIGINS else [],
     allow_methods=["*"],
     allow_headers=["*"],
 )

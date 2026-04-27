@@ -77,22 +77,30 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(requir
     if user_data.role == "attendant" and not user_data.assigned_buildings:
         raise HTTPException(status_code=400, detail="Attendants must be assigned to at least one building")
 
+    # V-08 FIX: defense-in-depth CSV/Excel formula injection sanitization on every
+    # text field that may be exported. Applies even on single-user create (not just bulk).
+    safe_first_name        = sanitize_csv_field(user_data.first_name)
+    safe_last_name         = sanitize_csv_field(user_data.last_name)
+    safe_company           = sanitize_csv_field(user_data.company)
+    safe_job_family        = sanitize_csv_field(user_data.job_family) if user_data.job_family else user_data.job_family
+    safe_parking_sticker   = sanitize_csv_field(user_data.parking_sticker_number) if user_data.parking_sticker_number else user_data.parking_sticker_number
+
     user_id = str(uuid.uuid4())
     user_doc = {
         "id": user_id,
         "email": user_data.email,
         "password": hash_password(user_data.password),
-        "first_name": user_data.first_name,
-        "last_name": user_data.last_name,
-        "company": user_data.company,
+        "first_name": safe_first_name,
+        "last_name": safe_last_name,
+        "company": safe_company,
         "role": user_data.role,
         "assigned_buildings": user_data.assigned_buildings,
         "main_building": user_data.main_building,
         "tags": user_data.tags,
         "default_start_time": user_data.default_start_time,
         "default_end_time": user_data.default_end_time,
-        "parking_sticker_number": user_data.parking_sticker_number,
-        "job_family": user_data.job_family,
+        "parking_sticker_number": safe_parking_sticker,
+        "job_family": safe_job_family,
         "is_blocked": False,
         "must_change_password": True,
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -102,17 +110,17 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(requir
     return UserResponse(
         id=user_id,
         email=user_data.email,
-        first_name=user_data.first_name,
-        last_name=user_data.last_name,
-        company=user_data.company,
+        first_name=safe_first_name,
+        last_name=safe_last_name,
+        company=safe_company,
         role=user_data.role,
         assigned_buildings=user_data.assigned_buildings,
         main_building=user_data.main_building,
         tags=user_data.tags,
         default_start_time=user_data.default_start_time,
         default_end_time=user_data.default_end_time,
-        parking_sticker_number=user_data.parking_sticker_number,
-        job_family=user_data.job_family,
+        parking_sticker_number=safe_parking_sticker,
+        job_family=safe_job_family,
         must_change_password=True,
         created_at=user_doc["created_at"],
     )
@@ -120,19 +128,20 @@ async def create_user(user_data: UserCreate, current_user: dict = Depends(requir
 
 @router.put("/users/{user_id}", response_model=UserResponse)
 async def update_user(user_id: str, user_data: UserBase, current_user: dict = Depends(require_admin)):
+    # V-08 FIX: sanitize CSV/Excel-formula payloads on update path too
     update_data = {
         "email": user_data.email,
-        "first_name": user_data.first_name,
-        "last_name": user_data.last_name,
-        "company": user_data.company,
+        "first_name": sanitize_csv_field(user_data.first_name),
+        "last_name": sanitize_csv_field(user_data.last_name),
+        "company": sanitize_csv_field(user_data.company),
         "role": user_data.role,
         "assigned_buildings": user_data.assigned_buildings,
         "main_building": user_data.main_building,
         "tags": user_data.tags,
         "default_start_time": user_data.default_start_time,
         "default_end_time": user_data.default_end_time,
-        "parking_sticker_number": user_data.parking_sticker_number,
-        "job_family": user_data.job_family,
+        "parking_sticker_number": sanitize_csv_field(user_data.parking_sticker_number) if user_data.parking_sticker_number else user_data.parking_sticker_number,
+        "job_family": sanitize_csv_field(user_data.job_family) if user_data.job_family else user_data.job_family,
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     result = await db.users.find_one_and_update(

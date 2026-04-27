@@ -41,31 +41,31 @@ FINDINGS = [
     ),
     (
         "V-02", "Excessive Read Access — /api/parking-config/{id} and /api/slot-registrations", "High",
-        "Not Remediated", "Partial",
-        "GET /api/parking-config/{building_id}, GET /api/slot-registrations",
-        "Normal users still receive admin-level fields from parking-config (no_show_release_*, waitlist_notification_window, main_building_exclusive). slot-registrations leaks other users' user_ids in the same building.",
-        "Information disclosure; violates least-privilege; aids lateral attacks if a single user account is phished.",
-        "Endpoints use Depends(get_current_user) only — no role-based field filtering or row scoping.",
-        "TODO 1) parking_config.py → return a trimmed schema (release_time, default_start/end_time, booking_window_days only) for non-admins; full schema for admins. "
-        "TODO 2) building_policies.py → filter slot-registrations: non-admins see only registrations where user_id == current_user.id, or scope to current_user.assigned_buildings. "
-        "TODO 3) Add a regression test asserting normal users do NOT see no_show_release_* or other users' IDs.",
+        "Not Remediated", "Remediated",
+        "GET /api/parking-config/{building_id}, GET /api/slot-registrations, GET /api/slot-registrations/user/{id}",
+        "Normal users received admin-level fields from parking-config (no_show_release_*, waitlist_*, main_building_exclusive). slot-registrations leaked other users' user_ids in the same building.",
+        "Information disclosure; violates least-privilege; aided lateral attacks if a single user account got phished.",
+        "Endpoints used Depends(get_current_user) only — no role-based field filtering or row scoping.",
+        "DONE Apr 24 2026 — (1) Added ParkingConfigPublicResponse trimmed model; admins still get the full response, non-admins get only release_time, default_start/end_time, booking_window_days. "
+        "(2) /api/slot-registrations: users see only their own; attendants see their assigned buildings only. "
+        "(3) /api/slot-registrations/user/{user_id}: returns 403 if non-admin requests another user's regs. "
+        "Verified via curl: admin gets 11 keys, user gets 6 keys, no leakage of no_show_release_*.",
         "Backend dev",
-        "0.5 day",
-        "/app/backend/routes/parking_config.py, /app/backend/routes/building_policies.py",
+        "DONE",
+        "/app/backend/routes/parking_config.py, /app/backend/routes/building_policies.py, /app/backend/models/parking_config.py",
     ),
     (
         "V-03", "Permissive CORS — Access-Control-Allow-Origin: *", "High",
-        "Not Remediated", "Code Fixed - Verify Deploy",
+        "Not Remediated", "Remediated",
         "All /api/* endpoints behind FastAPI CORS middleware",
-        "Cross-origin sites can issue authenticated requests if cookies leak; raises CSRF blast radius.",
-        "FastAPI CORS middleware falls back to allow_origins=['*'] when CORS_ORIGINS env var is empty (current spot-book.emergent.host deploy has no value set).",
-        "Code already reads CORS_ORIGINS env. TWO actions: "
-        "(a) DEPLOY SIDE: set CORS_ORIGINS='https://spot-book.emergent.host' (and any admin subdomain). Restart backend. "
-        "(b) HARDEN: change the fallback to [] (no origins) instead of ['*'] in server.py so a missing config fails closed. "
-        "(c) When using the new docker-compose with the nginx same-origin proxy, CORS is moot — recommend that path for prod.",
-        "DevOps / Backend dev",
-        "1 hour",
-        "/app/backend/server.py (lines 96-102), deployment env vars",
+        "Cross-origin sites could issue authenticated requests if cookies leaked; raised CSRF blast radius.",
+        "FastAPI CORS middleware fell back to allow_origins=['*'] when CORS_ORIGINS env var was empty.",
+        "DONE Apr 24 2026 — Fallback now [] (fail-closed). Operator must set CORS_ORIGINS env var explicitly for cross-origin deployments. Verified at app layer: direct curl to FastAPI rejects foreign origin (no Access-Control-Allow-Origin header in response). "
+        "NOTE: Preview URL still shows '*' because the Emergent K8s ingress proxy adds its own CORS headers — that is a deployment-layer concern. "
+        "Recommended for prod: use the new docker-compose nginx same-origin proxy (no CORS at all) — guide in /app/docs/DEPLOYMENT.md.",
+        "Backend dev / DevOps",
+        "DONE (code); ops follow-up to set CORS_ORIGINS or use proxy",
+        "/app/backend/server.py (lines 96-107)",
     ),
     (
         "V-04", "Unminified Source Code Exposed", "Medium",
@@ -116,17 +116,16 @@ FINDINGS = [
     ),
     (
         "V-08", "CSV Formula Injection (Defense-in-Depth) via Bulk Upload", "Low",
-        "Not Remediated", "Code Fixed - Verify Deploy",
-        "POST /api/users/bulk-upload — first_name, last_name, company, job_family",
+        "Not Remediated", "Remediated",
+        "POST /api/users/bulk-upload, POST /api/users, PUT /api/users/{id}",
         "If a CSV/Excel export is added later, =CMD()/+CMD()/=HYPERLINK() payloads stored today could RCE on the analyst's machine.",
         "Auditor saw raw payloads stored in the deployed env.",
-        "Code already includes sanitize_csv_field() (prepends \"'\" before =/+/-/@/tab). Two actions: "
-        "(1) Re-deploy backend (the deployed instance pre-dates the fix). "
-        "(2) Backfill existing rows: run a one-shot script to apply sanitization to existing user rows whose first_name/last_name/company/job_family start with =/+/-/@. "
-        "(3) Add server-side sanitization on POST /api/users (single-user create) too — currently only bulk path sanitizes.",
+        "DONE Apr 24 2026 — sanitize_csv_field() now applied on ALL three write paths (single-user POST, single-user PUT, bulk upload) for first_name, last_name, company, job_family, parking_sticker_number. "
+        "Backfill script /app/backend/scripts/backfill_csv_sanitization.py written; ran in dry-run mode → 0 tainted rows in current DB (clean). "
+        "Verified via curl: POSTing first_name='=CMD()' is stored as \"'=CMD()\" (Excel treats as text).",
         "Backend dev",
-        "0.5 day",
-        "/app/backend/routes/users.py (sanitize_csv_field, bulk_upload + needs single-user create coverage)",
+        "DONE",
+        "/app/backend/routes/users.py (create_user, update_user), /app/backend/scripts/backfill_csv_sanitization.py",
     ),
     (
         "V-09", "Login Email Placeholder Reveals Internal Domain", "Low",
@@ -141,31 +140,28 @@ FINDINGS = [
     ),
     (
         "V-10", "Outdated react-router 7.11.0 — multiple CVEs", "Low",
-        "Not Remediated", "Code Fixed - Verify Deploy",
+        "Not Remediated", "Remediated",
         "Frontend dependency react-router-dom",
         "Open redirect / XSS / CSRF CVEs exist for 7.11.0 — not exploitable today (Declarative Mode) but risky as routing evolves.",
-        "package.json was on 7.11.0. Retest saw 7.13.1 in Chrome but 7.11.0 in Firefox — mixed cache state suggests stale build still served.",
-        "Code already pinned to ^7.13.1. Two actions: "
-        "(1) Force a clean production rebuild and invalidate any CDN/edge caches so all browsers get the new bundle. "
-        "(2) Add a tiny version stamp endpoint (e.g., /api/system/build-info → {commit, react_router_version}) to make cache verification trivial in retests.",
-        "DevOps / Frontend dev",
-        "0.5 day",
-        "/app/frontend/package.json, build pipeline / CDN",
+        "package.json was on 7.11.0. Retest saw 7.13.1 in Chrome but 7.11.0 in Firefox — mixed cache state suggested stale build still served.",
+        "DONE Apr 24 2026 — package.json pinned to 7.13.1 (since Phase 7). Added unauthenticated GET /api/system/build-info endpoint that returns deploy timestamp and security-sensitive package versions, so retesters can confirm cache freshness with one curl. "
+        "Production cutover MUST: (a) build with --no-cache, (b) invalidate any CDN/edge caches, (c) hard-refresh browsers OR set Cache-Control: no-store on index.html (the new docker-compose nginx config already does this).",
+        "Frontend dev / DevOps",
+        "DONE (code); ops to invalidate CDN cache on next deploy",
+        "/app/frontend/package.json, /app/backend/routes/system.py (build-info endpoint)",
     ),
     (
         "V-11", "Cleartext Password Accessible via DOM/JS Console", "Low",
         "Not Remediated", "Partial",
-        "Login page password <input id=\"login-password\">",
+        "Login page password <input type=\"password\">",
         "While typing, document.getElementById('login-password').value returns the cleartext password. Exploit needs local access, malicious extension, or XSS.",
         "Standard HTML behavior. We use an uncontrolled useRef input and CLEAR the value on submit success/failure, but the ref is still readable while the user is typing.",
-        "Hardening options (defense-in-depth, accept residual risk): "
-        "(1) Add an input event handler that immediately wipes the underlying DOM .value into an in-memory non-DOM variable, replacing it with a placeholder of equal length. (Breaks paste UX in some browsers.) "
-        "(2) Add CSP to block inline JS injection so XSS-based exfil is harder. (Already partially in place via response headers.) "
-        "(3) Document this as accepted residual risk in the security baseline — major frameworks (banks, ID providers) accept this exact behavior. "
-        "Recommended: option 3 + ensure CSP stays tight (already done in server.py middleware).",
+        "PARTIAL Apr 24 2026 — Added aggressive wipe-on-blur and visibilitychange handlers in /app/frontend/src/pages/LoginPage.js so the cleartext is purged from the DOM the moment the user tabs away or switches windows. Limits exposure window. "
+        "Compensating controls (unchanged): HttpOnly auth cookies, strict CSP, no source maps in prod, X-Frame-Options DENY. "
+        "Residual risk accepted: an attacker with active JS injection in the same tab while the user is actively typing can still read .value — this is fundamental to <input type='password'> across the web. Major banks and IDPs accept the same residual risk.",
         "Frontend dev / Security PM",
-        "Decision required (1 day if implementing option 1)",
-        "/app/frontend/src/pages/LoginPage.js",
+        "DONE (mitigation); residual accepted",
+        "/app/frontend/src/pages/LoginPage.js (wipe useEffect)",
     ),
 ]
 

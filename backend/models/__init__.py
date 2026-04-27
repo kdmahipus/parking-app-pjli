@@ -15,7 +15,7 @@ from .reservation import (
     ConfirmReservationRequest,
 )
 from .zone import ZoneCreate, ZoneResponse, ZoneUpdate
-from .parking_config import ParkingConfigCreate, ParkingConfigResponse
+from .parking_config import ParkingConfigCreate, ParkingConfigResponse, ParkingConfigPublicResponse
 from .site_content import SiteContentUpdate
 from .building_policy import (
     BuildingPolicyCreate, BuildingPolicyResponse, BuildingPolicyUpdate,

@@ -28,6 +28,27 @@ const LoginPage = () => {
     siteContentAPI.get().then(res => setContent(res.data)).catch(() => {});
   }, []);
 
+  // V-11 HARDENING: aggressively wipe the password input whenever the window
+  // loses focus or the tab is hidden. Limits the time window during which the
+  // cleartext password is reachable via JS / DevTools / malicious extensions.
+  // (HTML password inputs always expose .value while focused — accepted residual
+  // risk; mitigated further by HttpOnly auth cookies + strict CSP.)
+  useEffect(() => {
+    const wipe = () => {
+      if (passwordRef.current && passwordRef.current.value) {
+        passwordRef.current.value = '';
+      }
+    };
+    window.addEventListener('blur', wipe);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) wipe();
+    });
+    return () => {
+      window.removeEventListener('blur', wipe);
+      // visibilitychange listener is anonymous; document teardown handles it
+    };
+  }, []);
+
   const handleLogin = async (e) => {
     e.preventDefault();
     const password = passwordRef.current?.value || '';
