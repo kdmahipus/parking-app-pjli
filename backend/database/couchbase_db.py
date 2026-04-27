@@ -470,6 +470,105 @@ class CouchbaseCollection(CollectionInterface):
         # App doesn't call aggregate() anywhere today. Placeholder returns [].
         return []
 
+    async def find_one_and_update(
+        self,
+        filter: Dict[str, Any],
+        update: Dict[str, Any],
+        projection: Optional[Dict[str, Any]] = None,
+        return_document: bool = False,
+        upsert: bool = False,
+    ) -> Optional[Dict[str, Any]]:
+        """Mongo-shaped find_one_and_update for Couchbase.
+
+        Implementation: locate the doc (KV fast-path if filter is just {"id": X},
+        else N1QL), apply the update operators, KV.replace the doc, then return
+        the BEFORE or AFTER snapshot per `return_document`.
+        """
+        # Helper: handle Motor's pymongo.ReturnDocument enum values too
+        return_after = bool(return_document)
+
+        # Fast path: id-only filter -> single KV round-trip + replace
+        if len(filter) == 1 and "id" in filter and not isinstance(filter["id"], dict):
+            def _kv_op() -> Optional[Dict[str, Any]]:
+                try:
+                    res = self._kv.get(self._key(filter["id"]))
+                    before = res.content_as[dict]
+                except DocumentNotFoundException:
+                    if not upsert:
+                        return None
+                    base = {**filter}
+                    new_doc = _apply_update(base, update)
+                    new_doc.setdefault("id", filter["id"])
+                    self._kv.upsert(self._key(filter["id"]), new_doc)
+                    return new_doc if return_after else None
+
+                after = _apply_update(before, update)
+                self._kv.replace(self._key(filter["id"]), after)
+                return after if return_after else before
+
+            doc = await asyncio.to_thread(_kv_op)
+            return _apply_projection(doc, projection) if doc else None
+
+        # General path
+        matches = await self._load_by_filter(filter, limit=1)
+        if not matches:
+            if not upsert:
+                return None
+            def _ins_upsert():
+                base = {**filter}
+                new_doc = _apply_update(base, update)
+                doc_id = new_doc.get("id") or base.get("id")
+                if doc_id is None:
+                    raise ValueError("Upsert requires 'id' in filter or update payload")
+                new_doc["id"] = doc_id
+                self._kv.upsert(self._key(doc_id), new_doc)
+                return new_doc
+            after = await asyncio.to_thread(_ins_upsert)
+            return _apply_projection(after, projection) if return_after else None
+
+        before = matches[0]
+        after = _apply_update(before, update)
+
+        def _replace():
+            self._kv.replace(self._key(before["id"]), after)
+        await asyncio.to_thread(_replace)
+
+        return _apply_projection(after if return_after else before, projection)
+
+    async def find_one_and_delete(
+        self,
+        filter: Dict[str, Any],
+        projection: Optional[Dict[str, Any]] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """Mongo-shaped find_one_and_delete: returns the doc that was removed."""
+        if len(filter) == 1 and "id" in filter and not isinstance(filter["id"], dict):
+            def _kv_op():
+                try:
+                    res = self._kv.get(self._key(filter["id"]))
+                    doc = res.content_as[dict]
+                except DocumentNotFoundException:
+                    return None
+                try:
+                    self._kv.remove(self._key(filter["id"]))
+                except DocumentNotFoundException:
+                    pass
+                return doc
+
+            doc = await asyncio.to_thread(_kv_op)
+            return _apply_projection(doc, projection) if doc else None
+
+        matches = await self._load_by_filter(filter, limit=1)
+        if not matches:
+            return None
+        doc = matches[0]
+        def _remove():
+            try:
+                self._kv.remove(self._key(doc["id"]))
+            except DocumentNotFoundException:
+                pass
+        await asyncio.to_thread(_remove)
+        return _apply_projection(doc, projection)
+
     async def create_index(self, keys: Any, **kwargs: Any) -> Any:
         # Centralized in CouchbaseDatabase.create_indexes(); per-call no-op.
         return None

@@ -95,6 +95,30 @@ class CollectionInterface(ABC):
         ...
 
     @abstractmethod
+    async def find_one_and_update(
+        self,
+        filter: Dict[str, Any],
+        update: Dict[str, Any],
+        projection: Optional[Dict[str, Any]] = None,
+        return_document: bool = False,
+        upsert: bool = False,
+    ) -> Optional[Dict[str, Any]]:
+        """Motor-style find_one_and_update.
+
+        return_document=True (or pymongo's ReturnDocument.AFTER) returns the
+        updated doc. Default returns the original (pre-update) doc.
+        """
+        ...
+
+    @abstractmethod
+    async def find_one_and_delete(
+        self,
+        filter: Dict[str, Any],
+        projection: Optional[Dict[str, Any]] = None,
+    ) -> Optional[Dict[str, Any]]:
+        ...
+
+    @abstractmethod
     async def create_index(self, keys: Any, **kwargs: Any) -> Any:
         """No-op friendly; adapters translate to their native index syntax where possible."""
         ...
