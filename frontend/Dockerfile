@@ -9,7 +9,7 @@
 # ---------------------------------------------------------------------------
 
 # ----- Stage 1: build static assets ---------------------------------------
-FROM node:20-alpine AS build
+FROM node:20.20.2-alpine AS build
 
 WORKDIR /app
 
@@ -29,7 +29,7 @@ RUN yarn build
 
 
 # ----- Stage 2: nginx runtime ---------------------------------------------
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.27.5-alpine AS runtime
 
 # Replace the default server with our SPA + /api reverse-proxy config
 RUN rm -f /etc/nginx/conf.d/default.conf

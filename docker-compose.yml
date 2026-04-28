@@ -20,7 +20,7 @@ name: parking-app
 services:
 
   mongo:
-    image: mongo:7
+    image: mongo:7.0.31
     container_name: parking_mongo
     restart: unless-stopped
     profiles: ["default"]
