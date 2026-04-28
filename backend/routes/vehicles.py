@@ -6,6 +6,8 @@ from fastapi import APIRouter, HTTPException, Depends
 from database import db
 from auth.security import get_current_user
 from models import VehicleCreate, VehicleResponse, UserRole
+from models.reservation import ReservationStatus
+from datetime import datetime, timezone, date as date_cls
 
 router = APIRouter()
 
@@ -44,6 +46,25 @@ async def delete_vehicle(vehicle_id: str, current_user: dict = Depends(get_curre
     query = {"id": vehicle_id}
     if current_user["role"] != UserRole.ADMIN:
         query["user_id"] = current_user["id"]
+
+    # PPA-14 fix: refuse to delete a vehicle that has any active future bookings.
+    today = date_cls.today().isoformat()
+    blocking = await db.reservations.find_one(
+        {
+            "vehicle_id": vehicle_id,
+            "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]},
+            "date": {"$gte": today},
+        },
+        {"_id": 0, "id": 1, "date": 1},
+    )
+    if blocking:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Cannot delete vehicle — it has an active reservation on "
+                f"{blocking.get('date')}. Cancel the reservation first."
+            ),
+        )
 
     result = await db.vehicles.delete_one(query)
     if result.deleted_count == 0:

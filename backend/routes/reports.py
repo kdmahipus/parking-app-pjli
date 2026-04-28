@@ -88,7 +88,7 @@ async def get_stats(
             "total_users": total_users,
             "occupancy_rate": round((confirmed / total_slots * 100) if total_slots > 0 else 0, 2),
         },
-        "daily_breakdown": list(daily_stats.values()),
+        "daily_breakdown": sorted(daily_stats.values(), key=lambda d: d.get("date") or ""),
         "building_breakdown": list(building_stats.values()),
     }
 

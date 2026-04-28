@@ -294,6 +294,23 @@ async def cancel_reservation(reservation_id: str, current_user: dict = Depends(g
     if not reservation:
         raise HTTPException(status_code=404, detail="Reservation not found")
 
+    # PPA-62 fix: do not allow cancelling a reservation whose date is already in
+    # the past. (Today is fine — user might have ended early; only strictly
+    # past dates are blocked.)
+    from datetime import date as date_cls
+    res_date = reservation.get("date") or ""
+    try:
+        if res_date and res_date < date_cls.today().isoformat():
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot cancel a past reservation",
+            )
+    except HTTPException:
+        raise
+    except Exception:
+        # Malformed date — let the original code path handle it
+        pass
+
     await db.reservations.update_one(
         {"id": reservation_id},
         {"$set": {"status": ReservationStatus.CANCELLED}},

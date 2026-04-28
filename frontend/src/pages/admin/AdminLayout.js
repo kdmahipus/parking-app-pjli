@@ -152,7 +152,10 @@ const AdminLayout = ({ children }) => {
 
       {/* Main Content */}
       <main className="lg:ml-64">
-        <div className="p-4 md:p-8">
+        {/* PPA-31 fix: extra bottom padding so the floating "Made with Emergent"
+            platform badge in the bottom-right corner never overlaps Save / submit
+            buttons sitting at the end of admin pages. */}
+        <div className="p-4 md:p-8 pb-24 md:pb-28">
           {children}
         </div>
       </main>
