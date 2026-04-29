@@ -240,3 +240,75 @@ Before flipping DNS:
 - [ ] Log shipping configured (`docker compose logs -f` → your log store)
 - [ ] Uptime monitoring pings `GET /health` and `GET /healthz` (frontend)
 - [ ] `docker compose exec backend pytest` passes against the production image
+
+
+---
+
+## 10. One-command operations (deploy/, Makefile)
+
+A set of vetted shell scripts under `./deploy/` (and matching `make` targets at the repo root) wrap every routine ops action. Every script is idempotent, exits non-zero on failure, and reads `.env` so a single source of truth drives both Compose and the helpers.
+
+| Action                               | Script                              | Make target                |
+|--------------------------------------|-------------------------------------|----------------------------|
+| First deploy (default / Mongo)       | `./deploy/deploy.sh`                | `make deploy`              |
+| First deploy (Couchbase Capella)     | `./deploy/deploy.sh couchbase`      | `make deploy-couchbase`    |
+| Forced no-cache rebuild              | `FORCE_REBUILD=1 ./deploy/deploy.sh`| `make rebuild`             |
+| Rolling update (rebuild + recreate)  | `./deploy/update.sh [couchbase]`    | `make update[-couchbase]`  |
+| Stop containers (data preserved)     | `./deploy/teardown.sh`              | `make teardown`            |
+| Stop **and** delete data volumes     | `./deploy/teardown.sh --purge`      | `make purge`               |
+| Snapshot Mongo + uploads to `./backups/` | `./deploy/backup.sh`            | `make backup`              |
+| Restore from a snapshot folder       | `./deploy/restore.sh ./backups/<ts>`| `make restore SRC=...`     |
+| Tail logs (one or all services)      | `./deploy/logs.sh [backend\|frontend\|mongo]` | `make logs[-...]`|
+| Post-deploy smoke test               | `./deploy/health.sh`                | `make health`              |
+| Backend / frontend container shell   | —                                   | `make shell-backend`, `make shell-frontend` |
+
+`deploy.sh` runs pre-flight checks before anything starts:
+
+1. **Docker present** — fails fast if `docker` or `docker compose` is missing.
+2. **`.env` present** — copies `.env.example` if missing and bails out so the operator can fill in secrets.
+3. **`JWT_SECRET` not the placeholder** — refuses to deploy with the throw-away dev value.
+4. **Couchbase profile** — refuses to deploy if any `COUCHBASE_*` var is empty.
+5. **Healthy wait loop** — polls `docker compose ps` for up to 120 s and surfaces unhealthy services.
+6. **Smoke test** — calls `health.sh` (frontend `/healthz`, backend `/health`, reverse-proxied `/api/buildings`) before declaring success.
+
+### First-admin override
+
+Production deployments should never ship with the dev seed credentials. Set:
+
+```dotenv
+FIRST_ADMIN_EMAIL=ops@your-org.com
+FIRST_ADMIN_PASSWORD=<32+ char random>
+FIRST_ADMIN_COMPANY=Your Org
+```
+
+If these are blank, the backend logs a `WARNING: Seeding admin with DEV defaults …` line at startup so it can never go unnoticed. The seed only runs once — when no admin row exists — so rotating these env vars later does **not** clobber an existing admin.
+
+### Backup format
+
+`./deploy/backup.sh` writes to `./backups/<UTC-ISO-timestamp>/` containing:
+
+- `mongo-<DB_NAME>.archive` — `mongodump --archive` stream (skipped on Couchbase profile; use Capella's built-in backups instead).
+- `uploads.tar.gz` — the contents of the `parking_uploads` named volume.
+
+Restore is symmetric: `./deploy/restore.sh ./backups/<ts>` will `mongorestore --drop` (overwriting the current DB) **only after** typing `RESTORE` at the confirmation prompt.
+
+### CI/CD integration
+
+`health.sh` exits non-zero on any failure, so wire it as the final post-deploy step in your pipeline:
+
+```yaml
+- name: Smoke test
+  run: ./deploy/health.sh
+```
+
+### Hardened production checklist (updated)
+
+- [ ] `.env` has a strong, unique `JWT_SECRET` (`openssl rand -hex 64`)
+- [ ] `FIRST_ADMIN_EMAIL` + `FIRST_ADMIN_PASSWORD` set to a customer-owned credential (not the dev defaults)
+- [ ] `COOKIE_SECURE=true` and TLS terminated upstream (Caddy / Traefik / ALB)
+- [ ] Capella `Allowed IPs` includes the deploy host's egress IP (Couchbase profile only)
+- [ ] `./deploy/backup.sh` scheduled via cron (e.g. nightly: `0 2 * * * cd /opt/parking && ./deploy/backup.sh`)
+- [ ] Backups offsited (S3 / GCS / Azure Blob) — the `./backups/` folder is otherwise just a local copy
+- [ ] Uptime monitor pings both `/healthz` (frontend) and `/health` (backend) every minute
+- [ ] Log shipping in place (`docker compose logs -f` piped to Loki / CloudWatch / Stackdriver)
+- [ ] Tested `./deploy/restore.sh` end-to-end on a staging environment before the first prod incident

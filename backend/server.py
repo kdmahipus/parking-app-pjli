@@ -158,17 +158,30 @@ async def start_background_tasks():
     except Exception as e:
         logger.error(f"Cleanup migration error: {e}")
 
-    # Ensure default admin exists
+    # Ensure default admin exists. Email/password are env-overridable so
+    # production deployments can ship without the dev-test credentials.
     try:
         admin = await db.users.find_one({"role": "admin"}, {"_id": 0})
         if not admin:
+            seed_email = os.environ.get("FIRST_ADMIN_EMAIL", "admin.test@cebuana.com").strip().lower()
+            seed_password = os.environ.get("FIRST_ADMIN_PASSWORD", "Test123!")
+            using_defaults = (
+                seed_email == "admin.test@cebuana.com"
+                and seed_password == "Test123!"
+            )
+            if using_defaults:
+                logger.warning(
+                    "Seeding admin with DEV defaults (admin.test@cebuana.com / Test123!). "
+                    "Set FIRST_ADMIN_EMAIL and FIRST_ADMIN_PASSWORD in your .env "
+                    "before running in production."
+                )
             admin_doc = {
                 "id": str(uuid.uuid4()),
-                "email": "admin.test@cebuana.com",
-                "password": hash_password("Test123!"),
+                "email": seed_email,
+                "password": hash_password(seed_password),
                 "first_name": "Admin",
                 "last_name": "User",
-                "company": "Cebuana Lhuillier",
+                "company": os.environ.get("FIRST_ADMIN_COMPANY", "Cebuana Lhuillier"),
                 "role": "admin",
                 "is_blocked": False,
                 "assigned_buildings": [],
@@ -179,7 +192,7 @@ async def start_background_tasks():
                 "created_at": datetime.now(timezone.utc).isoformat(),
             }
             await db.users.insert_one(admin_doc)
-            logger.info("Default admin account created: admin.test@cebuana.com")
+            logger.info(f"Default admin account created: {seed_email}")
     except Exception as e:
         logger.error(f"Failed to seed admin account: {e}")
 
