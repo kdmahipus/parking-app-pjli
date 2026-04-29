@@ -283,31 +283,51 @@ const Reports = () => {
               </Select>
             </div>
 
+            {/* PPA-54 final fix: two separate single-date pickers eliminate
+                react-day-picker range-mode quirks (clicking inside an
+                existing range emits onSelect(undefined), so the start date
+                never updated). Each picker now commits its date on click. */}
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" className="justify-start" data-testid="date-range-btn">
+                <Button variant="outline" className="justify-start" data-testid="start-date-btn">
                   <CalendarIcon className="w-4 h-4 mr-2" />
-                  {format(filters.start_date, 'MMM dd')} - {format(filters.end_date, 'MMM dd, yyyy')}
+                  Start: {format(filters.start_date, 'MMM dd, yyyy')}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="end">
                 <Calendar
-                  mode="range"
-                  selected={{ from: filters.start_date, to: filters.end_date }}
-                  onSelect={(range) => {
-                    // QAT-ANALYTICS-004 fix: previously this only committed
-                    // state when BOTH from AND to were present. The shadcn
-                    // range Calendar emits {from: X, to: undefined} on the
-                    // first click, so users perceived the start-date click
-                    // as a no-op. Now: any click updates state immediately
-                    // and pending half-ranges show as a single-day selection
-                    // until the second click completes the range.
-                    if (!range) return;
-                    const from = range.from || filters.start_date;
-                    const to = range.to || range.from || filters.end_date;
-                    setFilters({ ...filters, start_date: from, end_date: to });
+                  mode="single"
+                  selected={filters.start_date}
+                  onSelect={(date) => {
+                    if (!date) return;
+                    // If the new start is after current end, push end to match.
+                    const newEnd = date > filters.end_date ? date : filters.end_date;
+                    setFilters({ ...filters, start_date: date, end_date: newEnd });
                   }}
-                  numberOfMonths={2}
+                  data-testid="start-date-calendar"
+                />
+              </PopoverContent>
+            </Popover>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="justify-start" data-testid="end-date-btn">
+                  <CalendarIcon className="w-4 h-4 mr-2" />
+                  End: {format(filters.end_date, 'MMM dd, yyyy')}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="end">
+                <Calendar
+                  mode="single"
+                  selected={filters.end_date}
+                  onSelect={(date) => {
+                    if (!date) return;
+                    // If the new end is before current start, pull start back.
+                    const newStart = date < filters.start_date ? date : filters.start_date;
+                    setFilters({ ...filters, start_date: newStart, end_date: date });
+                  }}
+                  disabled={(date) => date < filters.start_date}
+                  data-testid="end-date-calendar"
                 />
               </PopoverContent>
             </Popover>
