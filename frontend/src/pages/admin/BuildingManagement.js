@@ -491,17 +491,17 @@ const BuildingManagement = () => {
                                         ) : (
                                           <div className="relative group/slot">
                                             <div
-                                              className={`aspect-square rounded-lg flex items-center justify-center text-xs font-mono cursor-pointer transition-all overflow-hidden
+                                              className={`aspect-square rounded-lg flex flex-col items-center justify-center gap-0.5 text-xs font-mono cursor-pointer transition-all overflow-hidden p-1
                                                 ${slot.status === 'available'
                                                   ? 'bg-green-100 border-2 border-green-300 text-green-700 hover:border-[#08263e] hover:ring-1 hover:ring-[#08263e]'
                                                   : slot.status === 'maintenance'
-                                                    ? 'bg-red-50 border-2 border-red-300 text-red-500'
+                                                    ? 'bg-red-50 border-2 border-red-300 text-red-700'
                                                     : 'bg-gray-200 border-2 border-gray-300 text-gray-500'}`}
                                               onClick={() => { setEditingSlotId(slot.id); setEditSlotLabel(slot.label); }}
-                                              title={slot.label}
+                                              title={slot.status === 'maintenance' ? `${slot.label} — Blocked` : slot.label}
                                               data-testid={`slot-${slot.id}`}>
-                                              <span className="truncate px-0.5 max-w-full">{slot.label}</span>
-                                              {slot.status === 'maintenance' && <span className="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-red-100/40 rounded-lg text-[8px] text-red-500 font-bold">BLOCKED</span>}
+                                              <span className="truncate px-0.5 max-w-full leading-tight">{slot.label}</span>
+                                              {slot.status === 'maintenance' && <span className="text-[8px] font-semibold uppercase tracking-wider opacity-90 leading-none" data-testid={`slot-blocked-${slot.id}`}>Blocked</span>}
                                             </div>
                                             {/* Hover action buttons */}
                                             <div className="absolute -top-2 -right-2 hidden group-hover/slot:flex gap-0.5 z-10">
