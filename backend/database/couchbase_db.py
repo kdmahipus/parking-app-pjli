@@ -99,6 +99,22 @@ class _N1qlBuilder:
 
     def _condition(self, key: str, value: Any) -> str:
         if isinstance(value, dict) and value and all(k.startswith("$") for k in value.keys()):
+            # Pre-pass: combine $regex + $options (Mongo-style flags) into a
+            # single inline-flag regex that Couchbase RE2 understands.
+            if "$regex" in value and "$options" in value:
+                pattern = value["$regex"]
+                flags = value.pop("$options") or ""
+                inline = ""
+                if "i" in flags:
+                    inline += "i"
+                if "s" in flags:
+                    inline += "s"
+                if "m" in flags:
+                    inline += "m"
+                if inline and not str(pattern).startswith("(?"):
+                    pattern = f"(?{inline}){pattern}"
+                value = {**value, "$regex": pattern}
+
             sub = []
             for op, op_value in value.items():
                 p = self._next_param()
@@ -123,7 +139,9 @@ class _N1qlBuilder:
                         f"`{key}` IS NOT MISSING" if op_value else f"`{key}` IS MISSING"
                     )
                 elif op == "$regex":
-                    sub.append(f"REGEXP_LIKE(`{key}`, ${p})")
+                    # Mongo's $regex does substring matching; Couchbase's
+                    # REGEXP_LIKE is anchored. Use REGEXP_CONTAINS for parity.
+                    sub.append(f"REGEXP_CONTAINS(`{key}`, ${p})")
                 else:
                     raise ValueError(f"Unsupported query operator: {op}")
             return "(" + " AND ".join(sub) + ")"

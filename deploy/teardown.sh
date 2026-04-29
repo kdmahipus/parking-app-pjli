@@ -10,9 +10,9 @@ cd "$(dirname "$0")/.."
 if [[ "${1:-}" == "--purge" ]]; then
   read -rp "This DELETES the mongo_data and parking_uploads volumes. Type DELETE to confirm: " ack
   [[ "$ack" == "DELETE" ]] || { echo "Aborted."; exit 1; }
-  docker compose --profile couchbase --profile default down -v
+  docker compose --profile dev-mongo down -v
   echo "[teardown] Containers + volumes removed."
 else
-  docker compose --profile couchbase --profile default down
+  docker compose --profile dev-mongo down
   echo "[teardown] Containers stopped. Volumes preserved."
 fi

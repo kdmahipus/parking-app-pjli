@@ -10,7 +10,7 @@ stamp=$(date -u +%Y%m%dT%H%M%SZ)
 out="./backups/${stamp}"
 mkdir -p "$out"
 
-DB_TYPE=$(grep -E '^DB_TYPE=' .env 2>/dev/null | cut -d= -f2 || echo "mongodb")
+DB_TYPE=$(grep -E '^DB_TYPE=' .env 2>/dev/null | cut -d= -f2 || echo "couchbase")
 DB_NAME=$(grep -E '^DB_NAME=' .env 2>/dev/null | cut -d= -f2 || echo "parking")
 
 if [[ "$DB_TYPE" == "mongodb" ]]; then
@@ -20,7 +20,10 @@ if [[ "$DB_TYPE" == "mongodb" ]]; then
     > "${out}/mongo-${DB_NAME}.archive"
   echo "[backup]   -> ${out}/mongo-${DB_NAME}.archive  ($(du -h "${out}/mongo-${DB_NAME}.archive" | cut -f1))"
 else
-  echo "[backup] DB_TYPE=$DB_TYPE — skipping mongodump. Use Capella console for Couchbase backups."
+  echo "[backup] DB_TYPE=$DB_TYPE — skipping mongodump."
+  echo "[backup]   For Capella: use the cluster's Backup tab (automated by default)."
+  echo "[backup]   For Enterprise: run cbbackupmgr from a cluster node, or schedule"
+  echo "[backup]   a sidecar container that calls cbbackupmgr against the cluster."
 fi
 
 echo "[backup] Tarballing parking_uploads volume…"

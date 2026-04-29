@@ -405,3 +405,71 @@ Disables certificate validation entirely. The backend logs this as a security re
 - **Migration from Mongo**: `docker compose exec backend python -m scripts.migrate_mongo_to_couchbase` works regardless of Capella/Enterprise — it talks to whatever `DB_TYPE=couchbase` resolves to.
 - **Backups**: Capella's automated backups don't apply on Enterprise. Use `cbbackupmgr` from a node in the cluster, or wrap it in a scheduled sidecar container. Update `./deploy/backup.sh` if you want that integrated alongside the existing Mongo path.
 
+
+---
+
+## 12. Database cleanup & maintenance
+
+The app already self-cleans during normal operation — three background loops in `backend/services/background.py` run continuously:
+
+| Loop | Cadence | Action |
+|---|---|---|
+| `auto_mark_no_shows` | 5 min | Past pending reservations → `no_show`; auto-release the slot after the building's `no_show_release_minutes` window |
+| `check_waitlist_expiry` | 1 min | "Notified" waitlist entries past their window → `expired`; promote next person |
+| `auto_release_slots` | 1 min | After `release_time` each day, flip non-available slots back to `available` if no active reservation |
+
+For **operator-driven** cleanup, the `db_cleanup` tool routes through the abstraction layer so it works identically against MongoDB (dev) and Couchbase (prod):
+
+```bash
+make cleanup-routine    # safe: same actions as the 3 loops, idempotent
+make cleanup-test       # prompts; removes test_*/Test fixtures
+make reset-data         # prompts; wipe DATA tables, re-seed admin (schema kept)
+make reset-all          # prompts; wipe EVERYTHING, re-seed admin
+```
+
+Or directly:
+
+```bash
+docker compose exec backend python -m scripts.db_cleanup routine
+docker compose exec backend python -m scripts.db_cleanup purge-test-data --yes
+docker compose exec backend python -m scripts.db_cleanup reset-data --yes
+docker compose exec backend python -m scripts.db_cleanup reset-all --yes
+```
+
+### Subcommand semantics
+
+**`routine`** — idempotent maintenance, runs the same logic as the background loops in one shot. Safe to schedule via cron from outside the container as a "watchdog" in case the in-process loops ever stall.
+
+**`purge-test-data`** — surgical removal. Targets:
+- Users whose email matches `test` (case-insensitive) **and is not an admin**
+- Users whose email starts with `ratelimit_reg_` or `overlap.test.`
+- Buildings whose name starts with `Test ` (and all descendants — floors, slots, configs, reservations, waitlist, vehicles, event_blocks, notifications)
+
+Useful before a customer demo or to clean fixtures left behind by automated tests on staging.
+
+**`reset-data`** — drops every row from data tables (reservations, waitlist, vehicles, slot_registrations, ai_insights, sessions, notifications, event_blocks, **users**), re-seeds the admin from `FIRST_ADMIN_*` env vars. Buildings, floors, slots, configs survive — i.e. operational schema is preserved. Useful for staging refreshes when you want to keep the configured buildings.
+
+**`reset-all`** — drops everything (data + buildings + floors + slots + configs + templates + site_content + migrations) and re-seeds the admin. Use only when you want a totally blank cluster and intend to re-import via `migrate_mongo_to_couchbase.py` or fresh setup.
+
+### Couchbase note (collection-level truncate)
+
+`reset-data` and `reset-all` issue per-document deletes through the abstraction's `delete_many({})`. For a Couchbase cluster with very large collections (millions of docs), this can be slow because it walks the bucket. A faster alternative is to drop and recreate the collection via N1QL, which we deliberately avoid in `db_cleanup` because dropping a collection also tears down all GSI indexes. If you need a fast, full wipe, instead:
+
+```bash
+# 1. Drop and recreate the bucket from the Capella console (or cbadm cli for Enterprise)
+# 2. Re-provision the 18 collections + indexes
+docker compose exec backend python -m scripts.provision_couchbase_collections
+# 3. Re-seed admin
+docker compose exec backend python -m scripts.db_cleanup reset-data --yes
+```
+
+### Production cleanup pattern (recommended cron)
+
+```cron
+# /etc/cron.d/parking-cleanup
+*/15 * * * * root cd /opt/parking && ./deploy/cleanup.sh routine >> /var/log/parking-cleanup.log 2>&1
+0 3   * * * root cd /opt/parking && ./deploy/backup.sh    >> /var/log/parking-backup.log 2>&1
+```
+
+`routine` is idempotent and cheap (a few queries against indexed fields), so running it every 15 min as a belt-and-suspenders to the in-process loops is harmless.
+

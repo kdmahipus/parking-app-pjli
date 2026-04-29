@@ -1,18 +1,22 @@
 # Parking Reservation — Docker Compose
 #
-# Profiles:
-#   default        : backend + frontend + mongo (self-contained local stack)
-#   couchbase      : backend + frontend (Mongo omitted; backend points at Capella)
+# Production posture: Couchbase ONLY (Capella or self-hosted Enterprise).
+# The optional `dev-mongo` profile spins up a local MongoDB for engineers
+# that want to iterate without provisioning a Couchbase cluster.
 #
-# Usage:
-#   Local all-in-one (MongoDB):
-#     cp .env.example .env   # fill JWT_SECRET etc.
+# Profiles
+#   (default)        : backend + frontend, expects external Couchbase cluster
+#   dev-mongo        : backend + frontend + local mongo (DB_TYPE=mongodb)
+#
+# Usage
+#   Production (Couchbase Capella OR Enterprise):
+#     cp .env.example .env   # set DB_TYPE=couchbase + COUCHBASE_* vars
 #     docker compose up -d --build
 #
-#   Production against Couchbase Capella:
-#     DB_TYPE=couchbase docker compose --profile couchbase up -d --build
+#   Local dev with bundled MongoDB:
+#     DB_TYPE=mongodb docker compose --profile dev-mongo up -d --build
 #
-# The frontend container reverse-proxies /api/* to the backend service by DNS name,
+# The frontend container reverse-proxies /api/* to the backend service by DNS,
 # so no CORS config is needed and browser cookies stay same-origin.
 
 name: parking-app
@@ -23,7 +27,7 @@ services:
     image: mongo:7.0.31
     container_name: parking_mongo
     restart: unless-stopped
-    profiles: ["default"]
+    profiles: ["dev-mongo"]
     environment:
       MONGO_INITDB_DATABASE: ${DB_NAME:-parking}
     volumes:
@@ -41,8 +45,8 @@ services:
     container_name: parking_backend
     restart: unless-stopped
     environment:
-      # Database selection
-      DB_TYPE: ${DB_TYPE:-mongodb}
+      # Database selection — Couchbase is the production default.
+      DB_TYPE: ${DB_TYPE:-couchbase}
 
       # MongoDB (used when DB_TYPE=mongodb)
       MONGO_URL: ${MONGO_URL:-mongodb://mongo:27017}

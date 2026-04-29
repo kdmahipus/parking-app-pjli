@@ -16,23 +16,23 @@ echo "[update] Pulling latest base images…"
 docker compose pull --ignore-buildable || true
 
 echo "[update] Rebuilding application images…"
-if [[ "$PROFILE" == "couchbase" ]]; then
-  DB_TYPE=couchbase docker compose --profile couchbase build
+if [[ "$PROFILE" == "dev-mongo" ]]; then
+  DB_TYPE=mongodb docker compose --profile dev-mongo build
 else
   docker compose build
 fi
 
 echo "[update] Recreating backend (graceful)…"
-if [[ "$PROFILE" == "couchbase" ]]; then
-  DB_TYPE=couchbase docker compose --profile couchbase up -d --no-deps backend
+if [[ "$PROFILE" == "dev-mongo" ]]; then
+  DB_TYPE=mongodb docker compose --profile dev-mongo up -d --no-deps backend
 else
   docker compose up -d --no-deps backend
 fi
 sleep 4
 
 echo "[update] Recreating frontend (zero-downtime to user from nginx side)…"
-if [[ "$PROFILE" == "couchbase" ]]; then
-  DB_TYPE=couchbase docker compose --profile couchbase up -d --no-deps frontend
+if [[ "$PROFILE" == "dev-mongo" ]]; then
+  DB_TYPE=mongodb docker compose --profile dev-mongo up -d --no-deps frontend
 else
   docker compose up -d --no-deps frontend
 fi

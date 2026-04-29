@@ -44,10 +44,11 @@ if grep -qE '^JWT_SECRET=changeme' .env; then
   echo "ERROR: JWT_SECRET is still the placeholder. Generate one with: openssl rand -hex 64" >&2
   exit 1
 fi
-if [[ "$PROFILE" == "couchbase" ]]; then
+# Production default is Couchbase: ensure cluster vars are set.
+if [[ "$PROFILE" != "dev-mongo" ]]; then
   for v in COUCHBASE_CONNECTION_STRING COUCHBASE_BUCKET COUCHBASE_USERNAME COUCHBASE_PASSWORD; do
     if ! grep -qE "^${v}=.+\$" .env; then
-      echo "ERROR: $v is empty in .env (required for couchbase profile)." >&2
+      echo "ERROR: $v is empty in .env (required for the default Couchbase profile). Use 'deploy.sh dev-mongo' if you want the bundled MongoDB." >&2
       exit 1
     fi
   done
@@ -57,11 +58,11 @@ fi
 BUILD_FLAGS="--build"
 [[ "$FORCE_REBUILD" == "1" ]] && BUILD_FLAGS="--build --no-cache"
 
-if [[ "$PROFILE" == "couchbase" ]]; then
-  echo "[deploy] Profile: couchbase  (backend + frontend, no local mongo)"
-  DB_TYPE=couchbase docker compose --profile couchbase up -d $BUILD_FLAGS
+if [[ "$PROFILE" == "dev-mongo" ]]; then
+  echo "[deploy] Profile: dev-mongo  (backend + frontend + bundled MongoDB)"
+  DB_TYPE=mongodb docker compose --profile dev-mongo up -d $BUILD_FLAGS
 else
-  echo "[deploy] Profile: default  (mongo + backend + frontend)"
+  echo "[deploy] Profile: default  (backend + frontend, external Couchbase)"
   docker compose up -d $BUILD_FLAGS
 fi
 
