@@ -674,7 +674,7 @@ const UserManagement = () => {
           {selectedUser && (
             <div className="space-y-4 mt-2">
               <p className="text-sm text-gray-500">Assign a main building for <strong>{selectedUser.first_name} {selectedUser.last_name}</strong></p>
-              <Select value={selectedMainBuilding || 'none'} onValueChange={setSelectedMainBuilding}>
+              <Select value={selectedMainBuilding || 'none'} onValueChange={(val) => setSelectedMainBuilding(val === 'none' ? null : val)}>
                 <SelectTrigger data-testid="main-building-select"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">-- No Main Building --</SelectItem>
