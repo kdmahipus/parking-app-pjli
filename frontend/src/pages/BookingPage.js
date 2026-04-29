@@ -88,7 +88,30 @@ const BookingPage = () => {
   const startTime = selectedHours.length > 0 ? `${String(Math.min(...selectedHours)).padStart(2, '0')}:00` : '08:00';
   const endTime = selectedHours.length > 0 ? `${String(Math.max(...selectedHours) + 1).padStart(2, '0')}:00` : '18:00';
 
-  const allSlotsFullyBooked = slots.length > 0 && slots.every(s => !s.is_available);
+  // Compute hours that are GENUINELY bookable for a slot:
+  // not booked AND not in the past (only for today) AND inside building hours.
+  // Backend's slot.available_hours = 24 - booked_hours, which over-counts because
+  // it doesn't subtract Past or Closed hours; user-facing labels should use this
+  // helper so "Xh free" matches what they'll actually see in the hours grid.
+  const getTrulyFreeHourCount = (slot) => {
+    if (!slot?.timeline) return slot?.available_hours ?? 0;
+    const now = new Date();
+    const currentHour = now.getHours();
+    const isAnyDateToday = selectedDates.some(d => isToday(d));
+    const configStartHour = parseTimeToHour(config?.default_start_time) ?? 0;
+    const configEndHour = parseTimeToHour(config?.default_end_time) ?? 24;
+    return slot.timeline.reduce((n, t) => {
+      const isPast = isAnyDateToday && t.hour <= currentHour;
+      const isClosed = t.hour < configStartHour || t.hour >= configEndHour;
+      return n + (!t.booked && !isPast && !isClosed ? 1 : 0);
+    }, 0);
+  };
+
+  // Slot is effectively bookable only if backend says so AND there's at least
+  // one truly-free hour. Drives both the slot tile (disabled state) and the
+  // "All slots fully booked / Join Waitlist" banner.
+  const isSlotBookable = (slot) => slot.is_available && getTrulyFreeHourCount(slot) > 0;
+  const allSlotsFullyBooked = slots.length > 0 && slots.every(s => !isSlotBookable(s));
   const waitlistEnabled = config?.waitlist_enabled;
 
   useEffect(() => { fetchInitialData(); }, []);
@@ -690,28 +713,34 @@ const BookingPage = () => {
                                 const isRestricted = slot.restriction_reason === 'not_assigned';
                                 const isSelected = selectedSlot === slot.id;
                                 const showDateTooltip = selectedDates.length > 1 && slot.dateAvailability?.length > 0;
+                                // Truly-free hour count drives both the label and the disabled state.
+                                const trulyFree = getTrulyFreeHourCount(slot);
+                                const effectivelyBookable = slot.is_available && trulyFree > 0;
                                 const slotBtn = (
                                   <button
                                     onClick={() => handleSlotClick(slot)}
-                                    disabled={!slot.is_available}
+                                    disabled={!effectivelyBookable}
                                     className={cn(
                                       "parking-slot relative w-full",
-                                      slot.is_available ? "available" : "occupied",
+                                      effectivelyBookable ? "available" : "occupied",
                                       isSelected && "selected ring-2 ring-[#08263e] ring-offset-1",
-                                      isAssigned && slot.is_available && !isSelected && "!border-indigo-400 !bg-indigo-50",
+                                      isAssigned && effectivelyBookable && !isSelected && "!border-indigo-400 !bg-indigo-50",
                                       isRestricted && "!bg-orange-50 !border-orange-200 opacity-60",
                                     )}
-                                    style={showDateTooltip && !slot.is_available ? { pointerEvents: 'none' } : undefined}
+                                    style={showDateTooltip && !effectivelyBookable ? { pointerEvents: 'none' } : undefined}
                                     title={!showDateTooltip ? (isAssigned ? 'Your assigned slot' : isRestricted ? 'Not your assigned slot' : slot.label) : undefined}
                                     data-testid={`slot-${slot.id}`}
                                   >
                                     <div className="text-center">
                                       <span className="font-mono text-xs font-bold">{slot.label}</span>
-                                      {isAssigned && slot.is_available && !isSelected && (
+                                      {isAssigned && effectivelyBookable && !isSelected && (
                                         <span className="block text-[9px] text-indigo-600 font-medium">YOURS</span>
                                       )}
-                                      {slot.is_available && slot.booked_hours > 0 && (
-                                        <span className="block text-[9px] text-amber-600">{slot.available_hours}h free</span>
+                                      {effectivelyBookable && trulyFree < 24 && (
+                                        <span className="block text-[9px] text-amber-600">{trulyFree}h free</span>
+                                      )}
+                                      {!effectivelyBookable && slot.is_available && (
+                                        <span className="block text-[9px] text-gray-400">No hours left</span>
                                       )}
                                       {isSelected && <Check className="w-4 h-4 mx-auto mt-1 text-[#08263e]" />}
                                     </div>
@@ -723,7 +752,7 @@ const BookingPage = () => {
                                 return (
                                   <Tooltip key={slot.id}>
                                     <TooltipTrigger asChild>
-                                      <span className={cn("block", !slot.is_available ? "cursor-default" : "cursor-pointer")}>
+                                      <span className={cn("block", !effectivelyBookable ? "cursor-default" : "cursor-pointer")}>
                                         {slotBtn}
                                       </span>
                                     </TooltipTrigger>
