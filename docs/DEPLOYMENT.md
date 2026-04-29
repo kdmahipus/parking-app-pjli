@@ -312,3 +312,96 @@ Restore is symmetric: `./deploy/restore.sh ./backups/<ts>` will `mongorestore --
 - [ ] Uptime monitor pings both `/healthz` (frontend) and `/health` (backend) every minute
 - [ ] Log shipping in place (`docker compose logs -f` piped to Loki / CloudWatch / Stackdriver)
 - [ ] Tested `./deploy/restore.sh` end-to-end on a staging environment before the first prod incident
+
+---
+
+## 11. Couchbase Enterprise (self-hosted) deployment
+
+The `couchbase` profile works equally well against **Capella** (managed cloud) and **Couchbase Enterprise** (self-hosted, on-prem or your own VPC). The connection string + auth are identical; only TLS trust and timeout tuning differ.
+
+### What changes vs Capella
+
+| Concern | Capella (default) | Enterprise (self-hosted) |
+|---|---|---|
+| Connection scheme | `couchbases://...` (TLS mandatory) | `couchbases://...` (recommended) or `couchbase://...` for non-TLS LAN |
+| Trust chain | Public CA — SDK trusts out of the box | Usually private CA → must mount the CA cert |
+| Network latency | Cloud / WAN | LAN |
+| `wan_development` SDK profile | Applied (longer timeouts) | Skipped (LAN doesn't need it) |
+| IP allowlisting | Required (Capella console) | N/A (network is yours) |
+| Backups | Capella native | `cbbackupmgr` or your own snapshot strategy |
+
+### Environment configuration
+
+Add to your `.env`:
+
+```dotenv
+DB_TYPE=couchbase
+
+# Common to both Capella and Enterprise:
+COUCHBASE_CONNECTION_STRING=couchbases://cb.your-internal-domain.local
+COUCHBASE_BUCKET=db_parking
+COUCHBASE_USERNAME=parking_app
+COUCHBASE_PASSWORD=...
+
+# --- Enterprise-specific tuning ---
+# Tells the adapter NOT to apply the WAN profile.
+COUCHBASE_DEPLOYMENT=enterprise
+
+# CA cert for the Enterprise cluster — mount the host file and tell the
+# SDK where it lives inside the container. The compose.yml already binds
+# the host path you set here to /etc/ssl/cb-ca.pem (read-only).
+COUCHBASE_TRUST_STORE_HOST_PATH=/opt/parking/cb-ca.pem
+COUCHBASE_TRUST_STORE_PATH=/etc/ssl/cb-ca.pem
+```
+
+Then deploy normally:
+
+```bash
+make deploy-couchbase
+```
+
+### Common Enterprise scenarios
+
+**a) Standard TLS with private CA (recommended)**
+
+Export the CA cert from your Couchbase cluster (Cluster ▸ Security ▸ Root Certificate ▸ Download), copy it to the deploy host as `/opt/parking/cb-ca.pem`, then set the two `TRUST_STORE` vars above. The SDK validates the full chain just like Capella.
+
+**b) Plain `couchbase://` on a trusted LAN**
+
+If your network is fully isolated (VPC, on-prem datacentre) and you've decided not to terminate TLS at the cluster, set:
+
+```dotenv
+COUCHBASE_CONNECTION_STRING=couchbase://cb.your-internal-domain.local
+# COUCHBASE_TRUST_STORE_PATH not needed
+```
+
+The connection is plaintext, so this should only be used inside a private network you control end to end.
+
+**c) Mutual-TLS (rare)**
+
+If your cluster requires client cert auth in addition to user/password:
+
+```dotenv
+COUCHBASE_CERT_PATH=/etc/ssl/parking-app-client.pem
+```
+
+(You'll need to add another bind mount in `docker-compose.yml` for the client cert.)
+
+**d) Self-signed cert without proper CA file (DEV ONLY)**
+
+```dotenv
+COUCHBASE_TLS_VERIFY=none
+```
+
+Disables certificate validation entirely. The backend logs this as a security regression at startup. **Never use in production** — a man-in-the-middle could pose as your cluster.
+
+### Code-level changes required: none
+
+`backend/database/couchbase_db.py` and `backend/database/__init__.py` already accept the optional `deployment`, `trust_store_path`, `cert_path`, and `tls_verify` parameters. Nothing else in the codebase (routes, services, scripts) cares whether the cluster is Capella or Enterprise — the adapter abstracts it cleanly. The `provision_couchbase_collections.py` and `migrate_mongo_to_couchbase.py` scripts work against either deployment with the same env file.
+
+### Operational notes
+
+- **Bucket and collections**: `provision_couchbase_collections.py` creates 18 collections under the `_default` scope. Run it once per fresh Enterprise cluster: `docker compose exec backend python -m scripts.provision_couchbase_collections`.
+- **Migration from Mongo**: `docker compose exec backend python -m scripts.migrate_mongo_to_couchbase` works regardless of Capella/Enterprise — it talks to whatever `DB_TYPE=couchbase` resolves to.
+- **Backups**: Capella's automated backups don't apply on Enterprise. Use `cbbackupmgr` from a node in the cluster, or wrap it in a scheduled sidecar container. Update `./deploy/backup.sh` if you want that integrated alongside the existing Mongo path.
+

@@ -51,6 +51,12 @@ def _build_database() -> DatabaseInterface:
             bucket_name=os.environ["COUCHBASE_BUCKET"],
             username=os.environ["COUCHBASE_USERNAME"],
             password=os.environ["COUCHBASE_PASSWORD"],
+            # Optional Enterprise-vs-Capella tuning. Defaults preserve
+            # current behaviour (Capella) so existing deployments are unaffected.
+            deployment=os.environ.get("COUCHBASE_DEPLOYMENT", "capella"),
+            trust_store_path=os.environ.get("COUCHBASE_TRUST_STORE_PATH") or None,
+            cert_path=os.environ.get("COUCHBASE_CERT_PATH") or None,
+            tls_verify=os.environ.get("COUCHBASE_TLS_VERIFY", "peer"),
         )
 
     raise ValueError(

@@ -33,7 +33,7 @@ from couchbase.exceptions import (
     DocumentExistsException,
     DocumentNotFoundException,
 )
-from couchbase.options import ClusterOptions, QueryOptions
+from couchbase.options import ClusterOptions, QueryOptions, TLSVerifyMode
 
 from .interface import CollectionInterface, CursorInterface, DatabaseInterface
 
@@ -588,11 +588,42 @@ class CouchbaseCollection(CollectionInterface):
 # ---------------------------------------------------------------------------
 
 class CouchbaseDatabase(DatabaseInterface):
-    def __init__(self, connection_string: str, bucket_name: str, username: str, password: str):
+    def __init__(
+        self,
+        connection_string: str,
+        bucket_name: str,
+        username: str,
+        password: str,
+        *,
+        deployment: str = "capella",
+        trust_store_path: Optional[str] = None,
+        cert_path: Optional[str] = None,
+        tls_verify: str = "peer",
+    ):
+        """Couchbase adapter — works against both Capella and Enterprise.
+
+        Args:
+            connection_string: ``couchbases://...`` (TLS) or ``couchbase://...``.
+            bucket_name, username, password: cluster credentials.
+            deployment: ``"capella"`` (default, applies the SDK
+                ``wan_development`` profile for cloud latency) or
+                ``"enterprise"`` (LAN; profile NOT applied).
+            trust_store_path: PEM file with the Enterprise cluster's CA cert.
+                Required when ``couchbases://`` points at a cluster whose
+                cert chains to an internal/private CA (typical for on-prem).
+            cert_path: PEM client cert for mutual-TLS. Rarely used; only set
+                if your Enterprise cluster requires client-auth.
+            tls_verify: ``"peer"`` (default, full chain validation) or
+                ``"none"`` (emergency: skip TLS verification — DEV ONLY).
+        """
         self._conn = connection_string
         self._bucket_name = bucket_name
         self._username = username
         self._password = password
+        self._deployment = (deployment or "capella").strip().lower()
+        self._trust_store_path = trust_store_path or None
+        self._cert_path = cert_path or None
+        self._tls_verify = (tls_verify or "peer").strip().lower()
         self._cluster: Optional[Cluster] = None
         self._bucket = None
         self._collections: Dict[str, CouchbaseCollection] = {}
@@ -600,11 +631,27 @@ class CouchbaseDatabase(DatabaseInterface):
     async def connect(self) -> None:
         def _blocking_connect():
             auth = PasswordAuthenticator(self._username, self._password)
-            options = ClusterOptions(auth)
-            try:
-                options.apply_profile("wan_development")
-            except Exception:
-                pass
+
+            # Build kwargs only for fields the operator actually set so we
+            # don't pass empty paths to the SDK (would fail validation).
+            opt_kwargs: Dict[str, Any] = {}
+            if self._trust_store_path:
+                opt_kwargs["trust_store_path"] = self._trust_store_path
+            if self._cert_path:
+                opt_kwargs["cert_path"] = self._cert_path
+            if self._tls_verify == "none":
+                opt_kwargs["tls_verify"] = TLSVerifyMode.NONE
+
+            options = ClusterOptions(auth, **opt_kwargs)
+
+            # wan_development tunes timeouts for high-latency Capella links;
+            # on a LAN-attached Enterprise cluster it just slows things down.
+            if self._deployment == "capella":
+                try:
+                    options.apply_profile("wan_development")
+                except Exception:
+                    pass
+
             cluster = Cluster(self._conn, options)
             cluster.wait_until_ready(timedelta(seconds=30))
             bucket = cluster.bucket(self._bucket_name)

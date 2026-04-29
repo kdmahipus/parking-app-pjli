@@ -48,11 +48,17 @@ services:
       MONGO_URL: ${MONGO_URL:-mongodb://mongo:27017}
       DB_NAME: ${DB_NAME:-parking}
 
-      # Couchbase Capella (used when DB_TYPE=couchbase)
+      # Couchbase (used when DB_TYPE=couchbase). Same env vars work for
+      # both Capella and self-hosted Enterprise — only the optional
+      # COUCHBASE_DEPLOYMENT / TRUST_STORE / CERT / TLS_VERIFY toggles differ.
       COUCHBASE_CONNECTION_STRING: ${COUCHBASE_CONNECTION_STRING:-}
       COUCHBASE_BUCKET: ${COUCHBASE_BUCKET:-}
       COUCHBASE_USERNAME: ${COUCHBASE_USERNAME:-}
       COUCHBASE_PASSWORD: ${COUCHBASE_PASSWORD:-}
+      COUCHBASE_DEPLOYMENT: ${COUCHBASE_DEPLOYMENT:-capella}
+      COUCHBASE_TRUST_STORE_PATH: ${COUCHBASE_TRUST_STORE_PATH:-}
+      COUCHBASE_CERT_PATH: ${COUCHBASE_CERT_PATH:-}
+      COUCHBASE_TLS_VERIFY: ${COUCHBASE_TLS_VERIFY:-peer}
 
       # Auth / JWT — MUST be supplied in .env for production
       JWT_SECRET: ${JWT_SECRET}
@@ -79,6 +85,10 @@ services:
       UPLOAD_DIR: /var/lib/parking/uploads
     volumes:
       - parking_uploads:/var/lib/parking/uploads
+      # Couchbase Enterprise on-prem typically uses a private CA. Mount the
+      # PEM file here and set COUCHBASE_TRUST_STORE_PATH to /etc/ssl/cb-ca.pem
+      # in .env. The bind is read-only and only kicks in if the file exists.
+      - ${COUCHBASE_TRUST_STORE_HOST_PATH:-/dev/null}:/etc/ssl/cb-ca.pem:ro
     depends_on:
       mongo:
         condition: service_healthy
