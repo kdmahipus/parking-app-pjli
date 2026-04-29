@@ -192,11 +192,12 @@ const EventBlocking = () => {
                 ) : (
                   <div className="bg-gray-50 rounded-lg p-4 border">
                     {/* Legend */}
-                    <div className="flex items-center gap-4 text-xs mb-3">
+                    <div className="flex items-center gap-4 text-xs mb-3 flex-wrap">
                       <div className="flex items-center gap-1"><div className="w-3 h-3 bg-green-100 border-2 border-green-400 rounded"></div>Available</div>
                       <div className="flex items-center gap-1"><div className="w-3 h-3 bg-gray-200 border-2 border-gray-300 rounded"></div>Occupied</div>
                       <div className="flex items-center gap-1"><div className="w-3 h-3 bg-sky-600 rounded"></div>Selected</div>
                       <div className="flex items-center gap-1"><div className="w-3 h-3 bg-yellow-100 border-2 border-yellow-400 rounded"></div>Maintenance</div>
+                      <div className="flex items-center gap-1"><div className="w-3 h-3 bg-amber-100 border-2 border-amber-500 rounded"></div>Event Blocked</div>
                     </div>
                     {/* Entry */}
                     <div className="text-center mb-4">
@@ -214,18 +215,23 @@ const EventBlocking = () => {
                               const isSelected = form.slot_ids.includes(slot.id);
                               const isOccupied = !slot.is_available;
                               const isMaintenance = slot.status === 'maintenance';
+                              const isEventBlocked = !!slot.is_event_blocked;
+                              const lockedReason = isMaintenance ? 'Maintenance' : isEventBlocked ? (slot.event_block_reason || 'Event blocked') : null;
                               return (
                                 <button key={slot.id} type="button"
-                                  onClick={() => !isMaintenance && toggleSlot(slot.id)}
-                                  disabled={isMaintenance}
+                                  onClick={() => !isMaintenance && !isEventBlocked && toggleSlot(slot.id)}
+                                  disabled={isMaintenance || isEventBlocked}
+                                  title={lockedReason || ''}
                                   data-testid={`event-slot-${slot.label}`}
                                   className={`relative p-2 rounded-md border text-center transition-all text-xs font-medium
                                     ${isMaintenance ? 'bg-yellow-50 border-yellow-300 text-yellow-600 cursor-not-allowed'
+                                      : isEventBlocked ? 'bg-amber-50 border-amber-500 text-amber-700 cursor-not-allowed'
                                       : isSelected ? 'bg-sky-600 border-sky-600 text-white ring-2 ring-sky-300'
                                       : isOccupied ? 'bg-gray-100 border-gray-300 text-gray-500'
                                       : 'bg-green-50 border-green-300 text-green-800 hover:border-sky-400 cursor-pointer'}`}>
                                   <div className="text-[11px]">{slot.label}</div>
-                                  {isOccupied && !isMaintenance && !isSelected && <div className="text-[9px] text-gray-400 mt-0.5">Booked</div>}
+                                  {isEventBlocked && <div className="text-[9px] text-amber-600 mt-0.5">Blocked</div>}
+                                  {isOccupied && !isMaintenance && !isEventBlocked && !isSelected && <div className="text-[9px] text-gray-400 mt-0.5">Booked</div>}
                                   {isSelected && <div className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-sky-700 rounded-full flex items-center justify-center text-[8px] text-white font-bold">{form.slot_ids.indexOf(slot.id) + 1}</div>}
                                 </button>
                               );

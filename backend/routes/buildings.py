@@ -444,6 +444,24 @@ async def get_available_slots(
         "status": {"$in": [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]},
     }, {"_id": 0}).to_list(1000)
 
+    # PPA event-block visibility fix: also load active event blocks for this
+    # building+date so the slot picker can flag slots already blocked off by
+    # an event (admin couldn't see existing block-off status before).
+    event_blocks = await db.event_blocks.find({
+        "building_id": building_id,
+        "date": date,
+    }, {"_id": 0}).to_list(1000)
+
+    # Map slot_id -> list of (start_time, end_time, reason) from event blocks
+    blocks_by_slot = {}
+    for blk in event_blocks:
+        for sid in blk.get("slot_ids", []) or []:
+            blocks_by_slot.setdefault(sid, []).append({
+                "start_time": blk.get("start_time", "00:00"),
+                "end_time": blk.get("end_time", "23:59"),
+                "reason": blk.get("reason", ""),
+            })
+
     # Build reservations-by-slot map
     res_by_slot = {}
     for res in reservations:
@@ -483,6 +501,7 @@ async def get_available_slots(
     for slot in slots:
         slot_data = ParkingSlotResponse(**slot)
         slot_reservations = res_by_slot.get(slot["id"], [])
+        slot_blocks = blocks_by_slot.get(slot["id"], [])
 
         # Build hourly timeline for this slot
         timeline = []
@@ -498,6 +517,14 @@ async def get_available_slots(
                 if hour_start_min < res_end and hour_end_min > res_start:
                     is_booked = True
                     break
+            # Event blocks also occupy hours
+            if not is_booked:
+                for blk in slot_blocks:
+                    bs = time_str_to_minutes(blk.get("start_time", "0:00"))
+                    be = time_str_to_minutes(blk.get("end_time", "0:00"))
+                    if hour_start_min < be and hour_end_min > bs:
+                        is_booked = True
+                        break
             if is_booked:
                 booked_hours += 1
             timeline.append({
@@ -508,7 +535,8 @@ async def get_available_slots(
 
         # Slot is fully unavailable only if ALL hours are booked or slot is in maintenance
         is_fully_booked = booked_hours == len(hours)
-        is_available = not is_fully_booked and slot["status"] == SlotStatus.AVAILABLE
+        is_event_blocked = len(slot_blocks) > 0
+        is_available = not is_fully_booked and slot["status"] == SlotStatus.AVAILABLE and not is_event_blocked
 
         slot_dict = slot_data.model_dump()
         slot_dict["is_available"] = is_available
@@ -516,6 +544,9 @@ async def get_available_slots(
         slot_dict["timeline"] = timeline
         slot_dict["booked_hours"] = booked_hours
         slot_dict["available_hours"] = len(hours) - booked_hours
+        slot_dict["is_event_blocked"] = is_event_blocked
+        if is_event_blocked:
+            slot_dict["event_block_reason"] = slot_blocks[0].get("reason", "")
 
         if is_dedicated:
             current_floor = floor_id or slot.get("floor_id")
