@@ -279,9 +279,16 @@ class CouchbaseCollection(CollectionInterface):
         self,
         filter: Optional[Dict[str, Any]] = None,
         projection: Optional[Dict[str, Any]] = None,
+        sort: Optional[List[Tuple[str, int]]] = None,
     ) -> Optional[Dict[str, Any]]:
-        # Fast path: direct KV get when filter is just {"id": X}
-        if filter and len(filter) == 1 and "id" in filter and not isinstance(filter["id"], dict):
+        # Fast path: direct KV get when filter is just {"id": X} and no sort needed
+        if (
+            sort is None
+            and filter
+            and len(filter) == 1
+            and "id" in filter
+            and not isinstance(filter["id"], dict)
+        ):
             def _get() -> Optional[Dict[str, Any]]:
                 try:
                     res = self._kv.get(self._key(filter["id"]))
@@ -293,6 +300,8 @@ class CouchbaseCollection(CollectionInterface):
             return _apply_projection(doc, projection) if doc else None
 
         cursor = self.find(filter, projection)
+        if sort:
+            cursor.sort(sort)
         cursor.limit(1)
         rows = await cursor.to_list()
         return rows[0] if rows else None

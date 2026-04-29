@@ -33,12 +33,12 @@ class ParkingConfigResponse(BaseModel):
 
 
 class ParkingConfigPublicResponse(BaseModel):
-    """V-02 FIX: trimmed view returned to non-admin users.
+    """Public view returned to non-admin users.
 
-    Hides admin-only operational policy fields:
-      - no_show_release_enabled / no_show_release_minutes
-      - waitlist_enabled / waitlist_notification_window_minutes
-      - main_building_exclusive
+    Includes all UX-driving flags users need to render correct UI (waitlist
+    CTA, no-show warnings, main-building filtering). Admin-only operational
+    tuning (notification window minutes, release-minute thresholds) is kept
+    in the full ParkingConfigResponse — V-02 boundary preserved.
     """
     id: str
     building_id: str
@@ -46,3 +46,7 @@ class ParkingConfigPublicResponse(BaseModel):
     default_start_time: str
     default_end_time: str
     booking_window_days: int
+    no_show_release_enabled: bool = False
+    no_show_release_minutes: int = 30
+    waitlist_enabled: bool = False
+    main_building_exclusive: bool = False

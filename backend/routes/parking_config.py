@@ -44,7 +44,16 @@ async def get_parking_config(building_id: str, current_user: dict = Depends(get_
         "booking_window_days": config.get("booking_window_days", 7),
     }
     if not is_admin:
-        return ParkingConfigPublicResponse(**base)
+        # V-02 boundary preserved: expose UX-driving flags users need to
+        # render correct UI, but keep admin-only tuning (notification window
+        # minutes) hidden.
+        return ParkingConfigPublicResponse(**{
+            **base,
+            "no_show_release_enabled": config.get("no_show_release_enabled", False),
+            "no_show_release_minutes": config.get("no_show_release_minutes", 30),
+            "waitlist_enabled": config.get("waitlist_enabled", False),
+            "main_building_exclusive": config.get("main_building_exclusive", False),
+        })
 
     return ParkingConfigResponse(**{
         **base,
