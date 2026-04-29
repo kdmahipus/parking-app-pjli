@@ -231,7 +231,12 @@ const AdminReservations = () => {
                   paginatedReservations.map((res) => {
                     const statusConfig = getStatusConfig(res.status);
                     const StatusIcon = statusConfig.icon;
-                    const canCancel = res.status === 'pending' || res.status === 'confirmed';
+                    // PPA-62 UI fix: only allow Cancel for upcoming/today reservations.
+                    // Backend already refuses past cancellations; this hides the button
+                    // so admins don't see a useless Cancel control on historical rows.
+                    const todayStr = new Date().toISOString().split('T')[0];
+                    const isPastDate = res.date < todayStr;
+                    const canCancel = (res.status === 'pending' || res.status === 'confirmed') && !isPastDate;
                     return (
                       <TableRow key={res.id} data-testid={`reservation-row-${res.id}`}>
                         <TableCell>

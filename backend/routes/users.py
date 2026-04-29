@@ -268,6 +268,22 @@ async def admin_cancel_reservation(reservation_id: str, current_user: dict = Dep
     if reservation["status"] in [ReservationStatus.CANCELLED, ReservationStatus.COMPLETED]:
         raise HTTPException(status_code=400, detail=f"Cannot cancel a {reservation['status']} reservation")
 
+    # PPA-62 fix (admin path): block cancellation of strictly past-dated
+    # reservations on the admin endpoint as well. The user-side endpoint
+    # already enforced this; the admin path was missed.
+    from datetime import date as _date_cls
+    res_date = reservation.get("date") or ""
+    try:
+        if res_date and res_date < _date_cls.today().isoformat():
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot cancel a past reservation",
+            )
+    except HTTPException:
+        raise
+    except Exception:
+        pass
+
     await db.reservations.update_one(
         {"id": reservation_id},
         {"$set": {"status": ReservationStatus.CANCELLED}},
