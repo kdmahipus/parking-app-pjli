@@ -52,6 +52,15 @@ async def create_event_block(data: EventBlockCreate, current_user: dict = Depend
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid date format")
 
+    # PPA-71 fix: refuse event blocks on past dates. Today is fine — admins
+    # may still need to retroactively close out the rest of today.
+    from datetime import date as _date_cls
+    if data.date < _date_cls.today().isoformat():
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot create an event block on a past date",
+        )
+
     building = await db.buildings.find_one({"id": data.building_id}, {"_id": 0, "name": 1})
     if not building:
         raise HTTPException(status_code=404, detail="Building not found")

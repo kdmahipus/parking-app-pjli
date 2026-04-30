@@ -148,7 +148,12 @@ class _N1qlBuilder:
 
         p = self._next_param()
         self._params[p] = value
-        return f"`{key}` = ${p}"
+        # MongoDB semantic: when matching a scalar against a field, if the field
+        # holds an ARRAY in the document, Mongo treats it as "does the array
+        # contain this scalar?". N1QL's `=` does NOT do that, so we OR the two
+        # cases. (PPA-70: zone check `{"user_ids": uid}` was silently failing
+        # for ALL Couchbase users because user_ids is an array.)
+        return f"(`{key}` = ${p} OR ${p} IN `{key}`)"
 
 
 def _apply_projection(doc: Dict[str, Any], projection: Optional[Dict[str, Any]]) -> Dict[str, Any]:
