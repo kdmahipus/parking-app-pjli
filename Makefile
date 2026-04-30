@@ -2,9 +2,11 @@
 # Usage:  make deploy | make logs | make backup | ...
 
 .PHONY: help deploy deploy-dev update update-dev teardown purge \
-        backup restore logs logs-backend logs-frontend logs-mongo health \
-        shell-backend shell-frontend rebuild \
-        cleanup-routine cleanup-test reset-data reset-all
+	backup restore logs logs-backend logs-frontend logs-mongo health \
+	shell-backend shell-frontend rebuild \
+	cleanup-routine cleanup-test reset-data reset-all \
+	build-images push-images save-images preflight-onprem \
+	onprem-up onprem-down onprem-update
 
 help:
 	@echo "Parking App — deployment targets"
@@ -28,6 +30,14 @@ help:
 	@echo "  make logs-mongo         Tail mongo (dev-mongo profile only)"
 	@echo "  make shell-backend      Open a shell in the backend container"
 	@echo "  make shell-frontend     Open a shell in the frontend container"
+	@echo ""
+	@echo "  --- On-prem (Huawei Cloud Stack) ---"
+	@echo "  make build-images       Build + push parking-backend & frontend to HCS registry"
+	@echo "  make save-images        Same as build-images, but also writes tar.gz bundles"
+	@echo "  make preflight-onprem   Validate the on-prem host before bringing the stack up"
+	@echo "  make onprem-up          docker compose -f docker-compose.onprem.yml up -d + health"
+	@echo "  make onprem-down        Stop on-prem stack (data preserved)"
+	@echo "  make onprem-update      Pull new image tag from registry, rolling-restart"
 
 deploy:
 	./deploy/deploy.sh
@@ -89,3 +99,28 @@ shell-backend:
 
 shell-frontend:
 	docker compose exec frontend sh
+
+# --- On-prem (Huawei Cloud Stack) ------------------------------------------
+build-images:
+	./scripts/build_and_push_images.sh
+
+push-images: build-images
+
+save-images:
+	./scripts/build_and_push_images.sh --save
+
+preflight-onprem:
+	./deploy/preflight_onprem.sh
+
+onprem-up:
+	docker compose -f docker-compose.onprem.yml --env-file .env up -d
+	./deploy/health.sh
+
+onprem-down:
+	docker compose -f docker-compose.onprem.yml --env-file .env down
+
+onprem-update:
+	docker compose -f docker-compose.onprem.yml --env-file .env pull
+	docker compose -f docker-compose.onprem.yml --env-file .env up -d
+	./deploy/health.sh
+
