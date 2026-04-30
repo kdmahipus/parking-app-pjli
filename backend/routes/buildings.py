@@ -41,15 +41,26 @@ async def get_buildings(current_user: dict = Depends(get_current_user)):
         else:
             return []  # No assigned buildings
     else:
-        # Regular users see their main building + any assigned buildings
+        # Regular users see: their main_building + assigned_buildings + any
+        # buildings reachable via a zone they belong to.
+        # PPA-72 fix: zone buildings were being dropped here, so users in a
+        # multi-building zone only ever saw their main_building (one entry)
+        # in the booking dropdown.
         user_buildings = set()
         if current_user.get("main_building"):
             user_buildings.add(current_user["main_building"])
-        user_buildings.update(current_user.get("assigned_buildings", []))
+        user_buildings.update(current_user.get("assigned_buildings", []) or [])
+        # Pull in zone buildings (zones whose user_ids contain this user).
+        user_zones = await db.zones.find(
+            {"user_ids": current_user["id"]}, {"_id": 0, "building_ids": 1}
+        ).to_list(100)
+        for z in user_zones:
+            for bid in z.get("building_ids", []) or []:
+                user_buildings.add(bid)
         if user_buildings:
             query["id"] = {"$in": list(user_buildings)}
-        # If no specific buildings, return all (for booking availability)
-        # This is a business decision - users need to see available buildings to book
+        # If still empty (no main, no assigned, no zones), return all so the
+        # user can at least browse availability — same behaviour as before.
     
     buildings = await db.buildings.find(query, {"_id": 0}).to_list(100)
     if not buildings:

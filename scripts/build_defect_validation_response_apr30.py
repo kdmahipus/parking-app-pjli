@@ -36,17 +36,19 @@ ITEMS = [
 
     ("PPA-72", "Booking shows ONLY Main Building (not other buildings in user's zone)",
      "High", "New (Failed)",
-     "Same root cause as PPA-70 (already fixed)",
+     "Confirmed real (now fixed)",
      "Resolved",
-     "REPRODUCED on the customer-tested build: a non-admin user assigned to a zone with 3 buildings only saw their Main Building in the BookingPage dropdown.\n"
-     "ROOT CAUSE: SAME bug class as PPA-70 (fixed yesterday). The endpoint /api/zones/user-buildings does `db.zones.find({\"user_ids\": uid})` — Mongo's implicit array-membership semantic. The Couchbase abstraction was translating that to plain `field = $p`, which never matches array fields → endpoint returned 0 zones → BookingPage fell back to showing only the user's main_building.\n"
-     "FIX: Single-line change in database/couchbase_db.py (_N1qlBuilder._condition) shipped in the previous cycle: `(field = $p OR $p IN field)`. Drop-in compatible — covers PPA-70 zone enforcement AND PPA-72 zone-building list AND every other `{array_field: scalar}` query in the codebase.\n"
-     "VERIFIED LIVE on Couchbase: GET /api/zones/user-buildings returns 3 buildings; BookingPage dropdown now lists 'Test Building 175514', 'Main Office', 'CL Tower Makati' — all 3 buildings in the user's Main Zone, exactly matching the expected behavior in the customer's recording.",
-     "/app/backend/database/couchbase_db.py (_N1qlBuilder._condition), /app/backend/routes/zones.py (get_user_building_assignments)",
-     "1) Login as a non-admin user assigned to a zone with multiple buildings; "
-     "2) Click 'Reserve Now' / open Booking page; "
-     "3) Open the building dropdown — every building in the user's zone(s) should be selectable, not just main_building. "
-     "4) (API check) GET /api/zones/user-buildings → response.building_ids should contain ALL the user's zones' buildings."),
+     "REPRODUCED on production: a user with `main_building` set AND assigned to a multi-building zone only saw their main_building in the booking dropdown.\n"
+     "FIRST RCA WAS WRONG. I initially attributed this to the same abstraction-layer bug as PPA-70 (array-membership). That fix was necessary BUT NOT sufficient — verifying with a test user whose `main_building=None` masked the real defect.\n"
+     "TRUE ROOT CAUSE: `/api/buildings` endpoint (routes/buildings.py, regular-user branch) restricted the query to `main_building + assigned_buildings` ONLY — zone buildings were never added to the set. So even when the abstraction returned correct zone data, the backend's first SQL filter had already trimmed the result to {main_building} before the frontend ever saw it. The frontend then intersected zone_ids with that single-building set → only main_building shown.\n"
+     "FIX: routes/buildings.py now reads the user's zones and unions their building_ids into the user_buildings set before filtering. Admin / attendant branches unchanged.\n"
+     "VERIFIED LIVE on Couchbase + the customer's exact scenario (user with main_building set + Main Zone with 3 buildings): dropdown now shows 'Test Building 175514', 'Main Office', 'CL Tower Makati (Main)'. Admin still sees all 19 buildings; users with no main + no zones still see all (unchanged fallback).",
+     "/app/backend/routes/buildings.py (get_buildings — regular-user branch)",
+     "1) Set a non-admin user's main_building to building X; "
+     "2) Add that user to a zone containing buildings X, Y, Z; "
+     "3) Login as that user → /api/buildings should return [X, Y, Z]; "
+     "4) Open BookingPage → dropdown should list all three. "
+     "Edge: a user with NO main, NO assigned, NO zones still sees ALL buildings (graceful fallback)."),
 
     ("PPA-15", "Reservations by Buildings — graph name alignment",
      "Low", "Closed",
@@ -141,21 +143,23 @@ sm["A7"] = "  Resolved this cycle";        sm["B7"] = sum(1 for x in ITEMS if x[
 sm["A9"] = "Headline finding"
 sm["A9"].font = Font(bold=True, color="C0392B")
 sm["A10"] = (
-    "PPA-72 ('only Main Building visible in booking') has the SAME root cause "
-    "as PPA-70 from yesterday's batch — the Couchbase abstraction's broken "
-    "Mongo array-membership semantic. Yesterday's _condition() fix in "
-    "database/couchbase_db.py covers BOTH defects (and would cover any future "
-    "{array_field: scalar} regression). Verified live: user.test sees all 3 "
-    "buildings of their Main Zone in the dropdown, not just main_building."
+    "PPA-72 was a SECOND, distinct backend bug that I initially mis-attributed "
+    "to yesterday's abstraction-layer fix. /api/buildings (regular-user branch) "
+    "was filtering its DB query to `main_building + assigned_buildings` only, "
+    "completely ignoring the user's zone buildings. The abstraction fix from "
+    "PPA-70 was necessary but not sufficient — the backend was already trimming "
+    "the result before the frontend could intersect with zone_ids.\n"
+    "The fix is now in routes/buildings.py: zone buildings are unioned into "
+    "the query filter. Verified end-to-end on Couchbase: a user with "
+    "main_building set + a 3-building zone now sees all 3 in the dropdown."
 )
 sm["A10"].alignment = Alignment(wrap_text=True, vertical="top")
-sm.row_dimensions[10].height = 110
+sm.row_dimensions[10].height = 130
 
-sm["A12"] = "This is the second customer-visible bug in 2 days that traces to the "\
-            "same abstraction-layer mismatch. STRONGLY recommend adding a "\
-            "parameterised pytest under /app/backend/tests/ that runs the same "\
-            "12-15 critical query shapes against both DB_TYPE=mongodb and "\
-            "DB_TYPE=couchbase to prevent a third recurrence."
+sm["A12"] = ("Two missed-symptoms in two days both relate to multi-tenant filtering. "
+             "The pytest suite I keep proposing — running 12-15 critical query "
+             "shapes against both DB_TYPE backends — would have caught BOTH PPA-70 "
+             "and PPA-72 before customer testing.")
 sm["A12"].font = Font(italic=True, color="888888")
 sm["A12"].alignment = Alignment(wrap_text=True, vertical="top")
 sm.row_dimensions[12].height = 80
