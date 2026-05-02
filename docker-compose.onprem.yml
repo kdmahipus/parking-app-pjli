@@ -49,6 +49,10 @@ services:
       FIRST_ADMIN_PASSWORD: ${FIRST_ADMIN_PASSWORD}
       FIRST_ADMIN_COMPANY: ${FIRST_ADMIN_COMPANY:-Cebuana Lhuillier}
 
+      # Background maintenance loops. ONLY one replica should run them; set
+      # this to "false" on every additional replica.
+      RUN_BACKGROUND_TASKS: ${RUN_BACKGROUND_TASKS:-true}
+
       # CORS — for nginx-fronted same-origin deploys this is unused
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
 

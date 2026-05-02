@@ -125,9 +125,19 @@ async def add_security_headers(request: Request, call_next):
 async def start_background_tasks():
     # Connect the active DB adapter (MongoDB or Couchbase, controlled by DB_TYPE env var)
     await init_db()
-    asyncio.create_task(auto_mark_no_shows())
-    asyncio.create_task(check_waitlist_expiry())
-    asyncio.create_task(auto_release_slots())
+
+    # Background loops fire every 1-5 minutes against shared DB state. When
+    # scaling the backend horizontally, only ONE replica should run them —
+    # otherwise N replicas all try to flip the same row to no_show, send N
+    # waitlist notifications, etc. Set RUN_BACKGROUND_TASKS=false on the
+    # additional replicas (the "leader" replica keeps the default true).
+    if os.environ.get("RUN_BACKGROUND_TASKS", "true").lower() != "false":
+        asyncio.create_task(auto_mark_no_shows())
+        asyncio.create_task(check_waitlist_expiry())
+        asyncio.create_task(auto_release_slots())
+        logger.info("Background maintenance loops started on this replica")
+    else:
+        logger.info("RUN_BACKGROUND_TASKS=false — skipping background loops on this replica")
     # Ensure database indexes (polymorphic: MongoDBDatabase / CouchbaseDatabase both implement this)
     try:
         await db.create_indexes()

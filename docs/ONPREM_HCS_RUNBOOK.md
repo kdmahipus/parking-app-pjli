@@ -302,3 +302,90 @@ Before running `up -d`, this checklist must be true on the on-prem host:
 - [ ] `JWT_SECRET` is not the placeholder
 - [ ] `FIRST_ADMIN_PASSWORD` is not `Test123!`
 - [ ] Host firewall allows 80, 443 from the user network
+
+---
+
+## 11. Horizontal scaling (multi-replica backend)
+
+### Statelessness summary
+
+| Component       | Stateless? | Notes |
+|----------------|------------|-------|
+| Frontend       | ✅ fully | Plain nginx + static React bundle. Scale to N replicas freely. |
+| Backend (HTTP) | ✅ mostly | JWT auth (no server sessions); state lives in Couchbase. |
+| Background loops | ❌ leader-only | `auto_mark_no_shows`, `check_waitlist_expiry`, `auto_release_slots`. With N replicas they all multi-fire. |
+| Login rate limiter (slowapi) | ❌ per-replica | In-memory window. With N replicas an attacker effectively gets 5×N attempts/min. |
+| Uploaded files (`/var/lib/parking/uploads`) | ❌ local | Replica B can't serve a file replica A wrote unless the volume is shared storage. |
+
+### To scale out safely on HCS
+
+**1. Designate one leader replica for background tasks.**
+
+In `.env`, leave the default for the leader (`RUN_BACKGROUND_TASKS=true`) and supply override files for the other replicas:
+
+```bash
+# leader  (default .env)
+RUN_BACKGROUND_TASKS=true
+
+# extra replicas — point compose at an additional override file
+echo "RUN_BACKGROUND_TASKS=false" > .env.replica
+```
+
+The leader replica handles the no-show flips, waitlist expiry, and slot release; the others serve only HTTP traffic. On startup each replica logs which mode it's in:
+
+```
+INFO Background maintenance loops started on this replica
+INFO RUN_BACKGROUND_TASKS=false — skipping background loops on this replica
+```
+
+**2. Switch the uploads volume to a shared filesystem.**
+
+The default `parking_uploads:` named volume is local to the Docker host. For horizontal scale-out, mount an NFS share (or CephFS, GlusterFS, HCS file storage) at `/var/lib/parking/uploads` on every replica. Example for compose:
+
+```yaml
+volumes:
+  parking_uploads:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: "addr=nfs.your-internal.corp,nfsvers=4,rw,soft"
+      device: ":/exports/parking-uploads"
+```
+
+OR mount it from the host filesystem (where the host already has the NFS share mounted at `/mnt/parking-uploads`):
+
+```yaml
+backend:
+  volumes:
+    - /mnt/parking-uploads:/var/lib/parking/uploads
+```
+
+**3. Front the replicas with a load balancer.**
+
+Stand up an HCS ELB / LVS / HAProxy in front of the frontend container. Round-robin works fine for HTTP traffic. **Enable sticky sessions only if** you care about login rate-limit coherence — otherwise `5/min × N` is your effective limit.
+
+The frontend nginx already proxies `/api/*` to `backend:8001` by Docker DNS. To scale the backend behind that, change `docker-compose.onprem.yml`:
+
+```yaml
+backend:
+  # ... existing config ...
+  deploy:
+    replicas: 3
+```
+
+then `docker compose up -d --scale backend=3`. Docker's internal DNS round-robins `backend` to all three replicas; the frontend nginx sees only one logical name.
+
+**4. Couchbase Enterprise is your shared state — scale it independently.**
+
+The cluster is the single source of truth. Scale the Couchbase nodes and the app replicas separately based on their respective load profiles.
+
+### What we deliberately did NOT do
+
+- **Distributed lock for background tasks.** A Couchbase-CAS-backed lease would let any replica become leader and survive failover automatically. It's the "right" answer for production resilience but adds ~200 lines and a failover test plan; for the customer's current load profile, RUN_BACKGROUND_TASKS=true on one replica + a healthcheck-based restart is operationally simpler.
+- **Redis-backed slowapi limiter.** Possible (`storage_uri="redis://..."`), but introduces a new dependency. For the current threat model the per-replica limit is acceptable; revisit if login brute-force becomes a real concern.
+- **S3-style object storage for uploads.** Cleaner than NFS but requires changes in `routes/buildings.py` and `config.py`. NFS is the lowest-friction path for HCS.
+
+### Single-replica is fine
+
+For most on-prem rollouts, ONE backend replica handles thousands of users without breaking a sweat (Couchbase, not Python, is the bottleneck). Don't preemptively scale; instrument first, then scale when you have a reason.
+
