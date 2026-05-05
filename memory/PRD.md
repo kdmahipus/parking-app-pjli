@@ -326,3 +326,9 @@ New admin endpoints:
 - Open items resolved this cycle (new code): PPA-14, PPA-17, PPA-19, PPA-31, PPA-58, PPA-62.
 - Closes the user's last pending request from the previous session.
 
+## 2026-05-05 — Huawei CCE / OBS Deployment Package Complete
+- **Storage abstraction wired end-to-end** in `/app/backend/storage/` (LocalStorage default, OBSStorage when `STORAGE_TYPE=obs`). `/app/backend/routes/buildings.py` now uses it for upload, **fetch (`GET /api/uploads/{filename}`)**, and **delete (`DELETE /api/floors/{id}/layout`)**. Previously `GET /api/uploads` still read from local disk — would have 404'd in OBS mode; fixed.
+- **Kubernetes manifests** authored under `/app/deploy/k8s/`: `namespace.yaml`, `configmap.yaml`, `secret.example.yaml`, `backend-leader.yaml` (1 replica, `RUN_BACKGROUND_TASKS=true`, `strategy: Recreate`), `backend-worker.yaml` (N replicas + HPA, `RUN_BACKGROUND_TASKS=false`), `backend-service.yaml`, `frontend-deployment.yaml`, `ingress-nginx.yaml`, `ingress-clusterip.yaml`, `kustomization.yaml`, `README.md`.
+- **CCE-specific runbook** at `/app/docs/ONPREM_HCS_CCE_RUNBOOK.md`. The previous `ONPREM_HCS_RUNBOOK.md` is now badged as the single-VM/Compose flow; `DEPLOYMENT.md` points to whichever runbook applies.
+- **Testing**: backend regression via testing agent on the floor-layout pipeline — 15/15 tests passed (happy-path upload, byte-perfect round-trip, validation rejections, 404 on bad floor, admin-only enforcement, GET auth+404+path-traversal+disallowed-extension, JPEG variant, full upload→delete→404 cycle). YAML parser validates all 10 manifests cleanly.
+
