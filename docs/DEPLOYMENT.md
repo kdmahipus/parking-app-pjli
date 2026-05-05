@@ -1,6 +1,8 @@
 # Docker Deployment Guide — Cebuana Lhuillier Parking Reservation
 
-> **Scope.** This guide walks through deploying the full stack (FastAPI backend + React frontend + database) using Docker Compose. It covers both configurations: **MongoDB in-container** (self-contained demo/staging) and **Couchbase Capella in the cloud** (production-grade).
+> **Scope.** This guide walks through deploying the full stack (FastAPI backend + React frontend + database) using Docker Compose. It covers three configurations: **MongoDB in-container** (self-contained demo/staging), **Couchbase Capella** (cloud production), and **Couchbase Enterprise on Huawei Cloud Stack** (on-prem production).
+
+> 🛠️ **Going to Huawei Cloud Stack?** Jump straight to **[`ONPREM_HCS_RUNBOOK.md`](./ONPREM_HCS_RUNBOOK.md)** — that's the single source of truth for the HCS bring-up flow (image build & registry push, preflight checks, TLS termination at the frontend, Couchbase Enterprise wiring, day-2 ops, scale-out). The sections in this file are the general background; the runbook is what your ops team actually executes.
 
 ---
 
@@ -19,7 +21,7 @@
 | Frontend production build | ✅ Ready | `yarn build` via craco; served by nginx in the frontend container. |
 | Same-origin API | ✅ Ready | nginx in the frontend container reverse-proxies `/api/*` to the backend — no CORS drama. |
 | Frontend env baking | ⚠️ CRA limitation | `REACT_APP_BACKEND_URL` is baked into the JS bundle at build time. The same-origin proxy approach sidesteps this. |
-| TLS termination | ❌ Out of scope | Terminate TLS in front of Compose (Caddy, Traefik, nginx-proxy, AWS ALB, GCP LB, etc.). |
+| TLS termination | ⚠️ Two options | (a) terminate at a corporate LB / Caddy / Traefik in front of Compose, OR (b) terminate at the frontend container — see the HCS runbook for the second pattern (`nginx.onprem.conf`). |
 | Secrets management | ⚠️ Manual | Put real secrets in `.env` (never commit); for production, prefer Docker Secrets, AWS SSM, or Vault. |
 | Egress IP allowlisting for Capella | ⚠️ External | Your prod host's egress IP must be in Capella's Allowed IPs list. |
 
@@ -124,6 +126,39 @@ docker compose --profile couchbase up -d --build
 
    The admin UI also exposes a one-click **"Sync now: Mongo → Couchbase"** button on the Dashboard's Database Health card — handy during cutover.
 
+
+### Scenario C — Huawei Cloud Stack on-prem (Couchbase Enterprise)
+
+This is the **production deployment pattern** for the Cebuana on-prem environment. Highlights:
+
+- Images live in the customer's HCS Docker registry; no internet-pull at deploy time.
+- Backend talks to a **self-hosted Couchbase Enterprise** cluster over TLS, validating the cluster's private-CA cert.
+- Frontend container **terminates HTTPS itself** — no separate Caddy / Traefik, certs are mounted from the host.
+- A `preflight_onprem.sh` validator catches the common slip-ups (missing files, mismatched cert/key, unreachable cluster, port conflicts) before the stack ever starts.
+
+Quick map of the moving parts (full procedure in **[`ONPREM_HCS_RUNBOOK.md`](./ONPREM_HCS_RUNBOOK.md)**):
+
+```text
+On the build host (once per release):
+  ./scripts/build_and_push_images.sh
+    └─ builds parking-backend + parking-frontend
+       and pushes to <HCS_REGISTRY>/<NAMESPACE>/...:<TAG>
+
+On the on-prem host (under /opt/parking):
+  .env                              # populate from .env.onprem.example
+  docker-compose.onprem.yml         # pulls from HCS registry (no local build)
+  frontend/nginx.onprem.conf        # TLS-terminating nginx config
+  tls/{fullchain.pem,privkey.pem}   # public-facing TLS material
+  tls/cb-ca.pem                     # Couchbase Enterprise root cert
+  deploy/                           # preflight, health, logs, backup, cleanup
+
+  ./deploy/preflight_onprem.sh      # 8 sanity checks; exits non-zero on any failure
+  make onprem-up                    # = compose up -d  +  health smoke
+```
+
+Updates are tag-bumps in `.env` followed by `make onprem-update`. Rollback = same flow with the previous tag. Bring-down without data loss is `make onprem-down`. The Couchbase cluster is unaffected by any of these — it lives outside the compose stack.
+
+---
 ---
 
 ## 4. TLS / HTTPS
@@ -317,6 +352,8 @@ Restore is symmetric: `./deploy/restore.sh ./backups/<ts>` will `mongorestore --
 
 ## 11. Couchbase Enterprise (self-hosted) deployment
 
+> 🛠️ **For HCS specifically, use [`ONPREM_HCS_RUNBOOK.md`](./ONPREM_HCS_RUNBOOK.md) — it's the complete bring-up procedure including registry, TLS termination, and preflight. The section below is the general background that applies to *any* on-prem Couchbase Enterprise target.**
+
 The `couchbase` profile works equally well against **Capella** (managed cloud) and **Couchbase Enterprise** (self-hosted, on-prem or your own VPC). The connection string + auth are identical; only TLS trust and timeout tuning differ.
 
 ### What changes vs Capella
@@ -460,6 +497,20 @@ Useful before a customer demo or to clean fixtures left behind by automated test
 # 2. Re-provision the 18 collections + indexes
 docker compose exec backend python -m scripts.provision_couchbase_collections
 # 3. Re-seed admin
+docker compose exec backend python -m scripts.db_cleanup reset-data --yes
+```
+
+### Production cleanup pattern (recommended cron)
+
+```cron
+# /etc/cron.d/parking-cleanup
+*/15 * * * * root cd /opt/parking && ./deploy/cleanup.sh routine >> /var/log/parking-cleanup.log 2>&1
+0 3   * * * root cd /opt/parking && ./deploy/backup.sh    >> /var/log/parking-backup.log 2>&1
+```
+
+`routine` is idempotent and cheap (a few queries against indexed fields), so running it every 15 min as a belt-and-suspenders to the in-process loops is harmless.
+
+-seed admin
 docker compose exec backend python -m scripts.db_cleanup reset-data --yes
 ```
 
