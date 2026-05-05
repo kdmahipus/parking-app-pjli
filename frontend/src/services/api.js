@@ -201,6 +201,9 @@ export const systemAPI = {
   getDbInfo: () => api.get('/system/db-info'),
   getCollectionStats: () => api.get('/system/collection-stats'),
   syncMongoToCouchbase: () => api.post('/system/sync-mongo-to-couchbase'),
+  // Public — no auth required. Used by the admin UI to hide gated features
+  // (e.g. AI Insights) when the deployment has them turned off.
+  getFeatures: () => api.get('/system/features'),
 };
 
 export default api;

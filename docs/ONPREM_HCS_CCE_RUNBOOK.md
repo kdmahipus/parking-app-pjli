@@ -300,7 +300,53 @@ kubectl -n parking-app exec -it deployment/parking-backend-leader -- \
 
 ---
 
-## 12. Common issues
+## 12. Optional features (enable / disable)
+
+The app ships one optional, internet-dependent feature behind a runtime flag so the customer's Ops team can flip it without rebuilding images.
+
+### AI Insights (LLM-powered analytics on the Reports page)
+
+- **What it does** — the admin Reports page has an "Generate Insights" button that POSTs to `/api/reports/ai-insights`. The backend summarises live parking data, sends the summary to an LLM (via Emergent's universal-key broker → OpenAI/Anthropic/Gemini), and renders the natural-language response. Uses no other resources; does not affect bookings, attendants, or any other flow.
+- **Network impact** — the backend pod opens an HTTPS connection to the Emergent LLM endpoint (public internet). All other features stay fully on-prem.
+- **Single switch** — `AI_INSIGHTS_ENABLED` (in `parking-backend-config` ConfigMap). Tri-state:
+  - `"true"` → force on. The endpoint will run; if `EMERGENT_LLM_KEY` is empty it will fail at request time with a clear error.
+  - `"false"` → force off. The admin UI hides the AI Insights button on the Dashboard and the AI section on Reports. The backend returns `503 AI Insights are disabled in this deployment.` if anyone hits the endpoint anyway.
+  - empty / unset (default) → **auto** — enabled iff `EMERGENT_LLM_KEY` in the Secret is non-empty.
+
+### Recommended posture per deployment
+
+| Customer posture | `EMERGENT_LLM_KEY` | `AI_INSIGHTS_ENABLED` | UI shown? |
+|---|---|---|---|
+| Air-gapped / no public-internet egress | empty | `"false"` | ❌ |
+| HCS with controlled egress, AI not yet approved | empty | (unset) | ❌ |
+| HCS with controlled egress, AI approved | `<real key>` | (unset) | ✅ |
+| Demo / dev | `<real key>` | `"true"` | ✅ |
+
+### Flipping the switch live
+
+```bash
+# Disable
+kubectl -n parking-app patch configmap parking-backend-config \
+   --type merge -p '{"data":{"AI_INSIGHTS_ENABLED":"false"}}'
+kubectl -n parking-app rollout restart deployment/parking-backend-leader \
+                                       deployment/parking-backend-worker
+
+# Re-enable (auto-detect via Secret)
+kubectl -n parking-app patch configmap parking-backend-config \
+   --type merge -p '{"data":{"AI_INSIGHTS_ENABLED":""}}'
+kubectl -n parking-app rollout restart deployment/parking-backend-leader \
+                                       deployment/parking-backend-worker
+```
+
+The frontend reads the live state from the public `GET /api/system/features` endpoint at SPA load time — so a hard refresh (or new tab) after the rollout is enough; no frontend rebuild required.
+
+### If you need to remove the package entirely
+
+For deployments where even **shipping** the LLM SDK is unacceptable: edit `backend/Dockerfile`, drop the `pip install emergentintegrations ...` line, and rebuild. The backend will boot fine — the import is lazy (inside the route handler) — and the gate above will keep the endpoint hidden as long as `AI_INSIGHTS_ENABLED=false` is set.
+
+---
+
+## 13. Common issues
 
 | Symptom | Likely cause | Fix |
 |---|---|---|

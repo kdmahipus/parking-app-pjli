@@ -41,3 +41,13 @@ data:
   # -- Misc ---------------------------------------------------------------
   # UPLOAD_DIR is only consulted when STORAGE_TYPE=local; harmless otherwise.
   UPLOAD_DIR: "/var/lib/parking/uploads"
+
+  # -- Optional features (toggled by Ops) --------------------------------
+  # AI Insights — LLM-powered analytics on the admin Reports page. Calls
+  # out to the public internet via the Emergent LLM key broker.
+  #   "true"  : force on (will 503 at request time if EMERGENT_LLM_KEY is missing)
+  #   "false" : force off (admin UI hides the surface; endpoint returns 503)
+  #   unset   : auto — enabled iff EMERGENT_LLM_KEY in the Secret is non-empty.
+  # Most on-prem HCS deployments leave this unset and provide an empty
+  # EMERGENT_LLM_KEY in the Secret to keep the feature dark.
+  AI_INSIGHTS_ENABLED: ""

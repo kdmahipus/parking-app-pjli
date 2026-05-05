@@ -5,6 +5,8 @@ Exposes:
  - GET  /api/system/db-info           : which DB backend is active (MongoDB or Couchbase)
  - GET  /api/system/collection-stats  : per-collection document counts on the active DB
  - POST /api/system/sync-mongo-to-couchbase : one-click mirror of MongoDB -> Couchbase Capella
+ - GET  /api/system/features          : public feature flags (used by the frontend to
+                                        hide UI for disabled/optional features)
 
 The sync endpoint is protected by an in-process lock to prevent concurrent runs.
 """
@@ -20,6 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from database import db
 from auth.security import require_admin
+import features as feature_flags
 
 router = APIRouter()
 
@@ -84,6 +87,16 @@ def _describe_db() -> Dict[str, str]:
 async def get_db_info(_: dict = Depends(require_admin)):
     """Return active DB adapter metadata for the admin UI badge."""
     return _describe_db()
+
+
+@router.get("/system/features")
+async def get_features():
+    """Public snapshot of optional feature flags. Used by the frontend to
+    decide whether to render gated UI (AI Insights button, etc.).
+
+    Public on purpose — no secrets, just booleans.
+    """
+    return feature_flags.all_flags()
 
 
 @router.get("/system/build-info")

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { reportsAPI, usersAPI, buildingsAPI, reservationsAPI } from '../../services/api';
+import useFeatures from '../../hooks/useFeatures';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { toast } from 'sonner';
@@ -17,6 +18,7 @@ import DatabaseHealthCard from '../../components/DatabaseHealthCard';
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { ai_insights_enabled } = useFeatures();
 
   useEffect(() => {
     fetchData();
@@ -57,15 +59,17 @@ const AdminDashboard = () => {
           <h1 className="text-2xl font-bold text-gray-800">Dashboard</h1>
           <p className="text-gray-500">Overview of your parking system</p>
         </div>
-        <Link to="/admin/reports">
-          <Button 
-            className="bg-[#08263e] hover:bg-[#051a2d] text-white rounded-full"
-            data-testid="ai-insights-btn"
-          >
-            <Sparkles className="w-4 h-4 mr-2" />
-            AI Insights
-          </Button>
-        </Link>
+        {ai_insights_enabled && (
+          <Link to="/admin/reports">
+            <Button 
+              className="bg-[#08263e] hover:bg-[#051a2d] text-white rounded-full"
+              data-testid="ai-insights-btn"
+            >
+              <Sparkles className="w-4 h-4 mr-2" />
+              AI Insights
+            </Button>
+          </Link>
+        )}
       </div>
 
       {/* Stats Cards */}

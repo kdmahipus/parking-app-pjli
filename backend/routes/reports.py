@@ -3,11 +3,12 @@ import uuid
 import logging
 from datetime import datetime, timezone
 from typing import Optional
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from database import db
 from auth.security import require_admin
 from models import UserRole, ReservationStatus
+import features as feature_flags
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +99,16 @@ async def generate_ai_insights(
     building_id: Optional[str] = None,
     current_user: dict = Depends(require_admin),
 ):
+    # Hard gate: if Ops disabled the feature (or it auto-resolved to off
+    # because EMERGENT_LLM_KEY is empty), don't even import the SDK — just
+    # tell the caller cleanly. The frontend uses the same flag via
+    # /api/system/features to hide the UI surface.
+    if not feature_flags.ai_insights_enabled():
+        raise HTTPException(
+            status_code=503,
+            detail="AI Insights are disabled in this deployment.",
+        )
+
     try:
         from emergentintegrations.llm.chat import LlmChat, UserMessage
 
@@ -188,6 +199,8 @@ async def get_insights_history(
     limit: int = 10,
     current_user: dict = Depends(require_admin),
 ):
+    if not feature_flags.ai_insights_enabled():
+        return []
     insights = await db.ai_insights.find(
         {}, {"_id": 0}
     ).sort("generated_at", -1).to_list(limit)

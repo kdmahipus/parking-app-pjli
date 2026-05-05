@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { reportsAPI, buildingsAPI, reservationsAPI } from '../../services/api';
+import useFeatures from '../../hooks/useFeatures';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
@@ -30,6 +31,7 @@ const Reports = () => {
   const [insightHistory, setInsightHistory] = useState([]);
   const [loadingInsights, setLoadingInsights] = useState(false);
   const [expandedHistory, setExpandedHistory] = useState(null);
+  const { ai_insights_enabled } = useFeatures();
 
   const [filters, setFilters] = useState({
     building_id: '',
@@ -39,8 +41,10 @@ const Reports = () => {
 
   useEffect(() => {
     fetchData();
-    fetchInsightHistory();
-  }, []);
+    if (ai_insights_enabled) {
+      fetchInsightHistory();
+    }
+  }, [ai_insights_enabled]);
 
   useEffect(() => {
     if (buildings.length > 0) {
@@ -459,7 +463,8 @@ const Reports = () => {
         </Card>
       )}
 
-      {/* AI Insights Section */}
+      {/* AI Insights Section — gated by /api/system/features.ai_insights_enabled */}
+      {ai_insights_enabled && (
       <Card className="border-[#08263e]/20 overflow-hidden" data-testid="ai-insights-section">
         <CardHeader className="bg-gradient-to-r from-[#08263e] to-[#0a3554] text-white">
           <div className="flex items-center justify-between">
@@ -638,6 +643,7 @@ const Reports = () => {
           </Tabs>
         </CardContent>
       </Card>
+      )}
 
       {/* Recent Reservations Table */}
       <Card>
