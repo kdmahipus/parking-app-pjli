@@ -348,6 +348,8 @@ For deployments where even **shipping** the LLM SDK is unacceptable: edit `backe
 
 ## 13. Common issues
 
+### 13.1 Runtime (cluster) issues
+
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Pods CrashLoopBackOff with `OBS endpoint unreachable` | OBS endpoint typo, or NetworkPolicy blocking egress | `kubectl -n parking-app exec ... -- curl -v $OBS_ENDPOINT` from inside a pod. |
@@ -356,4 +358,79 @@ For deployments where even **shipping** the LLM SDK is unacceptable: edit `backe
 | Floor-layout uploads return 200 but image doesn't display | Frontend cached the old (404) URL | Hard-refresh; check `kubectl -n parking-app logs deployment/parking-backend-leader \| grep "/api/uploads"`. |
 | `403 Signature does not match` from OBS | AK/SK has wrong region or AddressingStyle | Already handled by the adapter (path-style + s3v4). Re-check the AK/SK pair. |
 
+### 13.2 Build-host / image-push issues
+
+These are bumps you'll likely hit on the laptop or CI runner that runs `./scripts/build_and_push_images.sh`. They don't affect the cluster but they will block a release.
+
+#### a. `dial unix /Users/.../docker.sock: no such file or directory`
+
+The Docker daemon isn't running on the build host. Start Docker Desktop (`open -a Docker`) and wait ~20 s for the whale icon to settle. Verify with `docker info`. Alternatives if you don't want Docker Desktop: `colima start` or Rancher Desktop.
+
+#### b. `frontend/yarn.lock: not found` during build
+
+The repo doesn't track `frontend/yarn.lock`. Generate it once on the build host before the first build:
+
+```bash
+cd frontend && yarn install && cd ..
+```
+
+Then commit it to the repo so the next person doesn't hit this:
+
+```bash
+git add frontend/yarn.lock
+git commit -m "chore(frontend): commit yarn.lock for reproducible Docker builds"
+```
+
+#### c. `Could not find a version that satisfies the requirement emergentintegrations==0.1.0`
+
+`emergentintegrations` is published to a private CloudFront index, not public PyPI. It must NOT appear in `backend/requirements.txt` — only in the dedicated `pip install` line in `backend/Dockerfile` that supplies `--extra-index-url`. If a stray `pip freeze` reintroduces it into `requirements.txt`, drop the line.
+
+#### d. Image built on Apple Silicon (ARM64), CCE nodes fail with `exec format error`
+
+`docker buildx build --platform linux/amd64 ...` — CCE worker nodes are almost always x86_64 unless explicitly provisioned for ARM. Either run `./scripts/build_and_push_images.sh` from an x86 build host, or update the script to default to `--platform linux/amd64`.
+
+#### e. `tls: failed to verify certificate: x509: certificate is not valid for any names` against SWR ⚠️ **must be fixed server-side**
+
+The SWR endpoint at `swr.<region>.<customer-domain>` may present an internal Huawei placeholder cert (`CN=BasicService-CloudNginx`, no SAN extension). `docker login` with the legacy daemon's `insecure-registries` flag can paper over it; `docker push` (which uses containerd's pusher) will still fail. **The CCE worker nodes will fail the same way at image-pull time** — so this is a deployment blocker, not just a developer-laptop annoyance.
+
+**Diagnose:**
+
+```bash
+openssl s_client -connect swr.<region>.<customer-domain>:443 \
+  -servername swr.<region>.<customer-domain> </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -ext subjectAltName
+```
+
+If `subject = CN=BasicService-CloudNginx` and / or no SAN extension is present, the cert is wrong.
+
+**Permanent fix (on the SWR / HCS side — file a ticket with HCS Ops):** bind a service cert to the SWR project endpoint with:
+- `CN = swr.<region>.<customer-domain>`
+- `SAN: DNS:swr.<region>.<customer-domain>, DNS:*.swr.<region>.<customer-domain>`
+- Signed by an internal CA already trusted on the customer's hosts (corporate root, or a CA distributed by MDM / cloud-init).
+
+After Ops applies the fix, the openssl command above should show your hostname under `subject` and `Subject Alternative Name`.
+
+**Temporary workaround on the build host (Docker Desktop, macOS):**
+
+```bash
+mkdir -p ~/.docker/certs.d/swr.<region>.<customer-domain>
+cat > ~/.docker/certs.d/swr.<region>.<customer-domain>/hosts.toml <<'EOF'
+server = "https://swr.<region>.<customer-domain>"
+[host."https://swr.<region>.<customer-domain>"]
+  capabilities = ["pull", "resolve", "push"]
+  skip_verify = true
+EOF
+```
+
+Then in **Docker Desktop → Settings → General**, uncheck **"Use containerd for pulling and storing images"** for the duration of the push (legacy daemon honours `insecure-registries` more reliably than the containerd image store). Re-enable after the push succeeds.
+
+**Temporary workaround on the CCE nodes** (only until the cert is fixed): drop `/etc/containerd/certs.d/swr.<region>.<customer-domain>/hosts.toml` with the same contents on every worker via cloud-init / DaemonSet. **Do not leave this in production** — it disables certificate validation against the registry.
+
+> ⚠️ Avoid trusting `Huawei Cloud CA` system-wide on developer Macs to "fix" this. It would make the laptop trust every certificate that bogus CA signs across the entire HCS estate — large blast radius for a problem that is one Ops ticket away from being fixed properly.
+
+#### f. SWR push error: `request returned 500 Internal Server Error ... /v1.54/auth`
+
+Stale `osxkeychain` credential helper on the build host. Edit `~/.docker/config.json`, remove the `"credsStore"` line, restart Docker Desktop, retry `docker login` with `--password-stdin` (never `-p` — credentials end up in shell history).
+
 ---
+
