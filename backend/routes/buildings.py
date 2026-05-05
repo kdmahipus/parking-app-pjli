@@ -6,7 +6,8 @@ from fastapi import APIRouter, HTTPException, Depends, UploadFile, File
 from fastapi.responses import Response
 
 from database import db
-from config import ALLOWED_IMAGE_EXTENSIONS, UPLOAD_DIR
+from config import ALLOWED_IMAGE_EXTENSIONS, UPLOAD_DIR  # noqa: F401  (UPLOAD_DIR still used by storage.local)
+from storage import get_storage
 from auth.security import get_current_user, require_admin
 from models import (
     BuildingCreate, BuildingResponse, BuildingUpdate, FloorCreate, FloorResponse,
@@ -302,12 +303,12 @@ async def upload_floor_layout(floor_id: str, file: UploadFile = File(...), curre
         raise HTTPException(status_code=400, detail="File too large (max 10MB)")
 
     safe_filename = f"floor_{re.sub(r'[^a-zA-Z0-9_-]', '', floor_id)}.{ext}"
-    filepath = UPLOAD_DIR / safe_filename
 
-    with open(filepath, "wb") as f:
-        f.write(content)
-
-    layout_url = f"/api/uploads/{safe_filename}"
+    layout_url = get_storage().put(
+        safe_filename,
+        content,
+        content_type=file.content_type or f"image/{ext}",
+    )
     await db.floors.update_one({"id": floor_id}, {"$set": {"layout_image_url": layout_url}})
 
     return {"message": "Layout image uploaded", "layout_image_url": layout_url}
