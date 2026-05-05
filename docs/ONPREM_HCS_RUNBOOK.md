@@ -1,4 +1,8 @@
-# Parking Reservation — Huawei Cloud Stack On-Prem Runbook
+# Parking Reservation — Huawei Cloud Stack On-Prem Runbook (Single-VM / Docker Compose)
+
+> ⚠️ **Picking the right runbook**
+> - Deploying to **CCE (Cloud Container Engine — Kubernetes)** with **OBS** for file storage? Use [`ONPREM_HCS_CCE_RUNBOOK.md`](./ONPREM_HCS_CCE_RUNBOOK.md). That is the customer's production target.
+> - Deploying to a **single HCS VM** with Docker + Docker Compose, files on a local volume? Stay on this document.
 
 This is the **single document** for bringing the parking app up on a Huawei Cloud Stack (HCS) on-prem environment. It assumes:
 

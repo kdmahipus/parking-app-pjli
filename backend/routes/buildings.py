@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Depends, UploadFile, File
 from fastapi.responses import Response
 
 from database import db
-from config import ALLOWED_IMAGE_EXTENSIONS, UPLOAD_DIR  # noqa: F401  (UPLOAD_DIR still used by storage.local)
+from config import ALLOWED_IMAGE_EXTENSIONS
 from storage import get_storage
 from auth.security import get_current_user, require_admin
 from models import (
@@ -320,6 +320,17 @@ async def delete_floor_layout(floor_id: str, current_user: dict = Depends(requir
     if not floor:
         raise HTTPException(status_code=404, detail="Floor not found")
 
+    # Best-effort cleanup of the underlying object (no-op if storage already
+    # cleared it). Filename is reconstructed from the floor_id sanitization
+    # rule used at upload time; we don't know the original extension so we
+    # try the common ones.
+    safe_id = re.sub(r'[^a-zA-Z0-9_-]', '', floor_id)
+    storage = get_storage()
+    for ext in ALLOWED_IMAGE_EXTENSIONS:
+        candidate = f"floor_{safe_id}.{ext}"
+        if storage.exists(candidate):
+            storage.delete(candidate)
+
     await db.floors.update_one({"id": floor_id}, {"$set": {"layout_image_url": None}})
     return {"message": "Layout image removed"}
 
@@ -329,20 +340,20 @@ async def serve_upload(filename: str, current_user: dict = Depends(get_current_u
     safe_name = re.sub(r'[^a-zA-Z0-9._-]', '', filename)
     if not safe_name or '..' in safe_name:
         raise HTTPException(status_code=400, detail="Invalid filename")
-    filepath = UPLOAD_DIR / safe_name
-    if not filepath.resolve().is_relative_to(UPLOAD_DIR.resolve()):
-        raise HTTPException(status_code=400, detail="Invalid filename")
-    if not filepath.exists():
-        raise HTTPException(status_code=404, detail="File not found")
 
     ext = safe_name.rsplit('.', 1)[-1].lower() if '.' in safe_name else ''
     if ext not in ALLOWED_IMAGE_EXTENSIONS:
         raise HTTPException(status_code=400, detail="File type not allowed")
 
+    try:
+        content = get_storage().get(safe_name)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="File not found")
+
     content_types = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
     content_type = content_types.get(ext, "application/octet-stream")
 
-    return Response(content=filepath.read_bytes(), media_type=content_type)
+    return Response(content=content, media_type=content_type)
 
 
 @router.put("/slots/{slot_id}")

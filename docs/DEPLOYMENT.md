@@ -2,7 +2,11 @@
 
 > **Scope.** This guide walks through deploying the full stack (FastAPI backend + React frontend + database) using Docker Compose. It covers three configurations: **MongoDB in-container** (self-contained demo/staging), **Couchbase Capella** (cloud production), and **Couchbase Enterprise on Huawei Cloud Stack** (on-prem production).
 
-> 🛠️ **Going to Huawei Cloud Stack?** Jump straight to **[`ONPREM_HCS_RUNBOOK.md`](./ONPREM_HCS_RUNBOOK.md)** — that's the single source of truth for the HCS bring-up flow (image build & registry push, preflight checks, TLS termination at the frontend, Couchbase Enterprise wiring, day-2 ops, scale-out). The sections in this file are the general background; the runbook is what your ops team actually executes.
+> 🛠️ **Going to Huawei Cloud Stack?** Two flavours, depending on the target runtime:
+> - **CCE (Cloud Container Engine — Kubernetes) + OBS for file storage** — the customer's production target. Use **[`ONPREM_HCS_CCE_RUNBOOK.md`](./ONPREM_HCS_CCE_RUNBOOK.md)** with the manifests under `deploy/k8s/`.
+> - **Single VM with Docker Compose + local volume** — used for small/staging installs. Use **[`ONPREM_HCS_RUNBOOK.md`](./ONPREM_HCS_RUNBOOK.md)**.
+>
+> The sections in this file are the general background; the two runbooks above are what your Ops team actually executes.
 
 ---
 
