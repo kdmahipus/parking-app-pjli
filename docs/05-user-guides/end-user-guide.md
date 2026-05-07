@@ -1,6 +1,6 @@
 # End User Guide
 **Cebuana Lhuillier Parking Reservation System**  
-**Version:** 2.1 | **Last Updated:** March 5, 2026
+**Version:** 2.4 | **Last Updated:** May 5, 2026
 
 ---
 
@@ -8,6 +8,13 @@
 
 ### 1.1 Accessing the System
 Open your web browser and navigate to the Parking Reservation System URL provided by your administrator. The system works on desktop and mobile browsers.
+
+> **What you can and can't do here**
+> - ✅ Book a slot in any building inside your zone (within the booking window your admin has set).
+> - ✅ Join a waitlist when a building is full (if waitlist is turned on for that building).
+> - ✅ Cancel an upcoming reservation. Past reservations are read-only.
+> - ✅ Manage your own vehicles and default booking times.
+> - ❌ Book on behalf of someone else, change another user's reservation, or book outside your zone — that's an admin action.
 
 ### 1.2 Logging In
 1. Enter your **corporate email** and **password** on the login page.

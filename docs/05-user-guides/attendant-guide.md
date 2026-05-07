@@ -1,6 +1,6 @@
 # Parking Attendant Guide
 **Cebuana Lhuillier Parking Reservation System**  
-**Version:** 2.1 | **Last Updated:** March 5, 2026
+**Version:** 2.4 | **Last Updated:** May 5, 2026
 
 ---
 
@@ -11,6 +11,13 @@ As a Parking Attendant, your role is to manage the daily parking operations on-s
 - Confirming arrivals when vehicles park
 - Reporting no-shows for users who did not arrive
 - Scanning QR codes to verify reservations
+
+> **Your role at a glance**
+> - ✅ Confirm arrivals (manually or by scanning the parker's QR code).
+> - ✅ Mark no-shows when a reservation's window has elapsed and nobody arrived.
+> - ✅ See only the buildings your admin has assigned to you.
+> - ❌ Create, edit, or cancel reservations on behalf of users — that's an admin action.
+> - ❌ Change building / floor / slot configuration.
 
 ---
 
