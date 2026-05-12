@@ -13,7 +13,7 @@ As an Admin, you have full control over the Parking Reservation System. Your res
 - Viewing reports, generating AI insights, exporting reservations
 - Managing attendants, site branding, and (where enabled) the active database backend
 
-> **What's new in v2.4** — comprehensive **Policy Capabilities Matrix** (§6), runtime feature flags including AI Insights enable/disable (§9.4), database switcher (§13), and floor-layout images now persist on object storage in the production cluster.
+> **What's new in v2.4** — comprehensive **Policy Capabilities Matrix** (§6), runtime feature flags including AI Insights enable/disable (§10.4) and **Attendant Mode / Self Check-In** (§6.3), database switcher (§14), and floor-layout images now persist on object storage in the production cluster.
 
 ---
 
@@ -193,7 +193,7 @@ The platform exposes **five layers of configurable policy**. Use this matrix to 
 
 | Layer | What it controls | Where to configure | Highlights |
 |---|---|---|---|
-| **System-wide** | Site branding, login content, optional features (AI Insights), active database | Settings (§11) · System badge (§13) | Tri-state feature flag for AI Insights · live login-page content editor · multi-DB support (MongoDB / Couchbase Capella / Couchbase Enterprise) |
+| **System-wide** | Site branding, login content, optional features (AI Insights, Attendant Mode), active database | Settings (§11) · System badge (§14) · Feature flags (§6.3) | Tri-state feature flag for AI Insights · Attendant Mode toggle with configurable self-check-in window · live login-page content editor · multi-DB support (MongoDB / Couchbase Capella / Couchbase Enterprise) |
 | **Zone** | Which users can book in which buildings; main-building rules | Zones (§5) | Group buildings into zones · zone-restricted bookings · "main building" assignment per user · single-day / reason-required cross-zone bookings |
 | **Building (operational)** | Per-building booking knobs that change behaviour daily | Parking Config (§7) | Booking window, release time, default times, no-show auto-release, **waitlist on/off**, **main-building exclusivity**, notification windows |
 | **Building (policy)** | Per-building access rules tied to vehicles & slots | Building Policies (§12) | **Sticker enforcement** · **slot-level vehicle binding** · **open floors** · **per-slot user assignment** · zone-filtered user picker |
@@ -229,6 +229,47 @@ Whenever a user tries to book, the system checks rules **in this order** and sto
 9. **Slot availability** — slot is `available` and not currently held by another reservation.
 
 Knowing the order helps you give users accurate guidance: "you got error X, so checks 1–N already passed."
+
+### 6.3 Attendant Mode vs. Self Check-In
+
+The platform supports **two arrival-confirmation modes**, set via a single environment variable on the backend (`ATTENDANT_MODE_ENABLED`). The mode is read live by both backend and frontend through `GET /api/system/features`, so changes take effect on the next page load — no rebuild.
+
+| Mode | Toggle | What happens when the parker arrives |
+|---|---|---|
+| **Attendant Mode** (default) | `ATTENDANT_MODE_ENABLED=true` (or unset) | On-site attendants log into the Attendant Dashboard, see today's reservations, scan/confirm arrivals, or report no-shows. The auto-no-show loop sweeps any reservation whose `end_time` has passed without confirmation. |
+| **Self Check-In** | `ATTENDANT_MODE_ENABLED=false` | Attendants are not used at this site. The parker sees a **"Check in"** button on their reservation card that becomes active at `start_time` and stays active for `SELF_CHECKIN_WINDOW_MINUTES` (default **15**, configurable 5–240). Tapping it confirms the slot. If the window elapses with no tap, a background loop marks the reservation as no-show, **releases the slot immediately**, and notifies the next person on the waitlist. |
+
+**Where the check-in button appears**
+
+- User → **My Reservations** page → today's PENDING reservation card → green **"Check in"** button on the right of the row.
+- Visible only when (a) the system is in Self Check-In mode, (b) the reservation is the parker's own, (c) current time is between `start_time` and `start_time + SELF_CHECKIN_WINDOW_MINUTES`.
+
+**Error messages your parkers will see**
+
+| Situation | HTTP | Message |
+|---|---|---|
+| Too early — start_time hasn't arrived | 400 | "Too early to check in. Your reservation starts in ~N minutes." |
+| Inside the window, success | 200 | "Checked in — your slot is confirmed." |
+| Tapped twice (idempotent) | 200 | "Already checked in" |
+| Window has expired | 410 | "Check-in window has expired (N min after start). The slot will be released shortly." |
+| Mode is currently in attendant mode | 403 | "Self check-in is disabled. An attendant will confirm your arrival." |
+
+**Choosing the window length**
+
+- 15 min (default) — typical for office buildings; gives drivers a buffer for traffic / finding the entrance.
+- 5 min — high-demand sites where you want the slot to recycle fast.
+- 30–60 min — sites with long approach roads or strict gate procedures.
+
+**No-show behaviour**
+
+Whichever mode you're in, a no-show:
+1. Sets reservation status to `no_show`.
+2. Increments the user's `no_show_count` (visible to admins on the Users page).
+3. Sends an in-app notification to the parker.
+4. Frees the slot — **immediately** in Self Check-In mode, or after `no_show_release_minutes` if attendant mode is on and the building has `no_show_release_enabled`.
+5. Calls the waitlist notifier — the next person on the waitlist for that building/date gets an in-app notification that a slot is now available.
+
+**Operational tip**: switching from attendant mode to self check-in is a configuration change, not a feature deployment — you can A/B different buildings by spinning up two backend pods with different env vars and routing traffic accordingly. Most customers won't need that; one flag for the whole estate is fine.
 
 ---
 

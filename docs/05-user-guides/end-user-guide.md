@@ -108,7 +108,29 @@ To view your QR code:
 2. Find the reservation.
 3. Click the **QR code icon** to view and present it.
 
-### 4.4 Waitlist
+### 4.4 Confirming Your Arrival — Self Check-In
+
+How you confirm your arrival depends on what your administrator has turned on for your site.
+
+#### Attendant Mode (default)
+An on-site parking attendant scans your QR code (or confirms your name on the daily list) when you park. You don't need to do anything in the app.
+
+#### Self Check-In Mode
+If your site doesn't use attendants, **you check yourself in** through the app:
+
+1. On the day of your reservation, open **My Reservations**.
+2. As soon as your reservation start time arrives, a green **"Check in"** button appears on that reservation card.
+3. Tap **Check in**. Your slot is now confirmed.
+4. **Important — you have a limited window.** Your admin configures the window (default **15 minutes** after your start time). If you don't check in within that window:
+   - Your reservation is automatically marked as a no-show.
+   - Your slot is released for someone else (and the next person on the waitlist is notified).
+   - Your no-show count increases.
+
+> **Tip:** if you're going to be late beyond the check-in window, **cancel the reservation** before your start time. That gives someone else a fair shot at the slot and avoids the no-show on your record.
+
+You can tell which mode is active because, in Self Check-In mode, the green **"Check in"** button appears next to your reservation. In Attendant Mode, only the QR-code icon shows.
+
+### 4.5 Waitlist
 If all slots are fully booked for your desired date, you may be able to **join a waitlist** (if the building's admin has enabled it).
 
 1. On the Booking page, if no slots are available, a **"Join Waitlist"** option appears.
@@ -119,7 +141,7 @@ If all slots are fully booked for your desired date, you may be able to **join a
 
 To leave the waitlist, go to your waitlist entry and click **Cancel**.
 
-### 4.5 Building Policy Restrictions
+### 4.6 Building Policy Restrictions
 Some buildings have a **dedicated slot policy** that enforces stricter rules:
 
 - **Sticker/Registration Required:** If a building requires parking stickers, the **specific vehicle** you select for your booking must have an active registration in that building. It is not enough for you as a user to be registered — your vehicle's plate number must match a slot registration.

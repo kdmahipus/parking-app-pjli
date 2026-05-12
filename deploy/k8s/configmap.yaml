@@ -51,3 +51,13 @@ data:
   # Most on-prem HCS deployments leave this unset and provide an empty
   # EMERGENT_LLM_KEY in the Secret to keep the feature dark.
   AI_INSIGHTS_ENABLED: ""
+
+  # Parking-attendant flow.
+  #   "true"  (default): on-site attendants confirm arrivals / report no-shows.
+  #   "false"          : site has no attendants. Parkers self-check-in via
+  #                      the app within SELF_CHECKIN_WINDOW_MINUTES of their
+  #                      booked start time; otherwise the reservation is
+  #                      auto-flipped to no-show, the slot is released, and
+  #                      the next person on the waitlist is notified.
+  ATTENDANT_MODE_ENABLED: "true"
+  SELF_CHECKIN_WINDOW_MINUTES: "15"   # clamped to 5–240

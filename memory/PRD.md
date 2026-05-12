@@ -326,6 +326,14 @@ New admin endpoints:
 - Open items resolved this cycle (new code): PPA-14, PPA-17, PPA-19, PPA-31, PPA-58, PPA-62.
 - Closes the user's last pending request from the previous session.
 
+## 2026-05-12 — Attendant Mode Toggle + Self Check-In
+- **New runtime flag** `ATTENDANT_MODE_ENABLED` (default `true`). When `false`, parkers self-check-in via a green "Check in" button on their reservation card during a configurable window (`SELF_CHECKIN_WINDOW_MINUTES`, default 15, clamped 5–240) after `start_time`.
+- **New endpoint** `POST /api/reservations/{id}/checkin` — idempotent. Returns 200 on success, 200 with `already_checked_in: true` on repeat, 400 if too early, 410 if window expired, 403 if attendant mode is on.
+- **Background loop** now also flips expired-window pending reservations to `no_show`, releases the slot **immediately** (no `no_show_release_minutes` wait — that knob only applies in attendant mode), and notifies the next person on the waitlist. Loop cadence drops from 300 s to 60 s when self-checkin mode is active.
+- **Bug fix in Couchbase abstraction**: `$ne` was translated to a bare `!= value` which excludes MISSING/NULL — silently dropped legitimate matches (e.g. `slot_released != true` missed never-set rows). Now `(field IS MISSING OR field IS NULL OR field != value)` to match Mongo semantics. Symptom: historical `slot_released=None` no-shows weren't being auto-released. Fixed; ~25 backlog rows cleaned up in the preview pod.
+- **Frontend**: `useFeatures` hook now also exposes `attendant_mode_enabled` and `self_checkin_window_minutes`. `ReservationsPage.js` renders the "Check in" button only when (a) attendants are off, (b) it's the parker's own pending reservation, (c) now ∈ [start_time, start_time + window].
+- **Docs**: Admin guide §6.3 "Attendant Mode vs. Self Check-In" with full posture matrix and error-message table. End-user guide §4.4. Attendant guide flagged with "if self-check-in mode is active your dashboard is fallback-only". K8s ConfigMap + CCE runbook updated. All 14 docs recompiled (.pdf + .docx).
+
 ## 2026-05-05 — Huawei CCE / OBS Deployment Package Complete
 - **Storage abstraction wired end-to-end** in `/app/backend/storage/` (LocalStorage default, OBSStorage when `STORAGE_TYPE=obs`). `/app/backend/routes/buildings.py` now uses it for upload, **fetch (`GET /api/uploads/{filename}`)**, and **delete (`DELETE /api/floors/{id}/layout`)**. Previously `GET /api/uploads` still read from local disk — would have 404'd in OBS mode; fixed.
 - **Kubernetes manifests** authored under `/app/deploy/k8s/`: `namespace.yaml`, `configmap.yaml`, `secret.example.yaml`, `backend-leader.yaml` (1 replica, `RUN_BACKGROUND_TASKS=true`, `strategy: Recreate`), `backend-worker.yaml` (N replicas + HPA, `RUN_BACKGROUND_TASKS=false`), `backend-service.yaml`, `frontend-deployment.yaml`, `ingress-nginx.yaml`, `ingress-clusterip.yaml`, `kustomization.yaml`, `README.md`.

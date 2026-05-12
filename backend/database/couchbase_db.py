@@ -124,7 +124,14 @@ class _N1qlBuilder:
                 elif op == "$nin":
                     sub.append(f"`{key}` NOT IN ${p}")
                 elif op == "$ne":
-                    sub.append(f"`{key}` != ${p}")
+                    # Mongo semantics: `$ne` matches docs where the field
+                    # is MISSING, NULL, or simply != value. Couchbase's
+                    # bare `!= value` excludes MISSING and NULL, which
+                    # silently drops legitimate matches (e.g. boolean
+                    # flags that were never set). Expand to all three.
+                    sub.append(
+                        f"(`{key}` IS MISSING OR `{key}` IS NULL OR `{key}` != ${p})"
+                    )
                 elif op == "$gt":
                     sub.append(f"`{key}` > ${p}")
                 elif op == "$gte":

@@ -19,6 +19,8 @@ As a Parking Attendant, your role is to manage the daily parking operations on-s
 > - ❌ Create, edit, or cancel reservations on behalf of users — that's an admin action.
 > - ❌ Change building / floor / slot configuration.
 
+> ⚠️ **If your site is in Self Check-In mode**, the parkers confirm themselves through their own app. Your dashboard remains available as a fallback (you can still confirm or mark no-shows manually), but the day-to-day flow happens without you. Ask your admin if you're unsure which mode your site is in.
+
 ---
 
 ## 2. Logging In

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { reservationsAPI } from '../services/api';
+import useFeatures from '../hooks/useFeatures';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
@@ -22,11 +23,12 @@ const ReservationsPage = () => {
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [qrDialogOpen, setQrDialogOpen] = useState(false);
-  const [qrData, setQrData] = useState(null);
-  const [qrLoading, setQrLoading] = useState(false);
+  const [qrData, setQrData] = useState(null);  const [qrLoading, setQrLoading] = useState(false);
   const [selectedRes, setSelectedRes] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
   const [stats, setStats] = useState(null);
+  const [checkingInId, setCheckingInId] = useState(null);
+  const { attendant_mode_enabled, self_checkin_window_minutes } = useFeatures();
 
   useEffect(() => { fetchReservations(); fetchStats(); }, []);
 
@@ -59,6 +61,21 @@ const ReservationsPage = () => {
       toast.error('Failed to cancel reservation');
     } finally {
       setCancellingId(null);
+    }
+  };
+
+  const handleSelfCheckin = async (reservationId) => {
+    setCheckingInId(reservationId);
+    try {
+      await reservationsAPI.selfCheckin(reservationId);
+      toast.success('Checked in — your slot is confirmed.');
+      fetchReservations();
+    } catch (error) {
+      // 410 = window expired; 400 = too early; 403 = attendant mode on.
+      // Show the server message verbatim because it carries the why.
+      toast.error(error?.response?.data?.detail || 'Check-in failed');
+    } finally {
+      setCheckingInId(null);
     }
   };
 
@@ -144,6 +161,25 @@ const ReservationsPage = () => {
     const canCancel = showActions && (reservation.status === 'pending' || reservation.status === 'confirmed');
     const canShowQR = showActions && (reservation.status === 'pending' || reservation.status === 'confirmed');
 
+    // Self check-in: show only when (a) attendants are turned OFF system-wide,
+    // (b) this is the parker's own pending reservation, (c) the current time
+    // falls between start_time and start_time + window. We compute "now" each
+    // render — it's cheap and avoids stale timestamps on long-open tabs.
+    const canSelfCheckin = (() => {
+      if (attendant_mode_enabled !== false) return false;
+      if (!showActions) return false;
+      if (reservation.status !== 'pending') return false;
+      try {
+        const start = new Date(`${reservation.date}T${reservation.start_time}:00Z`);
+        const windowMin = self_checkin_window_minutes || 15;
+        const expires = new Date(start.getTime() + windowMin * 60 * 1000);
+        const now = new Date();
+        return now >= start && now <= expires;
+      } catch {
+        return false;
+      }
+    })();
+
     return (
       <div 
         className="flex items-center gap-3 py-3 px-4 hover:bg-gray-50/80 transition-colors group" 
@@ -188,6 +224,25 @@ const ReservationsPage = () => {
 
         {/* Actions */}
         <div className="flex items-center gap-1.5 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
+          {canSelfCheckin && (
+            <Button
+              size="sm"
+              className="h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
+              onClick={() => handleSelfCheckin(reservation.id)}
+              disabled={checkingInId === reservation.id}
+              data-testid={`self-checkin-btn-${reservation.id}`}
+              title="Confirm your arrival — your slot is held for a few minutes"
+            >
+              {checkingInId === reservation.id ? (
+                <div className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+              ) : (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                  Check in
+                </>
+              )}
+            </Button>
+          )}
           {canShowQR && (
             <Button
               variant="ghost"

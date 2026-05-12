@@ -47,8 +47,47 @@ def ai_insights_enabled() -> bool:
     return bool(os.environ.get("EMERGENT_LLM_KEY", "").strip())
 
 
+def attendant_mode_enabled() -> bool:
+    """Parking-attendant flow.
+
+    ``ATTENDANT_MODE_ENABLED`` (default ``true``):
+    - ``true`` : on-site attendants confirm arrivals / report no-shows.
+    - ``false``: site has no attendants. Parkers self-check-in via the app
+                 within ``self_checkin_window_minutes()`` of their booked
+                 start time; if they don't, the same background loop that
+                 marks regular no-shows will also flip their reservation
+                 to no-show, increment their counter, and (via the
+                 existing release path + waitlist notifier) free the slot
+                 for the next person.
+    """
+    raw = os.environ.get("ATTENDANT_MODE_ENABLED")
+    if _falsy(raw):
+        return False
+    if _truthy(raw):
+        return True
+    return True  # default: attendant flow remains the historical default
+
+
+def self_checkin_window_minutes() -> int:
+    """Grace period (minutes) AFTER reservation ``start_time`` during which a
+    parker can self-check-in. Outside that window the reservation flips to
+    no-show. Only consulted when ``attendant_mode_enabled() is False``.
+
+    Env var ``SELF_CHECKIN_WINDOW_MINUTES``; clamped to 5–240 to match the
+    bounds we use elsewhere (no_show_release_minutes, waitlist_window).
+    """
+    raw = os.environ.get("SELF_CHECKIN_WINDOW_MINUTES", "15").strip()
+    try:
+        v = int(raw)
+    except ValueError:
+        v = 15
+    return max(5, min(240, v))
+
+
 def all_flags() -> dict:
     """Snapshot of every public flag, for the /api/system/features endpoint."""
     return {
         "ai_insights_enabled": ai_insights_enabled(),
+        "attendant_mode_enabled": attendant_mode_enabled(),
+        "self_checkin_window_minutes": self_checkin_window_minutes(),
     }

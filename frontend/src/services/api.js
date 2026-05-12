@@ -86,6 +86,9 @@ export const reservationsAPI = {
   create: (reservationData) => api.post('/reservations', reservationData),
   cancel: (reservationId) => api.put(`/reservations/${reservationId}/cancel`),
   confirm: (reservationId, photo) => api.post(`/reservations/${reservationId}/confirm-with-photo`, { photo }),
+  // Parker self-check-in. Only callable when attendant mode is disabled
+  // (server returns 403 otherwise). Returns 410 if the window has expired.
+  selfCheckin: (reservationId) => api.post(`/reservations/${reservationId}/checkin`),
   getDailyReservations: (date, building_id) => api.get('/attendant/daily-reservations', { params: { date, building_id } }),
   getAttendantBuildings: () => api.get('/attendant/buildings'),
   getQRCode: (reservationId) => api.get(`/reservations/${reservationId}/qr`),

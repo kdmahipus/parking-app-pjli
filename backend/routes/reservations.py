@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Depends
 
@@ -12,6 +12,7 @@ from models import (
 )
 from services.qr import generate_qr_token, generate_qr_code_image
 from services.reservations import batch_enrich_reservations
+import features as feature_flags
 
 router = APIRouter()
 
@@ -366,6 +367,88 @@ async def confirm_reservation_with_photo(
     if not result:
         raise HTTPException(status_code=404, detail="Reservation not found")
     return {"message": "Reservation confirmed"}
+
+
+@router.post("/reservations/{reservation_id}/checkin")
+async def self_checkin(
+    reservation_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    """Parker self-check-in. Only allowed when attendant mode is disabled.
+
+    Window: from reservation ``start_time`` until ``start_time +
+    SELF_CHECKIN_WINDOW_MINUTES``. Outside the window the request is
+    rejected and the existing auto-no-show loop will mark it shortly.
+
+    Idempotent: a second call on an already-confirmed reservation returns
+    200 with ``already_checked_in: true`` rather than failing.
+    """
+    if feature_flags.attendant_mode_enabled():
+        raise HTTPException(
+            status_code=403,
+            detail="Self check-in is disabled. An attendant will confirm your arrival.",
+        )
+
+    reservation = await db.reservations.find_one({"id": reservation_id}, {"_id": 0})
+    if not reservation:
+        raise HTTPException(status_code=404, detail="Reservation not found")
+
+    # Authorisation: only the parker (or an admin) may check themselves in.
+    if reservation["user_id"] != current_user["id"] and current_user["role"] != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="You can only check in to your own reservation")
+
+    # Idempotency — already confirmed (by self or by an admin override).
+    if reservation["status"] == ReservationStatus.CONFIRMED:
+        return {
+            "message": "Already checked in",
+            "already_checked_in": True,
+            "checked_in_at": reservation.get("checked_in_at"),
+        }
+
+    if reservation["status"] != ReservationStatus.PENDING:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot check in to a reservation with status '{reservation['status']}'",
+        )
+
+    # Validate the time window: now must be between start_time and
+    # start_time + window. We compare in UTC; reservation start/end times
+    # are stored as local-civil strings ("YYYY-MM-DD" + "HH:MM") that the
+    # rest of the codebase already treats as UTC for scheduling decisions
+    # (see auto_mark_no_shows). Same convention here keeps behaviour
+    # consistent.
+    now = datetime.now(timezone.utc)
+    try:
+        start_dt = datetime.fromisoformat(f"{reservation['date']}T{reservation['start_time']}:00").replace(tzinfo=timezone.utc)
+    except (KeyError, ValueError):
+        raise HTTPException(status_code=400, detail="Reservation has invalid start time")
+
+    window = timedelta(minutes=feature_flags.self_checkin_window_minutes())
+    if now < start_dt:
+        wait_mins = int((start_dt - now).total_seconds() // 60) + 1
+        raise HTTPException(
+            status_code=400,
+            detail=f"Too early to check in. Your reservation starts in ~{wait_mins} minutes.",
+        )
+    if now > start_dt + window:
+        raise HTTPException(
+            status_code=410,  # 410 Gone — window has elapsed
+            detail=f"Check-in window has expired ({feature_flags.self_checkin_window_minutes()} min after start). The slot will be released shortly.",
+        )
+
+    await db.reservations.update_one(
+        {"id": reservation_id},
+        {"$set": {
+            "status": ReservationStatus.CONFIRMED,
+            "checked_in_at": now.isoformat(),
+            "checked_in_by_self": True,
+        }},
+    )
+
+    return {
+        "message": "Checked in successfully",
+        "checked_in_at": now.isoformat(),
+    }
 
 
 @router.get("/scan/{qr_token}")

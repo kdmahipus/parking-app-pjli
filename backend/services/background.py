@@ -5,6 +5,7 @@ from datetime import datetime, timezone, timedelta
 from database import db
 from models.enums import ReservationStatus
 from services.notifications import create_notification
+import features as feature_flags
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,26 @@ async def auto_mark_no_shows():
             past_reservations = await db.reservations.find(past_date_query, {"_id": 0}).to_list(1000)
             today_reservations = await db.reservations.find(same_day_query, {"_id": 0}).to_list(1000)
             all_no_shows = past_reservations + today_reservations
+
+            # Self-check-in mode: also flag today's reservations whose
+            # check-in window (start_time + SELF_CHECKIN_WINDOW_MINUTES)
+            # has elapsed without the parker tapping "Check in". This is
+            # the mechanism that replaces the attendant marking no-shows.
+            if not feature_flags.attendant_mode_enabled():
+                window_min = feature_flags.self_checkin_window_minutes()
+                deadline_clock = (now - timedelta(minutes=window_min)).strftime("%H:%M")
+                expired_checkin_query = {
+                    "status": ReservationStatus.PENDING,
+                    "date": today_str,
+                    "start_time": {"$lte": deadline_clock},
+                    # exclude rows already captured by the end_time path
+                    "end_time": {"$gt": current_time},
+                }
+                expired = await db.reservations.find(expired_checkin_query, {"_id": 0}).to_list(1000)
+                # de-dup against all_no_shows (defensive — shouldn't overlap
+                # given the end_time guard above, but cheap insurance).
+                already = {r["id"] for r in all_no_shows}
+                all_no_shows.extend(r for r in expired if r["id"] not in already)
 
             if all_no_shows:
                 ids = [r["id"] for r in all_no_shows]
@@ -59,6 +80,40 @@ async def auto_mark_no_shows():
 
             for res in no_show_reservations:
                 config = await db.parking_configs.find_one({"building_id": res.get("building_id")}, {"_id": 0})
+                # Self-check-in mode short-circuits the standard release
+                # logic: without attendants, the only way a slot frees up
+                # for the waitlist is via this loop, so we release as
+                # soon as we see the no-show row instead of waiting for
+                # ``no_show_release_minutes``. The traditional
+                # per-building knob (``no_show_release_enabled``) is
+                # respected when attendants are in charge.
+                if not feature_flags.attendant_mode_enabled():
+                    should_release_now = True
+                    release_reason = "self-checkin window expired"
+                elif config and config.get("no_show_release_enabled"):
+                    should_release_now = False  # respect the wait
+                    release_reason = "no_show_release_minutes elapsed"
+                else:
+                    continue  # neither path enabled, leave the slot held
+
+                if should_release_now:
+                    if res.get("slot_id"):
+                        await db.parking_slots.update_one(
+                            {"id": res["slot_id"]},
+                            {"$set": {"status": "available"}},
+                        )
+                    await db.reservations.update_one(
+                        {"id": res["id"]},
+                        {"$set": {"slot_released": True}},
+                    )
+                    logger.info(f"Auto-released slot {res.get('slot_id')} from no-show reservation {res['id']} ({release_reason})")
+                    try:
+                        from routes.waitlist import notify_next_waitlisted_user
+                        await notify_next_waitlisted_user(res["building_id"], res["date"])
+                    except Exception as wl_err:
+                        logger.debug(f"Waitlist notify skipped for {res['id']}: {wl_err}")
+                    continue
+
                 if config and config.get("no_show_release_enabled"):
                     release_minutes = config.get("no_show_release_minutes", 30)
                     no_show_at_str = res.get("no_show_at")
@@ -84,13 +139,28 @@ async def auto_mark_no_shows():
                                 {"$set": {"slot_released": True}},
                             )
                             logger.info(f"Auto-released slot {res.get('slot_id')} from no-show reservation {res['id']} ({release_minutes}min after no-show tag)")
+
+                            # Notify the next person on the waitlist for
+                            # this building/date — same call the cancel
+                            # endpoint uses. Wrapped in try/except because
+                            # missing waitlist support must not break the
+                            # release loop.
+                            try:
+                                from routes.waitlist import notify_next_waitlisted_user
+                                await notify_next_waitlisted_user(res["building_id"], res["date"])
+                            except Exception as wl_err:
+                                logger.debug(f"Waitlist notify skipped for {res['id']}: {wl_err}")
                     except (ValueError, TypeError):
                         pass
 
         except Exception as e:
             logger.error(f"Auto no-show task error: {e}")
 
-        await asyncio.sleep(300)
+        # In self-check-in mode we run more often so a 15-min window
+        # closes promptly and the waitlist is notified within a minute
+        # instead of within five. In attendant mode the original 5-min
+        # cadence is plenty (the attendant marks things in real time).
+        await asyncio.sleep(60 if not feature_flags.attendant_mode_enabled() else 300)
 
 
 async def check_waitlist_expiry():

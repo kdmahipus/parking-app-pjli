@@ -344,6 +344,25 @@ The frontend reads the live state from the public `GET /api/system/features` end
 
 For deployments where even **shipping** the LLM SDK is unacceptable: edit `backend/Dockerfile`, drop the `pip install emergentintegrations ...` line, and rebuild. The backend will boot fine — the import is lazy (inside the route handler) — and the gate above will keep the endpoint hidden as long as `AI_INSIGHTS_ENABLED=false` is set.
 
+### Parking-attendant flow vs. self-check-in
+
+| ConfigMap key | Default | Effect |
+|---|---|---|
+| `ATTENDANT_MODE_ENABLED` | `"true"` | On-site attendants confirm arrivals / report no-shows via the Attendant Dashboard. Original flow. |
+| `ATTENDANT_MODE_ENABLED` | `"false"` | No attendants. Parkers tap a **"Check in"** button on their reservation between `start_time` and `start_time + SELF_CHECKIN_WINDOW_MINUTES`. If they miss the window, the auto-no-show loop immediately marks the reservation as no-show, releases the slot, and notifies the next person on the building's waitlist. |
+| `SELF_CHECKIN_WINDOW_MINUTES` | `"15"` | Clamped to 5–240. Only consulted when `ATTENDANT_MODE_ENABLED=false`. |
+
+The flag is read live by both backend and frontend (via `GET /api/system/features`) — a hard refresh after a ConfigMap change is enough; no image rebuild needed. Flipping it for the cluster:
+
+```bash
+kubectl -n parking-app patch configmap parking-backend-config \
+  --type merge -p '{"data":{"ATTENDANT_MODE_ENABLED":"false","SELF_CHECKIN_WINDOW_MINUTES":"15"}}'
+kubectl -n parking-app rollout restart deployment/parking-backend-leader \
+                                       deployment/parking-backend-worker
+```
+
+In self-check-in mode the background no-show loop runs every **60 s** (vs. 300 s in attendant mode) so a missed check-in clears the waitlist within a minute.
+
 ---
 
 ## 13. Common issues
