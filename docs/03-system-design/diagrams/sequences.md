@@ -1,7 +1,7 @@
 # Sequence Diagrams
-**Related:** [System Design](../system-design.md)
+**Related:** [System Design](../system-design.md) · Last Updated: May 12, 2026
 
-> All diagrams use Mermaid syntax, compatible with GitHub Markdown rendering.
+> All diagrams use Mermaid syntax, compatible with GitHub Markdown rendering. The participant `DB` represents the **DB Abstraction Layer** which speaks to MongoDB or Couchbase depending on `DB_TYPE`.
 
 ---
 
@@ -35,15 +35,27 @@
 
 ---
 
-## 6. Auto No-Show Background Task Sequence
+## 6. Self Check-In Sequence (Attendant Mode OFF)
 
-![6. Auto No-Show Background Task Sequence](../../images/sequences_6.png)
+![6. Self Check-In Sequence (Attendant Mode OFF)](../../images/sequences_6.png)
 
 ---
 
-## 7. Session Validation Sequence (Every Authenticated Request)
+## 7. Background No-Show + Waitlist Notification Sequence
 
-![7. Session Validation Sequence (Every Authenticated Request)](../../images/sequences_7.png)
+![7. Background No-Show + Waitlist Notification Sequence](../../images/sequences_7.png)
+
+---
+
+## 8. Waitlist Notification & Claim Sequence
+
+![8. Waitlist Notification & Claim Sequence](../../images/sequences_8.png)
+
+---
+
+## 9. Session Validation Sequence (Every Authenticated Request)
+
+![9. Session Validation Sequence (Every Authenticated Request)](../../images/sequences_9.png)
 
 ---
 

@@ -17,11 +17,13 @@
 | Routing | React Router | 7.5 | Client-side navigation |
 | HTTP Client | Axios | 1.8 | API communication |
 | Backend | FastAPI | 0.110 | Async Python API framework |
-| ORM/Driver | Motor | 3.x | Async MongoDB driver |
+| ORM/Driver | Motor (Mongo) · couchbase-py | 3.x · 4.x | Async DB drivers, selected via `DB_TYPE` |
 | Auth | PyJWT + bcrypt | Latest | Token generation + password hashing |
-| Database | MongoDB | 7.x | Document database |
-| AI | Emergent LLM SDK | 0.1 | AI insights generation |
+| Database | MongoDB **or** Couchbase | 7.x / Server 7 (Capella or Enterprise) | Pluggable via DB Abstraction Layer |
+| Storage | Local FS **or** Huawei OBS (boto3 / S3) | 1.42 (boto3) | Pluggable via Storage Abstraction Layer |
+| AI | Emergent LLM SDK (optional, behind `AI_INSIGHTS_ENABLED`) | 0.1 | AI insights generation |
 | QR | qrcode + Pillow | Latest | QR code generation |
+| Feature flags | features.py (env-driven, public `/api/system/features`) | – | AI Insights · Attendant Mode · Self Check-In Window |
 
 ---
 
@@ -32,14 +34,20 @@ See [Architecture Diagrams](diagrams/architecture.md) for visual representation.
 ### 2.1 Component Architecture
 
 ```
-[Browser/Mobile] → [Kubernetes Ingress / ALB]
+[Browser/Mobile] → [Kubernetes Ingress / HCS ELB]
                         │
                 ┌───────┴───────┐
-                │ /api/* → :8001 │  (Backend - FastAPI)
-                │ /*     → :3000 │  (Frontend - React)
+                │ /api/* → :8001 │  (Backend - FastAPI · leader + worker pods)
+                │ /*     → :80   │  (Frontend - nginx + React)
                 └───────┬───────┘
                         │
-                  [MongoDB :27017]
+        ┌───────────────┼────────────────┐
+        │               │                │
+ [Couchbase :11207]  [MongoDB :27017]  [Huawei OBS / S3]
+   (production)        (staging)       (floor-layout images)
+        ▲                ▲
+        └─── DB Abstraction Layer ──┘
+            (DB_TYPE selects one)
 ```
 
 ### 2.2 Module Structure
@@ -47,43 +55,32 @@ See [Architecture Diagrams](diagrams/architecture.md) for visual representation.
 **Backend (Python/FastAPI):**
 ```
 backend/
-├── server.py          # App orchestrator (middleware, startup, routes)
+├── server.py          # App orchestrator (middleware, startup, routes, RUN_BACKGROUND_TASKS guard)
 ├── config.py          # Environment config + logging
-├── database.py        # MongoDB connection (Motor, pooling)
+├── features.py        # Runtime feature flags (AI Insights, Attendant Mode, Self Check-In Window)
+├── database/          # DB Abstraction Layer (DI selected by DB_TYPE)
+│   ├── interface.py   # Async Mongo-like API surface
+│   ├── mongodb.py     # Motor-backed adapter
+│   └── couchbase_db.py # Couchbase SDK adapter (Capella + Enterprise)
+├── storage/           # Storage Abstraction Layer (DI selected by STORAGE_TYPE)
+│   ├── interface.py   # put/get/delete/exists
+│   ├── local.py       # Local volume (UPLOAD_DIR)
+│   └── obs.py         # Huawei OBS / S3 (boto3 path-style + s3v4)
 ├── auth/
-│   └── security.py    # JWT, bcrypt, role guards
-├── models/            # Pydantic request/response models
-│   ├── __init__.py    # Central exports
-│   ├── enums.py       # UserRole, ReservationStatus
-│   ├── user.py        # User, BulkSetBuilding, BulkAssignZone
-│   ├── building.py    # Building, Floor, Slot models
-│   ├── reservation.py # Reservation models (vehicle_id Optional for event blocks)
-│   ├── zone.py        # Zone models
-│   ├── config.py      # ParkingConfig models (includes main_building_exclusive)
-│   ├── event_block.py # EventBlock models (NEW)
-│   └── site_content.py
-├── routes/            # API endpoint handlers
-│   ├── auth.py        # Login, logout, password, preferences, forgot-password
-│   ├── users.py       # CRUD, bulk upload, bulk actions
-│   ├── buildings.py   # Buildings, floors, slots, uploads
-│   ├── reservations.py # Booking, cancel, confirm, QR, exclusivity + sticker checks
-│   ├── zones.py       # Zone CRUD
-│   ├── attendant.py   # Daily reservations, no-show
-│   ├── admin.py       # Admin reservations, cancel with reason+notification
-│   ├── reports.py     # Stats, AI insights
-│   ├── notifications.py
-│   ├── parking_config.py
-│   ├── building_policies.py # Policy CRUD, slot registration CRUD
-│   ├── event_blocks.py # Event blocking CRUD (NEW)
-│   ├── site_content.py
-│   ├── waitlist.py     # Waitlist CRUD, slot timeline, notification triggers
-│   ├── vehicles.py     # Vehicle CRUD with plate uniqueness check
-│   └── templates.py   # CSV template downloads
+│   └── security.py    # JWT, bcrypt, role guards, session fingerprint
+├── models/            # Pydantic request/response models (incl. building_policy, parking_config)
+├── routes/            # API endpoint handlers (15 modules — see system.py for /system/features)
+│   ├── reservations.py  # Booking, cancel, confirm, QR, self check-in, sticker checks
+│   ├── system.py        # /db-info, /features (public), /collection-stats, /sync
+│   ├── waitlist.py      # Waitlist + notify_next_waitlisted_user
+│   └── ... (others)
 ├── services/
-│   ├── background.py  # Auto no-show marking task + waitlist expiry task
-│   └── notifications.py # Notification creation service
-└── utils/
-    └── utils.py       # QR generation utility
+│   ├── background.py  # Auto no-show + self-checkin window sweep + immediate slot release + waitlist notify
+│   └── notifications.py
+└── scripts/
+    ├── db_cleanup.py
+    ├── migrate_mongo_to_couchbase.py
+    └── build_defect_validation_response.py
 ```
 
 **Frontend (React):**
@@ -160,7 +157,7 @@ See [ERD](diagrams/erd.md) for entity-relationship diagram.
 User Action → React Component → Axios (withCredentials) 
     → K8s Ingress (/api prefix) → FastAPI Router 
     → Auth Middleware (JWT + Session + Fingerprint) 
-    → Route Handler → Motor (async) → MongoDB
+    → Route Handler → DB Abstraction Layer (Motor OR Couchbase SDK) → DB
     → Pydantic Response Model → JSON → React State → UI Update
 ```
 
@@ -170,20 +167,38 @@ User Action → React Component → Axios (withCredentials)
 
 | Integration | Type | Purpose | Authentication |
 |-------------|------|---------|----------------|
-| MongoDB | Database | Primary data store | Connection string (MONGO_URL) |
-| Emergent LLM API | External AI | AI parking insights | API key (EMERGENT_LLM_KEY) |
-| File System | Storage | Floor plan images | Local disk (`/uploads/`) |
+| MongoDB | Database (staging) | Document store via Motor | `MONGO_URL` connection string |
+| Couchbase Capella / Enterprise | Database (production) | Document store via couchbase-py | `COUCHBASE_CONNECTION_STRING` + user/pass + Trust Store (TLS) |
+| Huawei OBS / S3 | Object storage | Floor-layout images | AK/SK pair (`OBS_ACCESS_KEY`/`OBS_SECRET_KEY`) |
+| Emergent LLM API | External AI (optional) | AI parking insights | API key (`EMERGENT_LLM_KEY`), gated by `AI_INSIGHTS_ENABLED` |
+| File System | Storage (staging) | Floor plan images (local volume) | Local disk (`UPLOAD_DIR`) |
 
 ### 4.1 External API Integration
 
-**AI Insights (Emergent LLM):**
+**AI Insights (Emergent LLM, optional):**
 ```
 Admin triggers → POST /api/reports/ai-insights
-    → Build prompt with parking stats
-    → emergentintegrations.llm.chat.LlmChat("gpt-4o-mini")
+    → features.ai_insights_enabled() guard
+    → If disabled → 503 immediately (UI hides the surface entirely)
+    → Else: build prompt with parking stats
+    → emergentintegrations.llm.chat.LlmChat
     → Stream response → Save to ai_insights collection
     → Return markdown to frontend
 ```
+
+### 4.2 Feature-Flag Surface
+
+The public endpoint `GET /api/system/features` returns the live runtime state:
+
+```json
+{
+  "ai_insights_enabled": true,
+  "attendant_mode_enabled": true,
+  "self_checkin_window_minutes": 15
+}
+```
+
+Read by the React `useFeatures` hook once at SPA load and cached for the tab lifetime. Used to hide optional surfaces (AI Insights, Self Check-In button) so a deployment running with a feature off shows no traces of it in the UI.
 
 ---
 
@@ -235,9 +250,18 @@ DAILY BOOKING FLOW:
   → (If fully booked: Join waitlist → Notified when slot opens → Book within window)
 
 PARKING OPERATIONS:
-  Attendant opens daily view → Sees reservations → Car arrives → Scans QR / Confirms
-  → No-show after cutoff → Reports no-show → no_show_at timestamp recorded
-  → User notified → Slot released X min after no_show_at (per config)
+  Attendant Mode (ATTENDANT_MODE_ENABLED=true, default):
+    Attendant opens daily view → Sees reservations → Car arrives → Scans QR / Confirms
+    → No-show after cutoff → Reports no-show → no_show_at timestamp recorded
+    → User notified → Slot released X min after no_show_at (per config)
+    → Waitlist triggered for the freed slot
+
+  Self Check-In Mode (ATTENDANT_MODE_ENABLED=false):
+    Parker arrives → opens "My Reservations" → green "Check in" button visible
+    → Taps button (within start_time + SELF_CHECKIN_WINDOW_MINUTES, default 15)
+    → Status flips to confirmed
+    → If button NOT tapped within window → background loop flips to no_show
+       → Slot released IMMEDIATELY → Waitlist triggered → no_show_count++ → in-app notice
 
 EVENT BLOCKING:
   Admin navigates to Event Blocking → Selects building/floor/date/time/slots
@@ -268,11 +292,19 @@ REPORTING:
 | Diagram | Type | Location |
 |---------|------|----------|
 | Component Architecture | UML Component | [architecture.md](diagrams/architecture.md) |
-| Deployment Architecture | UML Deployment | [architecture.md](diagrams/architecture.md) |
+| Deployment Architecture (CCE) | UML Deployment | [architecture.md](diagrams/architecture.md) |
+| Application Layer Detail | UML Component | [architecture.md](diagrams/architecture.md) |
+| Frontend Component Tree | UML Component | [architecture.md](diagrams/architecture.md) |
 | Entity Relationship | ERD | [erd.md](diagrams/erd.md) |
 | Login Sequence | UML Sequence | [sequences.md](diagrams/sequences.md) |
 | Booking Sequence | UML Sequence | [sequences.md](diagrams/sequences.md) |
-| No-Show Sequence | UML Sequence | [sequences.md](diagrams/sequences.md) |
+| Attendant No-Show Sequence | UML Sequence | [sequences.md](diagrams/sequences.md) |
+| Admin Bulk Upload Sequence | UML Sequence | [sequences.md](diagrams/sequences.md) |
+| QR Scan Verification Sequence | UML Sequence | [sequences.md](diagrams/sequences.md) |
+| **Self Check-In Sequence** | UML Sequence | [sequences.md](diagrams/sequences.md) |
+| **Background No-Show + Waitlist Sequence** | UML Sequence | [sequences.md](diagrams/sequences.md) |
+| Waitlist Notification & Claim Sequence | UML Sequence | [sequences.md](diagrams/sequences.md) |
+| Session Validation Sequence | UML Sequence | [sequences.md](diagrams/sequences.md) |
 | Compliance Matrix | Traceability | [compliance-matrix.md](compliance-matrix.md) |
 
 ---

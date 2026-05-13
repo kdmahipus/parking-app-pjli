@@ -99,12 +99,31 @@ async def process_file(page, rel_path):
 
     content = md_file.read_text(encoding='utf-8')
     blocks = extract_mermaid_blocks(content)
+
+    # Self-heal: if the live file has no mermaid blocks but a saved source
+    # exists, restore from the source. This makes re-runs idempotent —
+    # otherwise re-running the renderer is a no-op once the .md has been
+    # collapsed to image references.
+    src_path = (DOCS_DIR / rel_path).parent / "_sources" / Path(rel_path).name
+    if not blocks and src_path.exists():
+        print(f"  RESTORE: {rel_path} from _sources/")
+        content = src_path.read_text(encoding='utf-8')
+        md_file.write_text(content, encoding='utf-8')
+        blocks = extract_mermaid_blocks(content)
+
     if not blocks:
         print(f"  SKIP: {rel_path} (no mermaid blocks)")
         return
 
     print(f"  {rel_path}: {len(blocks)} diagram(s)")
     base_name = Path(rel_path).stem
+
+    # Preserve the mermaid source — the rest of this function REPLACES the
+    # source with image references in-place, so without this backup the
+    # next render run has nothing to regenerate from.
+    src_dir = (DOCS_DIR / rel_path).parent / "_sources"
+    src_dir.mkdir(exist_ok=True)
+    (src_dir / Path(rel_path).name).write_text(content, encoding='utf-8')
 
     new_content = content
     for i, block in enumerate(reversed(blocks)):

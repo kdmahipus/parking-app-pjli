@@ -1,5 +1,5 @@
 # Architecture Diagrams
-**Related:** [System Design](../system-design.md)
+**Related:** [System Design](../system-design.md) · Last Updated: May 12, 2026
 
 > All diagrams use Mermaid syntax, compatible with GitHub Markdown rendering.
 
@@ -11,9 +11,9 @@
 
 ---
 
-## 2. Deployment Architecture (UML Deployment Diagram)
+## 2. Deployment Architecture — Huawei CCE (Kubernetes) Production Target
 
-![2. Deployment Architecture (UML Deployment Diagram)](../../images/architecture_2.png)
+![2. Deployment Architecture — Huawei CCE (Kubernetes) Production Target](../../images/architecture_2.png)
 
 ---
 
