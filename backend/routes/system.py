@@ -53,9 +53,22 @@ KNOWN_COLLECTIONS: List[str] = [
 _sync_lock = asyncio.Lock()
 
 
+def _active_db_type() -> str:
+    """Introspect the actual live adapter (may have been swapped by
+    ``init_db``'s Couchbase → MongoDB fallback) instead of trusting the
+    DB_TYPE env var, which reflects intent, not reality.
+    """
+    try:
+        active = object.__getattribute__(db, "_active")
+        cls = active.__class__.__name__
+    except AttributeError:
+        cls = db.__class__.__name__
+    return "couchbase" if "Couchbase" in cls else "mongodb"
+
+
 def _describe_db() -> Dict[str, str]:
     """Build the {db_type, label, host, database_name, connected} payload."""
-    db_type = os.environ.get("DB_TYPE", "mongodb").strip().lower()
+    db_type = _active_db_type()
     info: Dict[str, str] = {
         "db_type": db_type,
         "connected": bool(getattr(db, "is_connected", False)),
@@ -146,7 +159,7 @@ async def get_collection_stats(_: dict = Depends(require_admin)):
     total = sum(s["count"] for s in stats if s["count"] > 0)
 
     return {
-        "db_type": os.environ.get("DB_TYPE", "mongodb").strip().lower(),
+        "db_type": _active_db_type(),
         "total_documents": total,
         "collections": stats,
     }

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date as date_cls
 from typing import List
 from fastapi import APIRouter, HTTPException, Depends
 
@@ -7,7 +7,6 @@ from database import db
 from auth.security import get_current_user
 from models import VehicleCreate, VehicleResponse, UserRole
 from models.reservation import ReservationStatus
-from datetime import datetime, timezone, date as date_cls
 
 router = APIRouter()
 

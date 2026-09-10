@@ -192,7 +192,7 @@ class TestAdminCanCreateUsers:
                     cookies=self.admin_cookies
                 )
                 print(f"Cleanup: Deleted test user {self.test_user_id}")
-            except:
+            except Exception:
                 pass
         
     def test_admin_create_user(self):

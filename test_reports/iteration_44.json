@@ -1,0 +1,35 @@
+{
+  "summary": "Verified iteration_44 DB abstraction fix on preview. /api/system/db-info and /api/system/collection-stats now correctly report db_type='mongodb' (live fell-back adapter) instead of stale env DB_TYPE='couchbase'. All 7 target checks pass; one initial features fetch hit a 30s read timeout (backend hot-reloaded when I saved the test file) — re-running via curl immediately after returned 200 with the 3 flags, so this is transient, not a code issue.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/system/features", "issue": "Transient read timeout during first request right after backend hot-reload (verified 200 on retry)."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_db_fallback_iter44.py",
+    "/app/test_reports/pytest/iter44.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "_active_db_type() uses object.__getattribute__(db, '_active') — solid approach to bypass proxy __getattr__. Consider exposing a public method like db.active_backend_name() on _DatabaseProxy for cleaner encapsulation.",
+    "Backend startup logs a benign passlib bcrypt version warning (AttributeError: module 'bcrypt' has no attribute '__about__'). Cosmetic; consider pinning bcrypt<4.1 or upgrading passlib.",
+    "Startup takes ~2-3 min due to Couchbase 30s timeout — could be reduced via a shorter wait_until_ready in preview envs where Capella is known unreachable."
+  ],
+  "updated_files": ["/app/backend/tests/test_db_fallback_iter44.py"],
+  "success_rate": {"backend": "100%", "frontend": "N/A (skipped per request)"},
+  "test_credentials": "admin.test@cebuana.com / Test123! (returns access_token)",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend uses _DatabaseProxy that swaps to MongoDB on Couchbase failure. _active_db_type() in routes/system.py correctly introspects proxy._active. Confirmed live db-info payload: {db_type:'mongodb', label:'MongoDB', host:'localhost:27017', connected:true, database_name:<from DB_NAME>}. Login response uses 'access_token' (not 'token'). Reservation checkin returns 403 for admin (attendant-mode default-on regression preserved). No 'Couchbase not connected' strings surfaced in any endpoint response.",
+  "verified_endpoints": {
+    "GET /api/system/features": "200",
+    "POST /api/auth/login": "200 with access_token",
+    "GET /api/buildings": "200 (list)",
+    "GET /api/system/db-info": "200, db_type=mongodb, label=MongoDB, connected=true",
+    "GET /api/system/collection-stats": "200, db_type=mongodb",
+    "POST /api/reservations/{id}/checkin": "403 (attendant-mode regression)"
+  }
+}

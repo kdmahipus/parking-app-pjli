@@ -1,0 +1,42 @@
+{
+  "summary": "Backend regression on the DB abstraction resilience fix. Discovered a CRITICAL defect in the fallback logic: `init_db()` reassigns `database.db` but 20+ modules already bound the original Couchbase instance via `from database import db` at import time — the swap does NOT propagate. In the preview pod, Couchbase Capella is currently unreachable (UnAmbiguousTimeoutException at wait_until_ready), the fallback branch does fire, but every subsequent DB call errors with `RuntimeError: Couchbase not connected; call connect() first`. Login → 500, seed_admin → fail, background tasks → fail, /api/buildings → 500. The creds-present guard is fine and works as expected; only the runtime swap path is broken.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "database/__init__.py::init_db()", "issue": "Reassigning module-level `db = _build_mongodb()` does not update `db` names already imported by routes/services (`from database import db`). All request paths continue to hit the stale, unconnected CouchbaseDatabase instance and raise RuntimeError. Fix must mutate in place OR force all callers to use `get_db()` / access `database.db` attribute.", "priority": "CRITICAL"},
+      {"endpoint": "POST /api/auth/login", "issue": "Returns 500 in preview because of the stale-reference bug above. Backend log: 'Couchbase not connected; call connect() first' inside routes/auth.py:39 `db.users.find_one(...)`.", "priority": "CRITICAL"},
+      {"endpoint": "startup (seed_admin, background tasks, index creation)", "issue": "All fail with 'Couchbase not connected' after fallback because they also imported the stale db reference. Backend starts, but is effectively half-broken.", "priority": "CRITICAL"},
+      {"endpoint": "GET /api/buildings", "issue": "Times out / 500 in preview due to same stale-reference issue; test could not verify Couchbase deep query path.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/health", "issue": "Route does not exist. Only `/health` (no /api prefix) is registered. Task description assumed `/api/health` exists."},
+      {"endpoint": "GET /api/system/features", "issue": "`attendant_mode_enabled` currently returns true in preview (default when env var unset appears to be True), which contradicts the review's expectation that default is false → the self-checkin 403 assertion cannot be validated end-to-end without changing the env."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_db_fallback_regression.py",
+    "/app/test_reports/pytest/pytest_db_fallback_iter42.xml"
+  ],
+  "action_items": [
+    "URGENT: Fix `database/__init__.py::init_db()` fallback so it does not depend on rebinding a module-level name. Options: (a) mutate the existing db object in place by swapping its `__class__` and internal state (fragile), (b) introduce a proxy object at module import time whose target is switchable, or (c) refactor all `from database import db` to `from database import get_db` (or `import database` then `database.db`) so callers always resolve the current instance. Option (b)/(c) recommended. Same problem will occur on Emergent's managed deployment if Couchbase creds are ever present but unreachable.",
+    "Also propagate the swap during the `_build_database()` creds-missing branch so Mongo is used consistently — that branch is OK because it happens at import time before any other module has imported db.",
+    "Investigate why Couchbase Capella is currently unreachable from the preview pod (UnAmbiguousTimeoutException on wait_until_ready 30s). This may be intermittent, but the fallback is what the review is verifying.",
+    "Confirm intended default of `attendant_mode_enabled` — preview reports true when env is unset; task said default should be false.",
+    "Consider adding `/api/health` (or update task reference to `/health`)."
+  ],
+  "critical_code_review_comments": [
+    "Python `from x import y` binds `y` as a local name; later reassignment of `x.y` does not update that local. The fallback in init_db() is affected by this. This is the single-most-important bug.",
+    "The fallback triggered by init_db swap also leaves seed_admin and background tasks broken during that first startup, because they run against the stale reference before their first DB call.",
+    "Consider logging the final active adapter class name at end of init_db() to make this state visible during triage."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_db_fallback_regression.py"
+  ],
+  "success_rate": {"backend": "40%", "frontend": "n/a"},
+  "test_credentials": "admin.test@cebuana.com / Test123! (login currently 500 in preview due to bug above)",
+  "seed_data_creation": "none",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "After main agent refactors the fallback to use a proxy or `get_db()` accessor (or updates all 20+ `from database import db` imports), re-run /app/backend/tests/test_db_fallback_regression.py against the preview URL. Verify: (1) login 200 with access_token, (2) /api/buildings non-empty, (3) backend log shows either 'Couchbase connected' or the fallback + successful Mongo connect with NO subsequent 'Couchbase not connected' errors from services. Preview URL: https://reserve-park-debug.preview.emergentagent.com. Also note: /api/system/features returns attendant_mode_enabled=true in preview → self-checkin 403 assertion in the review may need env override or task clarification.",
+  "rca of the issue": "Root cause: `init_db()` executes `global db; db = _build_mongodb()`, which only rebinds the name in the `database` package namespace. However, every route/service module (auth.py, background.py, reservations.py, users.py, buildings.py, waitlist.py, notifications.py, security.py, system.py, etc.) executes `from database import db` at import time — this copies the reference to the ORIGINAL CouchbaseDatabase object into that module's namespace. When init_db() swaps the package-level name, those local names still point to the original (now-unconnected) Couchbase instance. Every DB call in those modules then hits `CouchbaseDatabase.get_collection()` → `RuntimeError('Couchbase not connected; call connect() first')`. Reproduction: with unreachable Couchbase Capella (current preview state), backend starts, logs 'Database fell back to MongoDB after Couchbase failure', but immediately follows with 'seed admin failed', 'auto no-show task error', 'auto-release error' all with the same RuntimeError. Any POST /api/auth/login returns 500. Mitigation: replace the `db` singleton with a lightweight proxy whose `__getattr__` delegates to a mutable underlying implementation, OR migrate all callers to `Depends(get_db)` / `database.db` attribute access, OR mutate the existing object in place (least preferred — fragile across two very different adapter classes)."
+}

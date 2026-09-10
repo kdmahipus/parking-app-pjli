@@ -41,7 +41,7 @@ class TestSlotManagement:
             try:
                 requests.delete(f"{BASE_URL}/api/buildings/{bid}", headers=headers)
                 print(f"Cleaned up building: {bid}")
-            except:
+            except Exception:
                 pass
 
 
