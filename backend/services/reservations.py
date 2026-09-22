@@ -44,7 +44,7 @@ async def batch_enrich_reservations(reservations: list) -> list:
             end_time=res["end_time"],
             status=res["status"],
             booking_type=res.get("booking_type", "daily"),
-            created_at=res["created_at"],
+            created_at=res.get("created_at") or res.get("booking_time") or f"{res.get('date', '')}T00:00:00Z",
             slot_label=slot["label"] if slot else None,
             floor_label=floor["label"] if floor else None,
             building_name=building["name"] if building else None,
