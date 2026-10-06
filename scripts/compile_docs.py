@@ -44,6 +44,7 @@ DOCUMENTS = [
     ("04-testing/test-plan.md", "04_Test_Plan"),
     ("04-testing/test-scripts.md", "04a_Test_Scripts"),
     ("04-testing/test-results.md", "04b_Test_Execution_Results"),
+    ("04-testing/uat-test-cases.md", "04c_UAT_Test_Cases"),
     ("05-user-guides/end-user-guide.md", "05a_End_User_Guide"),
     ("05-user-guides/admin-user-guide.md", "05b_Admin_User_Guide"),
     ("05-user-guides/attendant-guide.md", "05c_Attendant_Guide"),
