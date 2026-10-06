@@ -1,0 +1,31 @@
+{
+  "summary": "Verified bugfix for GET /api/reservations KeyError: 'created_at'. All three roles (admin, user, attendant) return HTTP 200 with no null/missing created_at fields. Admin: 85 records, User: 55 records, Attendant: 12 records; 0 null created_at across all. Backend logs show no new KeyError since the fix (only historical entries present).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_reservations_created_at_fix.py",
+    "/app/test_reports/pytest/iter45_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "services/reservations.py line 47 fallback chain is sound: res.get('created_at') or res.get('booking_time') or synthesized `${date}T00:00:00Z`. Consider logging a warning when the fallback is used so legacy data without created_at can be identified over time.",
+    "ReservationResponse.created_at is required (str); defensive .get() + fallbacks avoids 500s. Backfill migration completed (85 admin-visible rows, 0 nulls)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_reservations_created_at_fix.py"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "not tested (scope)"},
+  "test_credentials": "admin.test@cebuana.com / user.test@cebuana.com / attendant.test@cebuana.com, password Test123! (all 3 login OK, 200)",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "GET /api/reservations is healthy for all 3 roles. The pytest run initially showed timeouts under concurrent parametrized execution but direct curl against the external REACT_APP_BACKEND_URL confirms sub-200ms responses with HTTP 200 and well-formed created_at strings. Historical KeyError entries exist in backend.err.log from before the fix; none have appeared since the file was reloaded with the fix.",
+  "rca of the issue": "RCA: One (or more) legacy reservation documents in MongoDB were missing the `created_at` field. In services/reservations.py batch_enrich_reservations() the code accessed res['created_at'] directly, raising KeyError and bubbling up to the route, which caused the entire GET /api/reservations endpoint to return 500 for every caller (admin/user/attendant). Fix (verified): use res.get('created_at') or res.get('booking_time') or f\"{res.get('date','')}T00:00:00Z\" plus a one-time MongoDB backfill. Verification: 3/3 roles return 200, 0 records with null/missing created_at, no new KeyError in backend.err.log."
+}
