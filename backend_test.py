@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, Optional
 
 class ParkingAPITester:
-    def __init__(self, base_url: str = "https://reserve-park-debug.preview.emergentagent.com"):
+    def __init__(self, base_url: str = "https://cebuana-parking--74n92tea.preview.emergentagent.com"):
         self.base_url = base_url
         self.session = requests.Session()
         self.session.headers.update({'Content-Type': 'application/json'})

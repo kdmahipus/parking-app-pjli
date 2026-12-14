@@ -3,7 +3,7 @@ import os
 import requests
 from datetime import date, timedelta
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://reserve-park-debug.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://cebuana-parking--74n92tea.preview.emergentagent.com").rstrip("/")
 
 ADMIN = ("admin.test@cebuana.com", "Test123!")
 ATTENDANT = ("attendant.test@cebuana.com", "Test123!")

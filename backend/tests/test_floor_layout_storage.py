@@ -15,7 +15,7 @@ import uuid
 import pytest
 import requests
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://reserve-park-debug.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://cebuana-parking--74n92tea.preview.emergentagent.com").rstrip("/")
 ADMIN_EMAIL = "admin.test@cebuana.com"
 USER_EMAIL = "user.test@cebuana.com"
 PASSWORD = "Test123!"
